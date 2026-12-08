@@ -23,6 +23,7 @@ function mapProfile(row: Record<string, unknown>): UserProfile {
     email: String(row.email ?? ''),
     phone: row.phone ? String(row.phone) : undefined,
     guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
+    address: row.address ? String(row.address) : undefined,
     role: row.role === 'super_admin' ? 'super_admin' : row.role === 'department_admin' || row.role === 'admin' ? 'department_admin' : row.role === 'teacher' ? 'teacher' : 'student',
     status: row.status === 'active' || row.status === 'inactive' ? row.status : 'pending',
     created_at: String(row.created_at ?? new Date().toISOString()),
@@ -35,7 +36,7 @@ async function profileFor(user: User): Promise<AuthResult> {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,role,status,created_at,updated_at')
+    .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
     .eq('id', user.id)
     .maybeSingle();
 
