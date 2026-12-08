@@ -133,7 +133,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
         <h2 className="font-bold text-stone-900">{editingId ? 'শিক্ষকের তথ্য সম্পাদনা' : 'নতুন শিক্ষক যোগ করুন'}</h2>
         <form onSubmit={saveTeacher} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <label className="space-y-1">শিক্ষকের পূর্ণ নাম<input required value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})} className="w-full border rounded-lg p-2"/></label>
-          <label className="space-y-1">পদবি (শুধু পরিচিতি; লগইন ক্ষমতা নয়)<input value={form.designation} onChange={e=>setForm({...form,designation:e.target.value})} className="w-full border rounded-lg p-2" placeholder="সহকারী অধ্যাপক"/></label>
+          <label className="space-y-1">পদবি<input value={form.designation} onChange={e=>setForm({...form,designation:e.target.value})} className="w-full border rounded-lg p-2" placeholder="সহকারী অধ্যাপক"/></label>
           <label className="space-y-1">শিক্ষাগত যোগ্যতা<input value={form.academic_qualification} onChange={e=>setForm({...form,academic_qualification:e.target.value})} className="w-full border rounded-lg p-2"/></label>
           <label className="space-y-1">ইমেইল<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className="w-full border rounded-lg p-2"/></label>
           <label className="space-y-1">মোবাইল<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="w-full border rounded-lg p-2"/></label>
