@@ -54,10 +54,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!supabase) return;
     supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
       .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
-    supabase.from('profiles').select('id', { count: 'exact', head: true })
+    supabase.from('profiles').select('id,email')
       .eq('role', 'student').eq('status', 'active')
-      .then(({ count, error }) => {
-        if (!error && typeof count === 'number') setRegisteredStudentCount(count);
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        const registeredEmails = new Set((data as Array<{ id: string; email: string }>).map((row) => row.email.toLowerCase()));
+        dbStore.getStudents().filter((student) => student.status === 'active').forEach((student) => {
+          registeredEmails.add(student.email.toLowerCase());
+        });
+        setRegisteredStudentCount(registeredEmails.size);
       });
   }, []);
   const auditLogs = dbStore.getAuditLogs().slice(0, 5);
