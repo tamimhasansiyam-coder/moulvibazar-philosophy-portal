@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
 import { UserProfile } from '../../types';
 import { 
@@ -26,8 +27,57 @@ import {
 } from 'lucide-react';
 
 export const StudentManagement: React.FC = () => {
-  const students = dbStore.getStudents();
+  const [students, setStudents] = useState<UserProfile[]>(() => dbStore.getStudents());
+  const [loadError, setLoadError] = useState('');
   const settings = dbStore.getSettings();
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadApprovedStudents = async () => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
+        .eq('role', 'student')
+        .neq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (cancelled) return;
+      if (error) {
+        setLoadError('অনুমোদিত শিক্ষার্থীদের তথ্য লোড হয়নি: ' + error.message);
+        return;
+      }
+
+      const remoteStudents: UserProfile[] = (data || []).map((row: any) => ({
+        id: String(row.id),
+        full_name: String(row.full_name || ''),
+        roll_number: row.roll_number ? String(row.roll_number) : undefined,
+        reg_number: row.reg_number ? String(row.reg_number) : undefined,
+        session: row.session ? String(row.session) : undefined,
+        batch: row.batch ? String(row.batch) : undefined,
+        semester: row.semester ? String(row.semester) : undefined,
+        department: String(row.department || 'দর্শন বিভাগ'),
+        email: String(row.email || ''),
+        phone: row.phone ? String(row.phone) : undefined,
+        guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
+        address: row.address ? String(row.address) : undefined,
+        role: 'student',
+        status: row.status === 'inactive' ? 'inactive' : 'active',
+        is_verified: false,
+        created_at: String(row.created_at || new Date().toISOString()),
+        updated_at: String(row.updated_at || new Date().toISOString()),
+      }));
+
+      const remoteEmails = new Set(remoteStudents.map((student) => student.email.toLowerCase()));
+      const localOnlyStudents = dbStore.getStudents().filter(
+        (student) => !remoteEmails.has(student.email.toLowerCase()) && !remoteStudents.some((remote) => remote.id === student.id)
+      );
+      setStudents([...remoteStudents, ...localOnlyStudents]);
+    };
+
+    void loadApprovedStudents();
+    return () => { cancelled = true; };
+  }, []);
 
   const [search, setSearch] = useState('');
   const [filterSession, setFilterSession] = useState('সকল শিক্ষাবর্ষ');
@@ -82,11 +132,11 @@ export const StudentManagement: React.FC = () => {
     });
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStudent) return;
 
-    dbStore.updateProfile(editingStudent.id, {
+    const updates = {
       full_name: editForm.full_name,
       roll_number: editForm.roll_number,
       reg_number: editForm.reg_number,
@@ -96,19 +146,39 @@ export const StudentManagement: React.FC = () => {
       phone: editForm.phone,
       guardian_phone: editForm.guardian_phone,
       status: editForm.status,
-    });
-
+    };
+    const isLocalStudent = dbStore.getProfiles().some((profile) => profile.id === editingStudent.id);
+    if (isLocalStudent) {
+      dbStore.updateProfile(editingStudent.id, updates);
+    } else if (supabase) {
+      const { error } = await supabase.from('profiles').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', editingStudent.id);
+      if (error) {
+        setLoadError('শিক্ষার্থীর তথ্য সংরক্ষণ হয়নি: ' + error.message);
+        return;
+      }
+    }
+    setStudents((previous) => previous.map((student) => student.id === editingStudent.id ? { ...student, ...updates } : student));
     setEditingStudent(null);
   };
 
-  const handleToggleStatus = (student: UserProfile) => {
+  const handleToggleStatus = async (student: UserProfile) => {
     const nextStatus = student.status === 'active' ? 'inactive' : 'active';
     const confirmMsg = nextStatus === 'inactive'
       ? `আপনি কি ${student.full_name}-এর অ্যাকাউন্ট নিষ্ক্রিয় করতে চান?`
       : `আপনি কি ${student.full_name}-এর অ্যাকাউন্ট সক্রিয় করতে চান?`;
 
     if (confirm(confirmMsg)) {
-      dbStore.updateProfile(student.id, { status: nextStatus });
+      const isLocalStudent = dbStore.getProfiles().some((profile) => profile.id === student.id);
+      if (isLocalStudent) {
+        dbStore.updateProfile(student.id, { status: nextStatus });
+      } else if (supabase) {
+        const { error } = await supabase.from('profiles').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', student.id);
+        if (error) {
+          setLoadError('অ্যাকাউন্টের অবস্থা পরিবর্তন হয়নি: ' + error.message);
+          return;
+        }
+      }
+      setStudents((previous) => previous.map((item) => item.id === student.id ? { ...item, status: nextStatus } : item));
     }
   };
 
@@ -201,6 +271,8 @@ export const StudentManagement: React.FC = () => {
           ))}
         </select>
       </div>
+
+      {loadError && <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs">{loadError}</div>}
 
       {/* Students Table / Grid */}
       <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
