@@ -181,4 +181,7 @@ AFTER UPDATE OF role, status ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.sync_approved_teacher_application();
 
+-- These trigger-only SECURITY DEFINER functions are not client RPC endpoints.
+REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.sync_approved_teacher_application() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.handle_new_auth_user() TO supabase_auth_admin;
