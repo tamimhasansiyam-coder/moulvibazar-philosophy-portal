@@ -31,6 +31,7 @@ import { VerticalMenuDrawer } from './components/layout/VerticalMenuDrawer';
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
+  const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
 
   // Modals & Drawers
@@ -89,11 +90,22 @@ export default function App() {
       return;
     }
 
+    if (view !== currentView) setViewHistory((history) => [...history, currentView]);
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleBack = () => {
+    setViewHistory((history) => {
+      const previousView = history[history.length - 1];
+      if (previousView) setCurrentView(previousView);
+      return previousView ? history.slice(0, -1) : history;
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLoginSuccess = (user: UserProfile) => {
+    setViewHistory([]);
     setCurrentUser(user);
     setShowLoginModal(false);
     if (user.role === 'super_admin') {
@@ -117,12 +129,14 @@ export default function App() {
 
   const handleLogout = async () => {
     await signOut();
+    setViewHistory([]);
     dbStore.setCurrentUser(null);
     setCurrentUser(null);
     setCurrentView('home');
   };
 
   const handleSelectNotice = (id: string) => {
+    setViewHistory((history) => [...history, currentView]);
     setSelectedNoticeId(id);
     setCurrentView('notice-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -140,6 +154,8 @@ export default function App() {
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenVerticalMenu={() => setShowVerticalMenu(true)}
         currentView={currentView}
+        canGoBack={viewHistory.length > 0}
+        onBack={handleBack}
       />
 
       {/* Main Content Area */}
