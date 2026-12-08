@@ -257,10 +257,10 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                         onOpenProfileEdit();
                       }}
                       className="px-2 py-1 text-[11px] font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-                      title="নাম ও তথ্য পরিবর্তন করুন"
+                      title="প্রোফাইল এডিট করুন"
                     >
                       <Edit3 className="w-3 h-3" />
-                      <span>নাম</span>
+                      <span>প্রোফাইল এডিট</span>
                     </button>
                     <button
                       type="button"
