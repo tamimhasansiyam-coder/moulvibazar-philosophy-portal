@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { dbStore } from './lib/db/store';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
+import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
@@ -40,6 +41,7 @@ export default function App() {
   const [showTeacherRegisterModal, setShowTeacherRegisterModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
 
@@ -56,6 +58,19 @@ export default function App() {
       }
     });
 
+    const authListener = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setShowChangePasswordModal(true);
+        getCurrentAuthProfile().then((result) => {
+          if (mounted && result.success && result.user) {
+            dbStore.setCurrentUser(result.user);
+            setCurrentUser(result.user);
+          }
+        });
+      }
+    });
+
     const unsubscribe = dbStore.subscribe(() => {
       const storedUser = dbStore.getCurrentUser();
       setCurrentUser(storedUser);
@@ -64,6 +79,7 @@ export default function App() {
     return () => {
       mounted = false;
       unsubscribe();
+      authListener?.data.subscription.unsubscribe();
     };
   }, []);
 
@@ -294,6 +310,18 @@ export default function App() {
           onUpdated={(updatedUser) => {
             setCurrentUser(updatedUser);
           }}
+        />
+      )}
+
+      {showChangePasswordModal && currentUser && (
+        <ChangePasswordModal
+          currentUser={currentUser}
+          isRecovery={isPasswordRecovery}
+          onClose={() => {
+            setShowChangePasswordModal(false);
+            setIsPasswordRecovery(false);
+          }}
+          onSuccess={() => setIsPasswordRecovery(false)}
         />
       )}
 
