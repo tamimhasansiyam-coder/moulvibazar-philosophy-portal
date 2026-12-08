@@ -793,7 +793,7 @@ class DatabaseStore {
     }
 
     const isSelf = this.currentUser?.id === userId;
-    const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role);
+    const isAdmin = !!this.currentUser && ['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role);
     if (!isSelf && !isAdmin) {
       return { success: false, message: 'পাসওয়ার্ড পরিবর্তনের অনুমতি নেই।' };
     }
@@ -907,7 +907,7 @@ class DatabaseStore {
     }
 
     const isSelf = this.currentUser?.id === userId;
-    const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role);
+    const isAdmin = !!this.currentUser && ['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role);
 
     if (!isSelf && !isAdmin) {
       return { success: false, message: 'অনুমতি নেই।' };
@@ -996,7 +996,7 @@ class DatabaseStore {
   }
 
   public updateSettings(settings: Partial<AttendanceSettings>): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.settings = {
       ...this.data.settings,
       ...settings,
@@ -1034,7 +1034,7 @@ class DatabaseStore {
       records: { studentId: string; status: AttendanceStatus; note?: string }[];
     }
   ): { success: boolean; message: string; sessionId: string } {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) {
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) {
       return { success: false, message: 'শুধুমাত্র অ্যাডমিন হাজিরা সংরক্ষণ করতে পারেন।', sessionId: '' };
     }
 
@@ -1105,7 +1105,7 @@ class DatabaseStore {
   }
 
   public deleteAttendanceSession(sessionId: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.sessions = this.data.sessions.filter((s) => s.id !== sessionId);
     this.data.records = this.data.records.filter((r) => r.session_id !== sessionId);
     this.saveDatabase();
@@ -1226,7 +1226,7 @@ class DatabaseStore {
 
   // Notices
   public getNotices(): Notice[] {
-    const isAd = ['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role);
+    const isAd = !!this.currentUser && ['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role);
     return this.data.notices
       .filter((n) => isAd || n.publication_status === 'published')
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -1237,7 +1237,7 @@ class DatabaseStore {
   }
 
   public saveNotice(notice: Partial<Notice> & { title: string; body: string }): { success: boolean; notice: Notice } {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) {
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) {
       throw new Error('অননুমোদিত অ্যাক্সেস');
     }
 
@@ -1276,7 +1276,7 @@ class DatabaseStore {
   }
 
   public deleteNotice(id: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.notices = this.data.notices.filter((n) => n.id !== id);
     this.data.comments = this.data.comments.filter((c) => c.notice_id !== id);
     this.saveDatabase();
@@ -1328,7 +1328,7 @@ class DatabaseStore {
 
   // Routines
   public getRoutines(): ClassRoutine[] {
-    const isAd = ['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role);
+    const isAd = !!this.currentUser && ['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role);
     return this.data.routines.filter((r) => isAd || r.is_published);
   }
 
@@ -1342,7 +1342,7 @@ class DatabaseStore {
     room_number: string;
     semester: string;
   }): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     const now = new Date().toISOString();
 
     if (routine.id && this.data.routines.some((r) => r.id === routine.id)) {
@@ -1376,7 +1376,7 @@ class DatabaseStore {
   }
 
   public deleteRoutine(id: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.routines = this.data.routines.filter((r) => r.id !== id);
     this.saveDatabase();
     return true;
@@ -1384,7 +1384,7 @@ class DatabaseStore {
 
   // Study Materials
   public getStudyMaterials(): StudyMaterial[] {
-    const isAd = ['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role);
+    const isAd = !!this.currentUser && ['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role);
     return this.data.materials
       .filter((m) => isAd || m.is_published)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -1399,7 +1399,7 @@ class DatabaseStore {
     file_name: string;
     file_url: string;
   }): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     const now = new Date().toISOString();
 
     if (material.id && this.data.materials.some((m) => m.id === material.id)) {
@@ -1434,7 +1434,7 @@ class DatabaseStore {
   }
 
   public deleteStudyMaterial(id: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.materials = this.data.materials.filter((m) => m.id !== id);
     this.saveDatabase();
     return true;
@@ -1455,7 +1455,7 @@ class DatabaseStore {
     message: string;
     session?: TeacherChatSession;
   } {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) {
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) {
       return { success: false, message: 'শুধুমাত্র শিক্ষক নতুন অ্যাকাডেমিক আলোচনা সেশন চালু করতে পারেন।' };
     }
     const cleanTitle = data.title.trim();
@@ -1485,7 +1485,7 @@ class DatabaseStore {
     message: string;
     session?: TeacherChatSession;
   } {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) {
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) {
       return { success: false, message: 'শুধুমাত্র শিক্ষক সেশন খোলা বা বন্ধ করতে পারেন।' };
     }
     const session = (this.data.chatSessions || []).find((s) => s.id === sessionId);
@@ -1506,7 +1506,7 @@ class DatabaseStore {
   }
 
   public deleteChatSession(sessionId: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.chatSessions = (this.data.chatSessions || []).filter((s) => s.id !== sessionId);
     this.data.chatMessages = (this.data.chatMessages || []).filter((m) => m.session_id !== sessionId);
     this.saveDatabase();
@@ -1591,7 +1591,7 @@ class DatabaseStore {
     semester?: string;
     is_urgent?: boolean;
   }): { success: boolean; message: string; directive?: TeacherDirective } {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) {
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) {
       return { success: false, message: 'শুধুমাত্র শিক্ষক এই বার্তা পাঠাতে পারেন।' };
     }
 
@@ -1620,7 +1620,7 @@ class DatabaseStore {
   }
 
   public deleteTeacherDirective(id: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.teacherDirectives = this.data.teacherDirectives.filter((d) => d.id !== id);
     this.saveDatabase();
     return true;
@@ -1628,7 +1628,7 @@ class DatabaseStore {
 
   // Student Inquiries ("শিক্ষার্থী কিভাবে মেসেজ পাঠাবে শিক্ষকের কাছে")
   public getStudentInquiries(): StudentInquiry[] {
-    const isTeacher = ['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role);
+    const isTeacher = !!this.currentUser && ['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role);
     if (!this.currentUser) return [];
 
     // Teachers see all inquiries from students; students see their own inquiries
@@ -1676,7 +1676,7 @@ class DatabaseStore {
   }
 
   public replyToStudentInquiry(inquiryId: string, replyText: string): { success: boolean; message: string } {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) {
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) {
       return { success: false, message: 'শুধুমাত্র শিক্ষক উত্তর দিতে পারেন।' };
     }
 
@@ -1701,7 +1701,7 @@ class DatabaseStore {
   }
 
   public deleteStudentInquiry(id: string): boolean {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return false;
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return false;
     this.data.studentInquiries = this.data.studentInquiries.filter((i) => i.id !== id);
     this.saveDatabase();
     return true;
@@ -1709,7 +1709,7 @@ class DatabaseStore {
 
   // Audit Log
   public getAuditLogs(): AuditLog[] {
-    if (!['admin', 'department_admin', 'super_admin'].includes(this.currentUser?.role)) return [];
+    if ((!this.currentUser || !['admin', 'department_admin', 'super_admin'].includes(this.currentUser.role))) return [];
     return [...this.data.auditLogs].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
