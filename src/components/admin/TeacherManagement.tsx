@@ -156,7 +156,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
           </select>
           <button type="button" onClick={saveHead} className="px-4 py-2 bg-amber-600 text-white rounded-lg text-xs font-semibold">বিভাগীয় প্রধান সংরক্ষণ</button>
         </div>
-        <p className="text-[11px] text-stone-500">এখানে ওয়েবসাইটে প্রদর্শিত বিভাগীয় প্রধানের নাম নির্ধারিত হয়। লগইন ও প্রশাসনিক ক্ষমতা আলাদাভাবে Account Management-এ Super Admin কর্তৃক Department Admin Role দিয়ে নিয়ন্ত্রিত হয়।</p>
+        <p className="text-[11px] text-stone-500">এখানে ওয়েবসাইটে প্রদর্শিত বিভাগীয় প্রধানের নাম নির্ধারণ করুন। এই পরিচিতি নির্বাচন করলে সংশ্লিষ্ট শিক্ষকের অ্যাকাউন্ট বা প্রশাসনিক অনুমতি পরিবর্তিত হবে না।</p>
       </section>
 
       <section className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
