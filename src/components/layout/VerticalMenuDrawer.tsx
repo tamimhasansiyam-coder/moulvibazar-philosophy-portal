@@ -239,42 +239,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onNavigate(currentUser.role === 'super_admin' ? 'developer-console' : isAdmin ? 'admin-dashboard' : isTeacher ? 'teacher-dashboard' : 'student-dashboard');
-                      }}
-                      className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors cursor-pointer"
-                    >
-                      ড্যাশবোর্ড
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenProfileEdit();
-                      }}
-                      className="px-2 py-1 text-[11px] font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-                      title="প্রোফাইল এডিট করুন"
-                    >
-                      <Edit3 className="w-3 h-3" />
-                      <span>প্রোফাইল এডিট</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenChangePassword();
-                      }}
-                      className="px-2 py-1 text-[11px] font-medium text-emerald-800 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-                      title="পাসওয়ার্ড পরিবর্তন করুন"
-                    >
-                      <KeyRound className="w-3 h-3 text-emerald-700" />
-                      <span>পাসওয়ার্ড</span>
-                    </button>
-                  </div>
+                  
                 </div>
 
                 {/* Verification Notice Banner if not verified */}
@@ -544,6 +509,34 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   <span>অ্যাকাউন্ট ও নিরাপত্তা</span>
                 </div>
                 <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onNavigate(currentUser.role === 'super_admin' ? 'developer-console' : isAdmin ? 'admin-dashboard' : isTeacher ? 'teacher-dashboard' : 'student-dashboard');
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0"><GraduationCap className="w-4 h-4" /></div>
+                      <div><div className="text-xs sm:text-sm font-medium">ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500">নিজস্ব পোর্টালে ফিরে যান</div></div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-stone-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenProfileEdit();
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0"><Edit3 className="w-4 h-4" /></div>
+                      <div><div className="text-xs sm:text-sm font-medium">প্রোফাইল এডিট</div><div className="text-[11px] text-stone-500">নাম, ইমেইল, মোবাইল ও ঠিকানা হালনাগাদ করুন</div></div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-stone-300" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
