@@ -232,7 +232,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
                 <div className="flex items-center gap-2">
                   <User className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span>শিক্ষক: {routine.teacher_name}</span>
+                  <span>শিক্ষক: {teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
