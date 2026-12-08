@@ -9,6 +9,7 @@ import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
 import { TeacherRegisterForm } from './components/auth/TeacherRegisterForm';
 import { StudentDashboard } from './components/student/StudentDashboard';
+import { TeacherDashboard } from './components/teacher/TeacherDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AttendanceManager } from './components/admin/AttendanceManager';
 import { AttendanceReports } from './components/admin/AttendanceReports';
