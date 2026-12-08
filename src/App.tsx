@@ -185,27 +185,27 @@ export default function App() {
           />
         )}
 
-        {currentView === 'admin-attendance' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-attendance' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AttendanceManager currentUser={currentUser} />
         )}
 
-        {currentView === 'admin-reports' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-reports' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AttendanceReports />
         )}
 
-        {currentView === 'admin-students' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-students' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <StudentManagement />
         )}
 
-        {currentView === 'admin-settings' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-settings' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <DepartmentSettings currentUser={currentUser} />
         )}
 
-        {currentView === 'admin-teachers' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-teachers' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <TeacherManagement currentUser={currentUser} />
         )}
 
-        {currentView === 'admin-accounts' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-accounts' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AccountRoleManagement currentUser={currentUser} />
         )}
       </main>
