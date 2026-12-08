@@ -318,6 +318,17 @@ export default function App() {
         />
       )}
 
+      {showVerificationModal && currentUser && (
+        <EmailVerificationModal
+          currentUser={currentUser}
+          onClose={() => setShowVerificationModal(false)}
+          onVerified={(updatedUser) => {
+            setCurrentUser(updatedUser);
+            dbStore.setCurrentUser(updatedUser);
+          }}
+        />
+      )}
+
       {showChangePasswordModal && currentUser && (
         <ChangePasswordModal
           currentUser={currentUser}
