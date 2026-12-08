@@ -3,6 +3,11 @@
 -- edit or delete Super Admin / Department Admin profile records.
 -- Account deletion should be performed through trusted Supabase Auth administration.
 
+-- Remove the legacy FOR ALL policy from migration 002. It would otherwise
+-- continue granting Department Admins profile DELETE access.
+DROP POLICY IF EXISTS "Admins have full access to profiles"
+  ON public.profiles;
+
 DROP POLICY IF EXISTS "Only admins can delete profiles"
   ON public.profiles;
 
