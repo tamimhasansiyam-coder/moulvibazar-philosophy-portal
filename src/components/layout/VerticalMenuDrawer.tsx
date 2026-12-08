@@ -52,6 +52,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
 }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const isStudent = currentUser?.role === 'student';
+  const isTeacher = currentUser?.role === 'teacher';
 
   // Handle ESC key to close drawer
   useEffect(() => {
@@ -234,7 +235,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       type="button"
                       onClick={() => {
                         onClose();
-                        onNavigate(isAdmin ? 'admin-dashboard' : 'student-dashboard');
+                        onNavigate(isAdmin ? 'admin-dashboard' : isTeacher ? 'teacher-dashboard' : 'student-dashboard');
                       }}
                       className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors cursor-pointer"
                     >
@@ -464,7 +465,18 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
               </div>
             )}
 
-            {/* Admin Specific */}
+            {/* Teacher Specific */}
+            {isTeacher && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2">শিক্ষক কর্নার</div>
+                <button type="button" onClick={() => handleItemClick('teacher-dashboard')} className="w-full flex items-center justify-between p-2.5 rounded-xl text-left text-stone-700 hover:bg-stone-50 border border-transparent">
+                  <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center"><GraduationCap className="w-4 h-4" /></div><div><div className="text-xs sm:text-sm font-medium">শিক্ষক ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500">শিক্ষক কার্যক্রম ও বিভাগীয় সেবা</div></div></div>
+                  <ChevronRight className="w-4 h-4 text-stone-300" />
+                </button>
+              </div>
+            )}
+
+            {/* Admin Specific */
             {isAdmin && (
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2 flex items-center gap-1.5">
