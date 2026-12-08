@@ -125,7 +125,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="border-b border-stone-200 pb-4">
         <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2"><Users className="w-6 h-6 text-emerald-800" /> শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা</h1>
-        <p className="text-xs text-stone-500 mt-1">শিক্ষকদের তথ্য এক জায়গা থেকে হালনাগাদ করুন। নিষ্ক্রিয় করলে পুরোনো রেকর্ড মুছে যাবে না।</p>
+        <p className="text-xs text-stone-500 mt-1">শিক্ষকদের নাম, পদবি ও পরিচিতি পরিচালনা করুন। পদবি (যেমন প্রভাষক বা সহকারী অধ্যাপক) কোনো অ্যাকাউন্ট Role বা প্রশাসনিক অনুমতি পরিবর্তন করে না। নিষ্ক্রিয় করলে পুরোনো রেকর্ড মুছে যাবে না।</p>
       </div>
       {message && <div className={`p-3 rounded-lg text-xs flex gap-2 items-center ${message.type === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>{message.type === 'success' ? <CheckCircle2 className="w-4 h-4"/> : <AlertCircle className="w-4 h-4"/>}{message.text}</div>}
 
@@ -133,7 +133,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
         <h2 className="font-bold text-stone-900">{editingId ? 'শিক্ষকের তথ্য সম্পাদনা' : 'নতুন শিক্ষক যোগ করুন'}</h2>
         <form onSubmit={saveTeacher} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <label className="space-y-1">শিক্ষকের পূর্ণ নাম<input required value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})} className="w-full border rounded-lg p-2"/></label>
-          <label className="space-y-1">পদবি<input value={form.designation} onChange={e=>setForm({...form,designation:e.target.value})} className="w-full border rounded-lg p-2" placeholder="সহকারী অধ্যাপক"/></label>
+          <label className="space-y-1">পদবি (শুধু পরিচিতি; লগইন ক্ষমতা নয়)<input value={form.designation} onChange={e=>setForm({...form,designation:e.target.value})} className="w-full border rounded-lg p-2" placeholder="সহকারী অধ্যাপক"/></label>
           <label className="space-y-1">শিক্ষাগত যোগ্যতা<input value={form.academic_qualification} onChange={e=>setForm({...form,academic_qualification:e.target.value})} className="w-full border rounded-lg p-2"/></label>
           <label className="space-y-1">ইমেইল<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className="w-full border rounded-lg p-2"/></label>
           <label className="space-y-1">মোবাইল<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="w-full border rounded-lg p-2"/></label>
@@ -148,7 +148,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
       </section>
 
       <section className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
-        <h2 className="font-bold text-stone-900 flex items-center gap-2"><Crown className="w-4 h-4 text-amber-600"/> বিভাগীয় প্রধান নির্ধারণ</h2>
+        <h2 className="font-bold text-stone-900 flex items-center gap-2"><Crown className="w-4 h-4 text-amber-600"/> বিভাগীয় প্রধানের প্রকাশিত পরিচিতি</h2>
         <div className="flex flex-col sm:flex-row gap-2">
           <select value={headId} onChange={e=>setHeadId(e.target.value)} className="flex-1 border rounded-lg p-2 text-xs">
             <option value="">শিক্ষক নির্বাচন করুন</option>
@@ -156,7 +156,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
           </select>
           <button type="button" onClick={saveHead} className="px-4 py-2 bg-amber-600 text-white rounded-lg text-xs font-semibold">বিভাগীয় প্রধান সংরক্ষণ</button>
         </div>
-        <p className="text-[11px] text-stone-500">নির্বাচিত শিক্ষকের নাম বিভাগীয় সেটিংসে সংরক্ষিত হবে।</p>
+        <p className="text-[11px] text-stone-500">এখানে ওয়েবসাইটে প্রদর্শিত বিভাগীয় প্রধানের নাম নির্ধারিত হয়। লগইন ও প্রশাসনিক ক্ষমতা আলাদাভাবে Account Management-এ Super Admin কর্তৃক Department Admin Role দিয়ে নিয়ন্ত্রিত হয়।</p>
       </section>
 
       <section className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
