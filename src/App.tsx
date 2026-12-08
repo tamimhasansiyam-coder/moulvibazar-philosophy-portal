@@ -11,6 +11,7 @@ import { TeacherRegisterForm } from './components/auth/TeacherRegisterForm';
 import { StudentDashboard } from './components/student/StudentDashboard';
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+import { DeveloperDashboard } from './components/developer/DeveloperDashboard';
 import { AttendanceManager } from './components/admin/AttendanceManager';
 import { AttendanceReports } from './components/admin/AttendanceReports';
 import { StudentManagement } from './components/admin/StudentManagement';
@@ -71,6 +72,10 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
+    if (view === 'developer-console' && currentUser?.role !== 'super_admin') {
+      setCurrentView('home');
+      return;
+    }
     if (view === 'student-dashboard' && currentUser?.role !== 'student') {
       setShowLoginModal(true);
       return;
@@ -91,7 +96,9 @@ export default function App() {
   const handleLoginSuccess = (user: UserProfile) => {
     setCurrentUser(user);
     setShowLoginModal(false);
-    if (user.role === 'admin' || user.role === 'department_admin' || user.role === 'super_admin') {
+    if (user.role === 'super_admin') {
+      setCurrentView('developer-console');
+    } else if (user.role === 'admin' || user.role === 'department_admin') {
       setCurrentView('admin-dashboard');
     } else if (user.role === 'student') {
       setCurrentView('student-dashboard');
@@ -188,7 +195,11 @@ export default function App() {
           <TeacherDashboard currentUser={currentUser} onNavigate={handleNavigate} />
         )}
 
-        {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
+        {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+        )}
+
+        {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
           <AdminDashboard
             currentUser={currentUser}
             onNavigate={handleNavigate}
