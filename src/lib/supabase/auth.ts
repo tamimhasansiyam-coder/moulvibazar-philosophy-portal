@@ -23,7 +23,7 @@ function mapProfile(row: Record<string, unknown>): UserProfile {
     email: String(row.email ?? ''),
     phone: row.phone ? String(row.phone) : undefined,
     guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
-    role: row.role === 'admin' ? 'admin' : row.role === 'teacher' ? 'teacher' : 'student',
+    role: row.role === 'super_admin' ? 'super_admin' : row.role === 'department_admin' ? 'department_admin' : row.role === 'teacher' ? 'teacher' : 'student',
     status: row.status === 'active' || row.status === 'inactive' ? row.status : 'pending',
     created_at: String(row.created_at ?? new Date().toISOString()),
     updated_at: String(row.updated_at ?? new Date().toISOString()),
