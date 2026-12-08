@@ -126,7 +126,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="p-4 bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
-          মোট অ্যাকাউন্ট: {filtered.length} · নিজের অ্যাকাউন্টের ভূমিকা এই প্যানেল থেকে পরিবর্তন করা যাবে না।
+          মোট অ্যাকাউন্ট: {filtered.length} · নিজের ভূমিকা পরিবর্তন করা যাবে না। Department Admin উচ্চতর প্রশাসনিক অ্যাকাউন্ট পরিবর্তন করতে পারবেন না।
         </div>
         {loading ? (
           <div className="p-10 text-center text-sm text-stone-500">অ্যাকাউন্ট তালিকা লোড হচ্ছে...</div>
@@ -136,7 +136,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
           <div className="divide-y divide-stone-200">
             {filtered.map((account) => {
               const draft = drafts[account.id] || { role: account.role, status: account.status };
-              const isSelf = account.id === currentUser.id;
+              const isSelf = account.id === currentUser.id;\n              const isProtectedAdmin = currentUser.role !== 'super_admin' && (account.role === 'department_admin' || account.role === 'super_admin');
               const changed = draft.role !== account.role || draft.status !== account.status;
               return (
                 <div key={account.id} className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_150px_160px_auto] gap-3 items-center">
@@ -147,7 +147,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
                   </div>
                   <label className="text-xs text-stone-600 space-y-1">
                     <span className="block">ভূমিকা</span>
-                    <select disabled={isSelf || savingId === account.id} value={draft.role}
+                    <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.role}
                       onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, role: event.target.value as UserRole } }))}
                       className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
                       {(['student', 'teacher', ...(currentUser.role === 'super_admin' ? ['department_admin', 'super_admin'] : [])] as UserRole[]).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
@@ -155,13 +155,13 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
                   </label>
                   <label className="text-xs text-stone-600 space-y-1">
                     <span className="block">অ্যাকাউন্ট অবস্থা</span>
-                    <select disabled={isSelf || savingId === account.id} value={draft.status}
+                    <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.status}
                       onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, status: event.target.value as UserStatus } }))}
                       className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
                       {(['pending', 'active', 'inactive'] as UserStatus[]).map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
                     </select>
                   </label>
-                  <button type="button" disabled={isSelf || !changed || savingId === account.id} onClick={() => void saveAccount(account)}
+                  <button type="button" disabled={isSelf || isProtectedAdmin || !changed || savingId === account.id} onClick={() => void saveAccount(account)}
                     className="px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
                     <Save className="w-3.5 h-3.5" /> {savingId === account.id ? 'সংরক্ষণ...' : 'সংরক্ষণ'}
                   </button>
