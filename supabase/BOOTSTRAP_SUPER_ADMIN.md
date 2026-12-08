@@ -1,6 +1,6 @@
 # One-time Super Admin bootstrap
 
-Apply migrations in order: 007, 008, 009, 010, then 011.
+Apply migrations in order: 007, 008, 009, 010, 011, then 012.
 
 ## Prepare the account
 
