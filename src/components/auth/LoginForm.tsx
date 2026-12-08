@@ -7,9 +7,10 @@ interface LoginFormProps {
   onSuccess: (user: UserProfile) => void;
   onClose: () => void;
   onSwitchToRegister: () => void;
+  onSwitchToTeacher: () => void;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwitchToRegister }) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwitchToRegister, onSwitchToTeacher }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -138,15 +139,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
             <span>{isLoading ? 'প্রবেশ করা হচ্ছে...' : 'লগইন করুন'}</span>
           </button>
 
-          <div className="pt-3 text-center text-xs text-stone-600 border-t border-stone-200">
-            নতুন শিক্ষার্থী?{' '}
-            <button
-              type="button"
-              onClick={onSwitchToRegister}
-              className="text-emerald-800 font-semibold hover:underline"
-            >
-              এখানে নিবন্ধন করুন
-            </button>
+          <div className="pt-3 border-t border-stone-200 space-y-3">
+            <p className="text-center text-xs text-stone-500">নতুন অ্যাকাউন্ট নিবন্ধন</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={onSwitchToRegister}
+                className="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-semibold text-stone-700 hover:border-emerald-700 hover:text-emerald-800 transition-colors">
+                শিক্ষার্থী নিবন্ধন
+              </button>
+              <button type="button" onClick={onSwitchToTeacher}
+                className="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-semibold text-stone-700 hover:border-emerald-700 hover:text-emerald-800 transition-colors">
+                শিক্ষক নিবন্ধন
+              </button>
+            </div>
           </div>
         </form>
       </div>
