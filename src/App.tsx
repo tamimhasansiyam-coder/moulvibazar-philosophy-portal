@@ -14,6 +14,7 @@ import { AttendanceReports } from './components/admin/AttendanceReports';
 import { StudentManagement } from './components/admin/StudentManagement';
 import { DepartmentSettings } from './components/admin/DepartmentSettings';
 import { TeacherManagement } from './components/admin/TeacherManagement';
+import { AccountRoleManagement } from './components/admin/AccountRoleManagement';
 import { NoticeList } from './components/notices/NoticeList';
 import { NoticeDetail } from './components/notices/NoticeDetail';
 import { ClassRoutineView } from './components/routine/ClassRoutineView';
@@ -202,6 +203,10 @@ export default function App() {
 
         {currentView === 'admin-teachers' && currentUser && currentUser.role === 'admin' && (
           <TeacherManagement currentUser={currentUser} />
+        )}
+
+        {currentView === 'admin-accounts' && currentUser && currentUser.role === 'admin' && (
+          <AccountRoleManagement currentUser={currentUser} />
         )}
       </main>
 
