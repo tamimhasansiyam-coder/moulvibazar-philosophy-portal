@@ -99,14 +99,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsEditingProfile(!isEditingProfile)}
-              className="py-2 px-3 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>তথ্য পরিবর্তন</span>
-            </button>
             {onOpenChangePassword && (
               <button
                 type="button"
@@ -153,22 +145,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {currentUser.semester || '১ম সেমিস্টার'}
             </span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
-            <span className="text-stone-500 block mb-0.5">ভেরিফিকেশন স্ট্যাটাস</span>
-            {currentUser.is_verified ? (
-              <span className="font-semibold text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> ভেরিফাইড
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenVerification}
-                className="font-semibold text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer underline text-[11px]"
-                title="ভেরিফাই করতে ক্লিক করুন"
-              >
-                <AlertTriangle className="w-3 h-3 text-amber-600" /> অমীমাংসিত (ভেরিফাই)
-              </button>
-            )}
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70 flex items-center">
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile(!isEditingProfile)}
+              className="w-full py-2 px-3 text-xs font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>তথ্য পরিবর্তন</span>
+            </button>
           </div>
         </div>
 
