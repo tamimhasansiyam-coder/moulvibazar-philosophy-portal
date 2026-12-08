@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { dbStore } from './lib/db/store';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
@@ -43,6 +44,7 @@ export default function App() {
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [pendingApprovalNotice, setPendingApprovalNotice] = useState(false);
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
 
   // Restore only a server-verified Supabase session; discard legacy localStorage auth.
@@ -55,6 +57,9 @@ export default function App() {
       if (result.success && result.user) {
         dbStore.setCurrentUser(result.user);
         setCurrentUser(result.user);
+      } else if (result.message?.includes('অনুমোদনের অপেক্ষায়')) {
+        setPendingApprovalNotice(true);
+        void signOut();
       }
     });
 
@@ -270,6 +275,19 @@ export default function App() {
 
       {/* Institutional Footer */}
       <Footer />
+
+      {pendingApprovalNotice && (
+        <div className="fixed inset-0 z-[70] bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="pending-approval-title" className="w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl p-6 text-center">
+            <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h2 id="pending-approval-title" className="text-lg font-bold text-stone-900">আপনার অ্যাকাউন্টটি অনুমোদনের অপেক্ষায় রয়েছে</h2>
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">আপনার ইমেইল যাচাই সম্পন্ন হয়েছে। বিভাগীয় প্রধান আবেদনটি গ্রহণ করলে আপনার অ্যাকাউন্ট সক্রিয় হবে। অনুমোদনের আগে পোর্টালে লগইন করা যাবে না।</p>
+            <button type="button" onClick={() => setPendingApprovalNotice(false)} className="mt-5 w-full rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white py-2.5 text-sm font-semibold">ঠিক আছে</button>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       {showLoginModal && (
