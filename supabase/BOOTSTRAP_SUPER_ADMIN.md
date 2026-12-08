@@ -4,12 +4,12 @@ Apply migrations in order: 007, 008, 009, then 010.
 
 ## Prepare the account
 
-1. Create a separate account using the portal's normal **Student Registration** form.
+1. Create a separate account using the portal's **Teacher Registration** form.
 2. Verify that account's email address.
 3. Do not use the existing test Gmail account.
 4. Replace the email placeholder in the SQL below with the exact verified Gmail address.
 
-The account is temporarily created as a pending student. The trusted SQL Editor operation below promotes only that exact verified account and activates it. No browser-facing RPC or public bootstrap endpoint is exposed.
+The account is temporarily created as a pending teacher application. This avoids collecting student-only fields for a Super Admin account. The trusted SQL Editor operation below promotes only that exact verified account, activates it, and removes its temporary teacher application. No browser-facing RPC or public bootstrap endpoint is exposed.
 
 ## Run once in the Supabase SQL Editor
 
@@ -44,8 +44,18 @@ BEGIN
   UPDATE public.profiles
   SET role = 'super_admin',
       status = 'active',
+      roll_number = NULL,
+      reg_number = NULL,
+      session = NULL,
+      batch = NULL,
+      semester = NULL,
+      guardian_phone = NULL,
       updated_at = now()
   WHERE id = target_user_id;
+
+  -- Remove the temporary teacher application used only to create this account.
+  DELETE FROM public.teacher_applications
+  WHERE user_id = target_user_id AND status = 'pending';
 
   GET DIAGNOSTICS updated_count = ROW_COUNT;
 
