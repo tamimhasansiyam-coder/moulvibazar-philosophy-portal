@@ -64,7 +64,7 @@ export default function App() {
 
   const handleNavigate = (view: string) => {
     // Route guards
-    if (view.startsWith('admin-') && !['department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+    if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
       setShowLoginModal(true);
       return;
     }
@@ -84,7 +84,7 @@ export default function App() {
   const handleLoginSuccess = (user: UserProfile) => {
     setCurrentUser(user);
     setShowLoginModal(false);
-    if (user.role === 'department_admin' || user.role === 'super_admin') {
+    if (user.role === 'admin' || user.role === 'department_admin' || user.role === 'super_admin') {
       setCurrentView('admin-dashboard');
     } else if (user.role === 'student') {
       setCurrentView('student-dashboard');
@@ -177,7 +177,7 @@ export default function App() {
           />
         )}
 
-        {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
+        {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AdminDashboard
             currentUser={currentUser}
             onNavigate={handleNavigate}
