@@ -243,6 +243,8 @@ export default function App() {
         onOpenLogin={() => setShowLoginModal(true)}
         onOpenRegister={() => setShowRegisterModal(true)}
         onOpenProfileEdit={() => setShowProfileModal(true)}
+        onOpenChangePassword={() => setShowChangePasswordModal(true)}
+        onOpenVerification={() => setShowVerificationModal(true)}
       />
     </div>
   );
