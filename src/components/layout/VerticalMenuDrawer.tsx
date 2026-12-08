@@ -133,6 +133,13 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
 
   const adminMenuItems = [
     {
+      id: 'developer-console',
+      label: 'Developer Console',
+      desc: 'গোপন ডেভেলপার নিয়ন্ত্রণকেন্দ্র',
+      icon: ShieldCheck,
+      show: currentUser?.role === 'super_admin',
+    },
+    {
       id: 'admin-dashboard',
       label: 'প্রশাসনিক ড্যাশবোর্ড',
       desc: 'বিভাগের সামগ্রিক পরিসংখ্যান ও প্রধান কার্যক্রম',
@@ -222,7 +229,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       <p className="text-[11px] text-stone-500">
                         {isAdmin ? (
                           <span className="text-emerald-700 font-medium flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'সুপার অ্যাডমিন' : 'বিভাগীয় প্রধান'}
+                            <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'Developer' : 'বিভাগীয় প্রধান'}
                           </span>
                         ) : isTeacher ? (
                           <span className="text-emerald-700 font-medium">শিক্ষক অ্যাকাউন্ট</span>
@@ -237,7 +244,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       type="button"
                       onClick={() => {
                         onClose();
-                        onNavigate(isAdmin ? 'admin-dashboard' : isTeacher ? 'teacher-dashboard' : 'student-dashboard');
+                        onNavigate(currentUser.role === 'super_admin' ? 'developer-console' : isAdmin ? 'admin-dashboard' : isTeacher ? 'teacher-dashboard' : 'student-dashboard');
                       }}
                       className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors cursor-pointer"
                     >
