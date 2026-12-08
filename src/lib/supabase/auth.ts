@@ -105,7 +105,27 @@ export async function signUpStudent(input: {
     return {
       success: true,
       needsEmailConfirmation: true,
-      message: 'নিবন্ধন গ্রহণ করা হয়েছে। ইমেইলে পাঠানো লিংক দিয়ে ঠিকানা যাচাই করুন।',
+      message: 'নিবন্ধন গ্রহণ করা হয়েছে। ইমেইলে পাঠানো লিংক দিয়ে ঠিকানা যাচাই করুন। এরপর বিভাগীয় অনুমোদনের জন্য অপেক্ষা করুন।',
+    };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('status')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    await supabase.auth.signOut();
+    return { success: false, message: 'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু প্রোফাইল পাওয়া যায়নি। প্রশাসকের সাথে যোগাযোগ করুন।' };
+  }
+
+  if (profile.status !== 'active') {
+    await supabase.auth.signOut();
+    return {
+      success: true,
+      needsEmailConfirmation: true,
+      message: 'নিবন্ধন গ্রহণ করা হয়েছে। বিভাগীয় অনুমোদন না পাওয়া পর্যন্ত লগইন করা যাবে না।',
     };
   }
 
