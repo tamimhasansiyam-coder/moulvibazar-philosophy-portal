@@ -58,16 +58,20 @@ export default function App() {
       }
     });
 
+    let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
     const authListener = supabase?.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
         setShowChangePasswordModal(true);
-        getCurrentAuthProfile().then((result) => {
-          if (mounted && result.success && result.user) {
-            dbStore.setCurrentUser(result.user);
-            setCurrentUser(result.user);
-          }
-        });
+        // Defer the profile query until Supabase finishes its auth-state callback.
+        recoveryTimer = setTimeout(() => {
+          getCurrentAuthProfile().then((result) => {
+            if (mounted && result.success && result.user) {
+              dbStore.setCurrentUser(result.user);
+              setCurrentUser(result.user);
+            }
+          });
+        }, 0);
       }
     });
 
@@ -79,6 +83,7 @@ export default function App() {
     return () => {
       mounted = false;
       unsubscribe();
+      if (recoveryTimer) clearTimeout(recoveryTimer);
       authListener?.data.subscription.unsubscribe();
     };
   }, []);
