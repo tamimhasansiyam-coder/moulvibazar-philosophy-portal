@@ -120,6 +120,7 @@ export interface ClassRoutine {
   course_code: string;
   course_title: string;
   teacher_name: string;
+  teacher_id?: string;
   room_number: string;
   semester: string;
   is_published: boolean;
