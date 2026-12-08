@@ -1,0 +1,550 @@
+import React, { useState } from 'react';
+import { dbStore } from '../../lib/db/store';
+import { AttendanceStatus, UserProfile } from '../../types';
+import { 
+  toBengaliNumber, 
+  formatBengaliDate, 
+  getAttendanceStatusLabel, 
+  getLateCreditRuleLabel,
+} from '../../lib/utils/bengali';
+import { 
+  CheckCircle2, 
+  Clock, 
+  XCircle, 
+  Users, 
+  Calendar, 
+  Save, 
+  AlertCircle, 
+  Check, 
+  Plus, 
+  Edit3, 
+  Trash2, 
+  Search 
+} from 'lucide-react';
+
+interface AttendanceManagerProps {
+  currentUser: UserProfile;
+}
+
+export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUser }) => {
+  const settings = dbStore.getSettings();
+  const courses = dbStore.getCourses();
+  const allStudents = dbStore.getStudents();
+  const sessions = dbStore.getSessions();
+
+  // Mode: 'new' | 'edit' | 'list'
+  const [mode, setMode] = useState<'list' | 'create'>('create');
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+
+  // Form states
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [classDate, setClassDate] = useState(todayStr);
+  const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id || '');
+  const [selectedSemester, setSelectedSemester] = useState(courses[0]?.semester || '২য় বর্ষ / ৩য় সেমিস্টার');
+  const [startTime, setStartTime] = useState('১০:০০');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Attendance states for each student
+  const [attendanceMap, setAttendanceMap] = useState<Record<string, { status: AttendanceStatus; note: string }>>(() => {
+    const map: Record<string, { status: AttendanceStatus; note: string }> = {};
+    allStudents.forEach((s) => {
+      map[s.id] = { status: 'present', note: '' };
+    });
+    return map;
+  });
+
+  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Filter eligible students by semester
+  const eligibleStudents = allStudents.filter((student) => {
+    const matchesSemester = !selectedSemester || student.semester === selectedSemester || selectedSemester.includes(student.semester || '');
+    const matchesSearch = !searchQuery.trim() || 
+      student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      (student.roll_number && student.roll_number.includes(searchQuery));
+    return matchesSemester && matchesSearch;
+  });
+
+  // Bulk action: Mark All Present
+  const handleMarkAllPresent = () => {
+    setAttendanceMap((prev) => {
+      const updated = { ...prev };
+      eligibleStudents.forEach((s) => {
+        updated[s.id] = { status: 'present', note: '' };
+      });
+      return updated;
+    });
+  };
+
+  // Toggle single student status
+  const handleSetStatus = (studentId: string, status: AttendanceStatus) => {
+    setAttendanceMap((prev) => ({
+      ...prev,
+      [studentId]: {
+        status,
+        note: prev[studentId]?.note || '',
+      },
+    }));
+  };
+
+  const handleSetNote = (studentId: string, note: string) => {
+    setAttendanceMap((prev) => ({
+      ...prev,
+      [studentId]: {
+        status: prev[studentId]?.status || 'present',
+        note,
+      },
+    }));
+  };
+
+  // Handle course change
+  const handleCourseChange = (courseId: string) => {
+    setSelectedCourseId(courseId);
+    const crs = courses.find((c) => c.id === courseId);
+    if (crs) {
+      setSelectedSemester(crs.semester);
+    }
+  };
+
+  // Start editing past session
+  const handleEditPastSession = (sessionId: string) => {
+    const sess = dbStore.getSessionById(sessionId);
+    if (!sess) return;
+    const records = dbStore.getRecordsBySession(sessionId);
+
+    setEditingSessionId(sessionId);
+    setClassDate(sess.class_date);
+    setSelectedCourseId(sess.course_id);
+    setSelectedSemester(sess.semester);
+    setStartTime(sess.start_time);
+
+    const map: Record<string, { status: AttendanceStatus; note: string }> = {};
+    // initialize all students
+    allStudents.forEach((s) => {
+      map[s.id] = { status: 'absent', note: '' };
+    });
+    // apply recorded statuses
+    records.forEach((r) => {
+      map[r.student_id] = { status: r.status, note: r.note || '' };
+    });
+
+    setAttendanceMap(map);
+    setMode('create');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Save attendance session
+  const handleSaveAttendance = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCourseId) {
+      setMessage({ text: 'দয়া করে কোর্স নির্বাচন করুন।', type: 'error' });
+      return;
+    }
+
+    const crs = courses.find((c) => c.id === selectedCourseId);
+    const courseTitle = crs?.title || 'কোর্স';
+
+    const recordsToSave = eligibleStudents.map((s) => ({
+      studentId: s.id,
+      status: attendanceMap[s.id]?.status || 'present',
+      note: attendanceMap[s.id]?.note || '',
+    }));
+
+    if (recordsToSave.length === 0) {
+      setMessage({ text: 'এই সেমিস্টারে কোনো যোগ্য শিক্ষার্থী পাওয়া যায়নি।', type: 'error' });
+      return;
+    }
+
+    setIsSaving(true);
+    setTimeout(() => {
+      const res = dbStore.saveAttendanceSession({
+        id: editingSessionId || undefined,
+        classDate,
+        courseId: selectedCourseId,
+        courseTitle,
+        semester: selectedSemester,
+        startTime,
+        records: recordsToSave,
+      });
+
+      setIsSaving(false);
+      if (res.success) {
+        setMessage({ text: res.message, type: 'success' });
+        setEditingSessionId(null);
+        setTimeout(() => {
+          setMessage(null);
+          setMode('list');
+        }, 1200);
+      } else {
+        setMessage({ text: res.message, type: 'error' });
+      }
+    }, 400);
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    if (confirm('আপনি কি নিশ্চিত যে এই ক্লাসের সম্পূর্ণ হাজিরা রেকর্ড মুছে ফেলতে চান?')) {
+      dbStore.deleteAttendanceSession(sessionId);
+      setMessage({ text: 'হাজিরা সেশন সফলভাবে মুছে ফেলা হয়েছে।', type: 'success' });
+      setTimeout(() => setMessage(null), 2000);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      {/* Top Header & Mode Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+            <Users className="w-6 h-6 text-emerald-800" />
+            <span>দৈনন্দিন উপস্থিতি (হাজিরা) ব্যবস্থাপনা</span>
+          </h1>
+          <p className="text-xs text-stone-500 mt-1">
+            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · শিক্ষকমণ্ডলী ও বিভাগীয় প্রধান কর্তৃক পরিচালিত
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingSessionId(null);
+              setMode('create');
+            }}
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+              mode === 'create'
+                ? 'bg-emerald-800 text-white shadow-xs'
+                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+            }`}
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন হাজিরা গ্রহণ</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('list')}
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+              mode === 'list'
+                ? 'bg-emerald-800 text-white shadow-xs'
+                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>পূর্ববর্তী হাজিরার তালিকা ({toBengaliNumber(sessions.length)})</span>
+          </button>
+        </div>
+      </div>
+
+      {message && (
+        <div className={`p-4 rounded-xl text-xs font-medium flex items-center gap-2.5 ${
+          message.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
+        }`}>
+          {message.type === 'success' ? <Check className="w-4 h-4 text-emerald-600 shrink-0" /> : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
+          <span>{message.text}</span>
+        </div>
+      )}
+
+      {/* Mode 1: Create or Edit Attendance Session */}
+      {mode === 'create' && (
+        <form onSubmit={handleSaveAttendance} className="space-y-6">
+          {/* Session Parameters Card */}
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h2 className="text-sm font-bold text-stone-800 uppercase tracking-wider font-serif-bn">
+                {editingSessionId ? 'হাজিরা সেশন সম্পাদনা করুন' : 'নতুন ক্লাস অধিবেশন নির্ধারণ'}
+              </h2>
+              <span className="text-xs text-stone-500">
+                নীতি: {getLateCreditRuleLabel(settings.late_credit_weight)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              {/* Date */}
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  ক্লাসের তারিখ <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={classDate}
+                  onChange={(e) => setClassDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
+                />
+              </div>
+
+              {/* Course */}
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  কোর্স বা বিষয় <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  value={selectedCourseId}
+                  onChange={(e) => handleCourseChange(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
+                >
+                  {courses.map((crs) => (
+                    <option key={crs.id} value={crs.id}>
+                      {crs.code}: {crs.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Semester */}
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  শিক্ষাবর্ষ / সেমিস্টার
+                </label>
+                <input
+                  type="text"
+                  value={selectedSemester}
+                  onChange={(e) => setSelectedSemester(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
+                />
+              </div>
+
+              {/* Start Time */}
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  ক্লাসের সময়
+                </label>
+                <input
+                  type="text"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  placeholder="যেমন: ১০:০০"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Student Roster & Attendance Marking */}
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 bg-stone-50 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-stone-800">
+                  শিক্ষার্থী তালিকা ({toBengaliNumber(eligibleStudents.length)} জন শিক্ষার্থী)
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  নিচের বাটনে চাপ দিয়ে যেকোনো শিক্ষার্থীর উপস্থিতি স্থিতি নির্ধারণ করুন
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="নাম বা রোল দিয়ে খুঁজুন..."
+                    className="pl-8 pr-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:ring-1 focus:ring-emerald-700"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleMarkAllPresent}
+                  className="py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>সকলকে উপস্থিত করুন</span>
+                </button>
+              </div>
+            </div>
+
+            {eligibleStudents.length === 0 ? (
+              <div className="p-12 text-center text-stone-500 text-xs">
+                প্রদত্ত শর্তের সাথে মিল রেখে কোনো শিক্ষার্থী পাওয়া যায়নি।
+              </div>
+            ) : (
+              <div className="divide-y divide-stone-200">
+                {eligibleStudents.map((student) => {
+                  const curr = attendanceMap[student.id] || { status: 'present', note: '' };
+                  return (
+                    <div
+                      key={student.id}
+                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors"
+                    >
+                      {/* Student info */}
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-sm shrink-0">
+                          {toBengaliNumber(student.roll_number)}
+                        </div>
+                        <div>
+                          <div className="font-semibold text-stone-900 text-sm">
+                            {student.full_name}
+                          </div>
+                          <div className="text-xs text-stone-500 flex items-center gap-2">
+                            <span>রোল: {toBengaliNumber(student.roll_number)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>রেজি: {toBengaliNumber(student.reg_number)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{student.session}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Status selectors & optional note */}
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+                        {/* Attendance status toggle buttons */}
+                        <div className="flex items-center bg-stone-100 p-1 rounded-lg border border-stone-200 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSetStatus(student.id, 'present')}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
+                              curr.status === 'present'
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>উপস্থিত</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSetStatus(student.id, 'late')}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
+                              curr.status === 'late'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>দেরি</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSetStatus(student.id, 'absent')}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
+                              curr.status === 'absent'
+                                ? 'bg-rose-700 text-white shadow-xs'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>অনুপস্থিত</span>
+                          </button>
+                        </div>
+
+                        {/* Note input */}
+                        <input
+                          type="text"
+                          value={curr.note}
+                          onChange={(e) => handleSetNote(student.id, e.target.value)}
+                          placeholder="মন্তব্য (ঐচ্ছিক)..."
+                          className="px-2.5 py-1.5 text-xs border border-stone-300 rounded-md bg-white focus:ring-1 focus:ring-emerald-700 w-full sm:w-44"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Bottom Submit Action */}
+            <div className="p-4 bg-stone-100 border-t border-stone-200 flex items-center justify-between">
+              <span className="text-xs text-stone-600">
+                সকল শিক্ষার্থীর তথ্য সতর্কতার সাথে যাচাই করে সংরক্ষণ করুন
+              </span>
+
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white font-medium rounded-lg text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>{isSaving ? 'সংরক্ষণ করা হচ্ছে...' : 'হাজিরা সম্পন্ন করুন'}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Mode 2: List of Past Attendance Sessions */}
+      {mode === 'list' && (
+        <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-stone-200 flex items-center justify-between">
+            <h2 className="text-base font-bold text-stone-900 font-serif-bn">
+              পূর্ববর্তী ক্লাসের হাজিরা রেকর্ড
+            </h2>
+            <span className="text-xs text-stone-500">
+              সর্বমোট সেশন: {toBengaliNumber(sessions.length)} টি
+            </span>
+          </div>
+
+          {sessions.length === 0 ? (
+            <div className="p-12 text-center text-stone-500 text-xs">
+              এখনো কোনো ক্লাসের হাজিরা গ্রহণ করা হয়নি
+            </div>
+          ) : (
+            <div className="divide-y divide-stone-200">
+              {sessions.map((sess) => {
+                const records = dbStore.getRecordsBySession(sess.id);
+                const presentC = records.filter((r) => r.status === 'present').length;
+                const lateC = records.filter((r) => r.status === 'late').length;
+                const absentC = records.filter((r) => r.status === 'absent').length;
+
+                return (
+                  <div
+                    key={sess.id}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-stone-50 transition-colors"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-stone-900 text-sm">
+                          {sess.course_title}
+                        </span>
+                        <span className="text-xs bg-stone-100 text-stone-700 px-2 py-0.5 rounded">
+                          {sess.semester}
+                        </span>
+                      </div>
+                      <div className="text-xs text-stone-500 flex items-center gap-2">
+                        <span>তারিখ: {formatBengaliDate(sess.class_date)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>সময়: {sess.start_time}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>দেরিতে উপস্থিতি ক্রেডিট: {toBengaliNumber(sess.late_credit_rule * 100)}%</span>
+                      </div>
+                      <div className="pt-1 flex items-center gap-3 text-xs">
+                        <span className="text-emerald-700 font-medium">
+                          উপস্থিত: {toBengaliNumber(presentC)} জন
+                        </span>
+                        <span className="text-amber-700 font-medium">
+                          দেরি: {toBengaliNumber(lateC)} জন
+                        </span>
+                        <span className="text-rose-700 font-medium">
+                          অনুপস্থিত: {toBengaliNumber(absentC)} জন
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleEditPastSession(sess.id)}
+                        className="py-1.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>সম্পাদনা</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSession(sess.id)}
+                        className="py-1.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>মুছে ফেলুন</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,350 @@
+import React, { useState } from 'react';
+import { dbStore } from '../../lib/db/store';
+import { Notice, UserProfile } from '../../types';
+import { 
+  formatBengaliDate, 
+  toBengaliNumber 
+} from '../../lib/utils/bengali';
+import { 
+  Bell, 
+  Plus, 
+  Search, 
+  FileText, 
+  ArrowRight, 
+  Edit3, 
+  Trash2, 
+  X, 
+  Save, 
+  Paperclip,
+  CheckCircle2,
+  AlertTriangle
+} from 'lucide-react';
+
+interface NoticeListProps {
+  currentUser: UserProfile | null;
+  onSelectNotice: (id: string) => void;
+}
+
+export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNotice }) => {
+  const isAdmin = currentUser?.role === 'admin';
+  const notices = dbStore.getNotices();
+
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'important'>('all');
+
+  // Admin Create/Edit Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingNotice, setEditingNotice] = useState<Notice | null>(null);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [isImportant, setIsImportant] = useState(false);
+  const [publicationStatus, setPublicationStatus] = useState<'published' | 'draft'>('published');
+  const [attachmentName, setAttachmentName] = useState('');
+
+  const filteredNotices = notices.filter((n) => {
+    if (filterType === 'important' && !n.is_important) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const matchTitle = n.title.toLowerCase().includes(q);
+      const matchBody = n.body.toLowerCase().includes(q);
+      if (!matchTitle && !matchBody) return false;
+    }
+    return true;
+  });
+
+  const handleOpenCreate = () => {
+    setEditingNotice(null);
+    setTitle('');
+    setBody('');
+    setIsImportant(false);
+    setPublicationStatus('published');
+    setAttachmentName('');
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (notice: Notice, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingNotice(notice);
+    setTitle(notice.title);
+    setBody(notice.body);
+    setIsImportant(notice.is_important);
+    setPublicationStatus(notice.publication_status);
+    setAttachmentName(notice.attachment_name || '');
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm('আপনি কি নিশ্চিত যে এই নোটিশটি মুছে ফেলতে চান?')) {
+      dbStore.deleteNotice(id);
+    }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !body.trim()) return;
+
+    dbStore.saveNotice({
+      id: editingNotice?.id,
+      title: title.trim(),
+      body: body.trim(),
+      is_important: isImportant,
+      publication_status: publicationStatus,
+      attachment_name: attachmentName.trim() || undefined,
+      attachment_url: attachmentName.trim() ? '#' : undefined,
+    });
+
+    setIsModalOpen(false);
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+            <Bell className="w-6 h-6 text-emerald-800" />
+            <span>বিভাগীয় নোটিশ বোর্ড</span>
+          </h1>
+          <p className="text-xs text-stone-500 mt-1">
+            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগের পরীক্ষার সূচি, ক্লাস বিজ্ঞপ্তি ও জরুরি ঘোষণা
+          </p>
+        </div>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="py-2 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন নোটিশ তৈরি করুন</span>
+          </button>
+        )}
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-stone-200 shadow-2xs">
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="নোটিশ অনুসন্ধান করুন..."
+            className="w-full pl-9 pr-3 py-1.5 text-xs border border-stone-300 rounded-lg bg-white focus:ring-1 focus:ring-emerald-700"
+          />
+        </div>
+
+        <div className="flex items-center gap-1 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setFilterType('all')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              filterType === 'all'
+                ? 'bg-stone-800 text-white'
+                : 'text-stone-600 hover:bg-stone-100'
+            }`}
+          >
+            সকল নোটিশ ({toBengaliNumber(notices.length)})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterType('important')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              filterType === 'important'
+                ? 'bg-rose-700 text-white'
+                : 'text-stone-600 hover:bg-stone-100'
+            }`}
+          >
+            জরুরি নির্দেশনা
+          </button>
+        </div>
+      </div>
+
+      {/* Notice List Cards */}
+      {filteredNotices.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+          কোনো নোটিশ পাওয়া যায়নি
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          {filteredNotices.map((notice) => (
+            <div
+              key={notice.id}
+              onClick={() => onSelectNotice(notice.id)}
+              className="p-5 bg-white rounded-xl border border-stone-200 hover:border-emerald-600 hover:shadow-xs transition-all cursor-pointer group space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+                <div className="flex items-center gap-2">
+                  {notice.is_important && (
+                    <>
+                      <span className="font-bold text-rose-700">জরুরি নোটিশ</span>
+                      <span aria-hidden="true">·</span>
+                    </>
+                  )}
+                  {isAdmin && notice.publication_status === 'draft' && (
+                    <>
+                      <span className="text-amber-700 font-semibold">[খসড়া]</span>
+                      <span aria-hidden="true">·</span>
+                    </>
+                  )}
+                  <span>{formatBengaliDate(notice.created_at)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>প্রকাশক: {notice.author_name}</span>
+                </div>
+
+                {isAdmin && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenEdit(notice, e)}
+                      className="p-1 text-stone-500 hover:text-emerald-700 hover:bg-stone-100 rounded"
+                      title="নোটিশ সম্পাদনা"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDelete(notice.id, e)}
+                      className="p-1 text-stone-500 hover:text-rose-700 hover:bg-stone-100 rounded"
+                      title="নোটিশ মুছে ফেলুন"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <h2 className="text-base sm:text-lg font-bold text-stone-900 group-hover:text-emerald-900 leading-snug">
+                {notice.title}
+              </h2>
+
+              <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
+                {notice.body}
+              </p>
+
+              <div className="pt-1 flex items-center justify-between text-xs">
+                <span className="font-semibold text-emerald-800 flex items-center gap-1 group-hover:underline">
+                  সম্পূর্ণ নোটিশ পড়ুন ও মতামত দিন
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+
+                {notice.attachment_name && (
+                  <span className="text-stone-500 text-[11px] flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded">
+                    <Paperclip className="w-3 h-3 text-stone-400" />
+                    <span>{notice.attachment_name}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Admin Notice Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="text-base font-bold text-stone-900 font-serif-bn">
+                {editingNotice ? 'নোটিশ সম্পাদনা করুন' : 'নতুন নোটিশ প্রকাশ করুন'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  নোটিশের শিরোনাম <span className="text-rose-600">*</span>:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="যেমন: ৩য় বর্ষের ইনকোর্স পরীক্ষার সময়সূচি প্রকাশ"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  নোটিশের বিস্তারিত বিবরণ <span className="text-rose-600">*</span>:
+                </label>
+                <textarea
+                  rows={5}
+                  required
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  placeholder="নোটিশের সম্পূর্ণ বিবরণ এখানে লিখুন..."
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  সংযুক্তি ফাইলের নাম (ঐচ্ছিক PDF ফাইল):
+                </label>
+                <input
+                  type="text"
+                  value={attachmentName}
+                  onChange={(e) => setAttachmentName(e.target.value)}
+                  placeholder="যেমন: exam_schedule_philosophy_2026.pdf"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isImportant}
+                    onChange={(e) => setIsImportant(e.target.checked)}
+                    className="text-emerald-800 rounded"
+                  />
+                  <span className="font-semibold text-stone-800">জরুরি বিজ্ঞপ্তি হিসেবে চিহ্নিত করুন</span>
+                </label>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">প্রকাশের স্থিতি:</label>
+                  <select
+                    value={publicationStatus}
+                    onChange={(e) => setPublicationStatus(e.target.value as any)}
+                    className="w-full px-2 py-1.5 border border-stone-300 rounded-md bg-white"
+                  >
+                    <option value="published">সরাসরি প্রকাশিত (Published)</option>
+                    <option value="draft">খসড়া (Draft)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3.5 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>সংরক্ষণ ও প্রকাশ</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,65 @@
+import React from 'react';
+import { UserProfile } from '../../types';
+import { 
+  GraduationCap, 
+  MoreVertical
+} from 'lucide-react';
+
+interface HeaderProps {
+  currentUser: UserProfile | null;
+  onLogout: () => void;
+  onOpenLogin: () => void;
+  onOpenRegister: () => void;
+  onNavigate: (view: string) => void;
+  onOpenProfileEdit: () => void;
+  onOpenVerticalMenu: () => void;
+  currentView: string;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  currentUser,
+  onNavigate,
+  onOpenVerticalMenu,
+}) => {
+  return (
+    <header className="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
+        {/* Prominent Institutional Brand: College Name (h1) & Department Name (h2) */}
+        <div 
+          onClick={() => onNavigate('home')} 
+          className="flex items-center gap-3 sm:gap-4 cursor-pointer group select-none min-w-0"
+          title="প্রধান পাতায় ফিরে যান"
+        >
+          <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 flex items-center justify-center text-white shadow-md border border-emerald-700/60 group-hover:scale-105 transition-transform shrink-0">
+            <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-200" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-serif-bn text-stone-900 tracking-tight leading-tight truncate sm:whitespace-normal">
+              মৌলভীবাজার সরকারি কলেজ
+            </h1>
+            <h2 className="text-sm sm:text-base md:text-lg font-bold font-serif-bn text-emerald-800 leading-snug">
+              দর্শন বিভাগ
+            </h2>
+          </div>
+        </div>
+
+        {/* Single Clean 3-Dot (Menu) Icon on the Right Side - Only icon, no text label, no extra login button */}
+        <div className="flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={onOpenVerticalMenu}
+            className="relative p-2.5 sm:p-3 bg-stone-100 hover:bg-emerald-50 text-stone-800 hover:text-emerald-950 border border-stone-300 hover:border-emerald-300 rounded-xl transition-all cursor-pointer shadow-2xs group focus:outline-none focus:ring-2 focus:ring-emerald-700/40"
+            aria-label="সকল মেনু ও সেটিংস (৩-ডট)"
+            title="মেনু খুলুন"
+          >
+            <MoreVertical className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-800 group-hover:scale-110 transition-transform" />
+            {/* Active login indicator dot */}
+            {currentUser && (
+              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-600 border-2 border-white rounded-full ring-1 ring-white" />
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};

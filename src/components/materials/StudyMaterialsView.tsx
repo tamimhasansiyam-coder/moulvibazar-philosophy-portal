@@ -1,0 +1,364 @@
+import React, { useState } from 'react';
+import { dbStore } from '../../lib/db/store';
+import { StudyMaterial, UserProfile } from '../../types';
+import { 
+  formatBengaliDate, 
+  toBengaliNumber 
+} from '../../lib/utils/bengali';
+import { 
+  BookOpen, 
+  Plus, 
+  Search, 
+  Download, 
+  FileText, 
+  Trash2, 
+  Edit3, 
+  X, 
+  Save, 
+  Eye, 
+  CheckCircle2 
+} from 'lucide-react';
+
+interface StudyMaterialsViewProps {
+  currentUser: UserProfile | null;
+}
+
+export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentUser }) => {
+  const isAdmin = currentUser?.role === 'admin';
+  const materials = dbStore.getStudyMaterials();
+  const courses = dbStore.getCourses();
+
+  const [search, setSearch] = useState('');
+  const [selectedSemester, setSelectedSemester] = useState('সকল সেমিস্টার');
+
+  // Admin Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingMaterial, setEditingMaterial] = useState<StudyMaterial | null>(null);
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    course_code: 'PHIL-101',
+    course_title: 'দর্শনের ভূমিকা',
+    semester: '১ম বর্ষ / ১ম সেমিস্টার',
+    file_name: '',
+    file_url: '',
+    file_size: '১.৮ মেগাবাইট',
+  });
+
+  const availableSemesters = Array.from(new Set(materials.map((m) => m.semester).filter(Boolean)));
+
+  const filteredMaterials = materials.filter((m) => {
+    if (selectedSemester !== 'সকল সেমিস্টার' && m.semester !== selectedSemester) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const matchTitle = m.title.toLowerCase().includes(q);
+      const matchDesc = m.description.toLowerCase().includes(q);
+      const matchCourse = m.course_title.toLowerCase().includes(q);
+      if (!matchTitle && !matchDesc && !matchCourse) return false;
+    }
+    return true;
+  });
+
+  const handleOpenAdd = () => {
+    setEditingMaterial(null);
+    setFormData({
+      title: '',
+      description: '',
+      course_code: courses[0]?.code || 'PHIL-101',
+      course_title: courses[0]?.title || 'দর্শনের ভূমিকা',
+      semester: '১ম বর্ষ / ১ম সেমিস্টার',
+      file_name: '',
+      file_url: 'https://example.com/handout.pdf',
+      file_size: '২.০ মেগাবাইট',
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (material: StudyMaterial) => {
+    setEditingMaterial(material);
+    setFormData({
+      title: material.title,
+      description: material.description,
+      course_code: material.course_code,
+      course_title: material.course_title,
+      semester: material.semester,
+      file_name: material.file_name,
+      file_url: material.file_url,
+      file_size: material.file_size || '১.৫ মেগাবাইট',
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('আপনি কি এই স্টাডি ম্যাটেরিয়ালটি মুছে ফেলতে চান?')) {
+      dbStore.deleteStudyMaterial(id);
+    }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title.trim() || !formData.file_name.trim()) return;
+
+    dbStore.saveStudyMaterial({
+      id: editingMaterial?.id,
+      ...formData,
+      is_published: true,
+    });
+    setIsModalOpen(false);
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-emerald-800" />
+            <span>স্টাডি ম্যাটেরিয়াল ও লেকচার আর্কাইভ</span>
+          </h1>
+          <p className="text-xs text-stone-500 mt-1">
+            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · অনুমোদিত পাঠ্যসহায়ক নোট, সিলেবাস ও রেফারেন্স সংকলন
+          </p>
+        </div>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="py-2 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন ম্যাটেরিয়াল আপলোড করুন</span>
+          </button>
+        )}
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-stone-200 shadow-2xs">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="নোট বা কোর্সের নাম দিয়ে খুঁজুন..."
+            className="w-full pl-9 pr-3 py-1.5 text-xs border border-stone-300 rounded-lg bg-white focus:ring-1 focus:ring-emerald-700"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 text-xs self-start sm:self-auto">
+          <span className="text-stone-500 font-medium">সেমিস্টার:</span>
+          <select
+            value={selectedSemester}
+            onChange={(e) => setSelectedSemester(e.target.value)}
+            className="px-3 py-1.5 border border-stone-300 rounded-lg bg-white"
+          >
+            <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
+            {availableSemesters.map((sem) => (
+              <option key={sem} value={sem}>{sem}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Materials Grid */}
+      {filteredMaterials.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+          কোনো স্টাডি ম্যাটেরিয়াল পাওয়া যায়নি
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredMaterials.map((item) => (
+            <div
+              key={item.id}
+              className="p-5 bg-white rounded-xl border border-stone-200 shadow-2xs hover:border-emerald-600/70 transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded font-medium border border-emerald-200">
+                    {item.course_title}
+                  </span>
+                  <span className="text-stone-400 font-mono text-[11px]">
+                    {item.course_code}
+                  </span>
+                </div>
+
+                <h3 className="text-base font-bold text-stone-900 leading-snug">
+                  {item.title}
+                </h3>
+
+                <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-stone-100 text-xs">
+                <div className="flex items-center justify-between text-[11px] text-stone-500">
+                  <span>আপলোড: {formatBengaliDate(item.created_at)}</span>
+                  <span>ফাইলের আকার: {item.file_size}</span>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={() => alert(`ডাউনলোড শুরু হচ্ছে: ${item.file_name}`)}
+                    className="py-1.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>পিডিএফ সংগ্রহ করুন</span>
+                  </button>
+
+                  {isAdmin && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(item)}
+                        className="p-1 text-stone-500 hover:text-emerald-800 hover:bg-stone-100 rounded"
+                        title="সম্পাদনা"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        className="p-1 text-stone-500 hover:text-rose-700 hover:bg-stone-100 rounded"
+                        title="মুছে ফেলুন"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Admin Upload / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="text-base font-bold text-stone-900 font-serif-bn">
+                {editingMaterial ? 'স্টাডি ম্যাটেরিয়াল সম্পাদনা' : 'নতুন পাঠ্যসহায়ক নোট যুক্ত করুন'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  নোটের শিরোনাম <span className="text-rose-600">*</span>:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="যেমন: প্লেটোর ভাববাদ ও রিপাবলিক দর্শন"
+                  className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  বিস্তারিত বর্ণনা:
+                </label>
+                <textarea
+                  rows={3}
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="নোটের সংক্ষিপ্ত পরিচিতি ও গুরুত্বপূর্ণ অধ্যায়ের উল্লেখ..."
+                  className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্স নির্বাচন:</label>
+                  <select
+                    value={formData.course_code}
+                    onChange={(e) => {
+                      const code = e.target.value;
+                      const crs = courses.find((c) => c.code === code);
+                      if (crs) {
+                        setFormData({
+                          ...formData,
+                          course_code: crs.code,
+                          course_title: crs.title,
+                          semester: crs.semester,
+                        });
+                      }
+                    }}
+                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
+                  >
+                    {courses.map((crs) => (
+                      <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
+                  <input
+                    type="text"
+                    value={formData.semester}
+                    onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">ফাইলের নাম (PDF):</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.file_name}
+                    onChange={(e) => setFormData({ ...formData, file_name: e.target.value })}
+                    placeholder="lecture_notes_ethics.pdf"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">ফাইলের আকার:</label>
+                  <input
+                    type="text"
+                    value={formData.file_size}
+                    onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
+                    placeholder="২.৫ মেগাবাইট"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>সংরক্ষণ করুন</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

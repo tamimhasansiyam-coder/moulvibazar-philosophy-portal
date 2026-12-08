@@ -1,0 +1,798 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { dbStore } from '../../lib/db/store';
+import { UserProfile, TeacherDirective, TeacherChatSession, ClassChatMessage } from '../../types';
+import { 
+  formatBengaliDateTime, 
+  toBengaliNumber 
+} from '../../lib/utils/bengali';
+import { 
+  MessageSquare, 
+  Send, 
+  Trash2, 
+  ShieldCheck, 
+  AlertCircle, 
+  GraduationCap, 
+  CheckCircle2, 
+  Plus, 
+  X, 
+  MessageCircle,
+  BellRing,
+  Lock,
+  Unlock,
+  Radio
+} from 'lucide-react';
+
+interface ClassChatViewProps {
+  currentUser: UserProfile | null;
+  onOpenLogin: () => void;
+}
+
+export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpenLogin }) => {
+  const isTeacher = currentUser?.role === 'admin';
+  const isStudent = currentUser?.role === 'student';
+
+  const [activeTab, setActiveTab] = useState<'live-sessions' | 'teacher-directives'>('live-sessions');
+
+  // Teacher-managed discussion sessions
+  const [sessions, setSessions] = useState<TeacherChatSession[]>(() => dbStore.getChatSessions());
+  const [selectedSessionId, setSelectedSessionId] = useState<string>(() => {
+    const list = dbStore.getChatSessions();
+    const active = list.find((s) => s.is_active);
+    return active ? active.id : (list[0]?.id || '');
+  });
+
+  const [showNewSessionModal, setShowNewSessionModal] = useState(false);
+  const [sessionForm, setSessionForm] = useState({
+    title: '',
+    topic: '',
+    semester: 'সকল সেমিস্টার',
+  });
+
+  // Directives state
+  const [directives, setDirectives] = useState<TeacherDirective[]>(() => dbStore.getTeacherDirectives());
+  const [showDirectiveModal, setShowDirectiveModal] = useState(false);
+  const [directiveForm, setDirectiveForm] = useState({
+    title: '',
+    body: '',
+    semester: 'সকল সেমিস্টার',
+    is_urgent: false,
+  });
+
+  // Messages in current session
+  const [sessionMessages, setSessionMessages] = useState<ClassChatMessage[]>([]);
+  const [messageInput, setMessageInput] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const [notification, setNotification] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  // Subscribe to DB updates
+  useEffect(() => {
+    const unsubscribe = dbStore.subscribe(() => {
+      const updatedSessions = dbStore.getChatSessions();
+      setSessions(updatedSessions);
+      setDirectives(dbStore.getTeacherDirectives());
+      if (selectedSessionId) {
+        setSessionMessages(dbStore.getChatMessages(selectedSessionId));
+      }
+    });
+    return () => unsubscribe();
+  }, [selectedSessionId]);
+
+  // Load messages when selected session changes
+  useEffect(() => {
+    if (selectedSessionId) {
+      setSessionMessages(dbStore.getChatMessages(selectedSessionId));
+    } else {
+      setSessionMessages([]);
+    }
+  }, [selectedSessionId]);
+
+  useEffect(() => {
+    if (activeTab === 'live-sessions') {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [sessionMessages.length, activeTab]);
+
+  const showFeedback = (text: string, type: 'success' | 'error') => {
+    setNotification({ text, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const selectedSession = sessions.find((s) => s.id === selectedSessionId);
+
+  // Teacher opens new discussion session
+  const handleCreateSession = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sessionForm.title.trim()) {
+      showFeedback('সেশনের শিরোনাম আবশ্যক।', 'error');
+      return;
+    }
+
+    const res = dbStore.createChatSession(sessionForm);
+    if (res.success && res.session) {
+      showFeedback(res.message, 'success');
+      setSelectedSessionId(res.session.id);
+      setShowNewSessionModal(false);
+      setSessionForm({ title: '', topic: '', semester: 'সকল সেমিস্টার' });
+    } else {
+      showFeedback(res.message, 'error');
+    }
+  };
+
+  // Teacher toggles live chat session active status
+  const handleToggleSession = (sessionId: string) => {
+    const res = dbStore.toggleChatSessionStatus(sessionId);
+    if (res.success) {
+      showFeedback(res.message, 'success');
+    } else {
+      showFeedback(res.message, 'error');
+    }
+  };
+
+  // Send message inside active session
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!messageInput.trim()) return;
+
+    if (!selectedSession) {
+      showFeedback('অনুগ্রহ করে একটি আলোচনা সেশন নির্বাচন করুন।', 'error');
+      return;
+    }
+
+    // Strict validation: Students can only send when live chat session is enabled
+    if (isStudent && !selectedSession.is_active) {
+      showFeedback('এই সেশনটি বর্তমানে শিক্ষক কর্তৃক বন্ধ রয়েছে। শিক্ষক লাইভ সেশন সক্রিয় করলেই বার্তা পাঠানো যাবে।', 'error');
+      return;
+    }
+
+    const res = dbStore.sendChatMessage(messageInput.trim(), selectedSessionId);
+    if (res.success) {
+      setMessageInput('');
+      setSessionMessages(dbStore.getChatMessages(selectedSessionId));
+    } else {
+      showFeedback(res.error || 'বার্তা পাঠাতে ব্যর্থ হয়েছে।', 'error');
+    }
+  };
+
+  // Teacher Directive handlers
+  const handleCreateDirective = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!directiveForm.title.trim() || !directiveForm.body.trim()) {
+      showFeedback('বার্তার শিরোনাম ও বিষয়বস্তু পূরণ করুন।', 'error');
+      return;
+    }
+
+    const res = dbStore.saveTeacherDirective(directiveForm);
+    if (res.success) {
+      showFeedback('শিক্ষকের প্রাতিষ্ঠানিক বার্তা প্রকাশ করা হয়েছে।', 'success');
+      setShowDirectiveModal(false);
+      setDirectiveForm({ title: '', body: '', semester: 'সকল সেমিস্টার', is_urgent: false });
+    } else {
+      showFeedback(res.message, 'error');
+    }
+  };
+
+  const handleDeleteDirective = (id: string) => {
+    if (window.confirm('আপনি কি এই বার্তাটি মুছে ফেলতে চান?')) {
+      dbStore.deleteTeacherDirective(id);
+      showFeedback('বার্তাটি মুছে ফেলা হয়েছে।', 'success');
+    }
+  };
+
+  if (!currentUser) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center shadow-xs">
+          <MessageSquare className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-bold font-serif-bn text-stone-900">
+          দর্শন বিভাগের অ্যাকাডেমিক বার্তা ও লাইভ প্রশ্নোত্তর ব্যবস্থা
+        </h2>
+        <p className="text-stone-600 text-xs max-w-md mx-auto leading-relaxed">
+          শিক্ষক-পরিচালিত সক্রিয় লাইভ আলোচনা সেশন এবং শিক্ষকের প্রাতিষ্ঠানিক দিকনির্দেশনায় যুক্ত হতে অনুগ্রহ করে অ্যাকাউন্টে প্রবেশ করুন।
+        </p>
+        <button
+          type="button"
+          onClick={onOpenLogin}
+          className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-semibold shadow-md transition-colors cursor-pointer"
+        >
+          লগইন করুন
+        </button>
+      </div>
+    );
+  }
+
+  // Determine if messaging input is allowed to be rendered
+  // Students only see input when teacher has enabled the live chat session (selectedSession.is_active === true)
+  const isLiveChatActive = Boolean(selectedSession?.is_active);
+  const canStudentSend = isStudent && isLiveChatActive;
+  const canTeacherSend = isTeacher && Boolean(selectedSession);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+            <MessageSquare className="w-6 h-6 text-emerald-800" />
+            <span>অ্যাকাডেমিক বার্তা ও শিক্ষক-পরিচালিত লাইভ সেশন</span>
+          </h1>
+          <p className="text-xs text-stone-500 mt-1">
+            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · শিক্ষক কর্তৃক সার্বিক সেশন পরিচালনা ও অ্যাকাডেমিক যোগাযোগ
+          </p>
+        </div>
+
+        {/* Teacher Authority Actions */}
+        {isTeacher && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNewSessionModal(true)}
+              className="py-2 px-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>নতুন আলোচনা সেশন খুলুন</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDirectiveModal(true)}
+              className="py-2 px-3.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            >
+              <BellRing className="w-4 h-4 text-emerald-300" />
+              <span>শিক্ষকের নির্দেশনা দিন</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {notification && (
+        <div className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 shadow-2xs ${
+          notification.type === 'success' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'
+        }`}>
+          {notification.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
+          <span>{notification.text}</span>
+        </div>
+      )}
+
+      {/* 2 Main Official Tabs - Free-form messaging outside sessions is removed */}
+      <div className="flex items-center gap-2 border-b border-stone-200 overflow-x-auto pb-1 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => setActiveTab('live-sessions')}
+          className={`py-2 px-4 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
+            activeTab === 'live-sessions'
+              ? 'border-emerald-800 text-emerald-900 bg-emerald-50/60'
+              : 'border-transparent text-stone-600 hover:text-stone-900'
+          }`}
+        >
+          <MessageCircle className="w-4 h-4 text-emerald-700" />
+          <span>লাইভ আলোচনা ও প্রশ্নোত্তর সেশন ({toBengaliNumber(sessions.length)})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('teacher-directives')}
+          className={`py-2 px-4 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
+            activeTab === 'teacher-directives'
+              ? 'border-emerald-800 text-emerald-900 bg-emerald-50/60'
+              : 'border-transparent text-stone-600 hover:text-stone-900'
+          }`}
+        >
+          <BellRing className="w-4 h-4 text-emerald-700" />
+          <span>শিক্ষকের প্রাতিষ্ঠানিক দিকনির্দেশনা ও নোটিশ ({toBengaliNumber(directives.length)})</span>
+        </button>
+      </div>
+
+      {/* TAB 1: Live Chat & Discussion Sessions (Teacher-Managed) */}
+      {activeTab === 'live-sessions' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: Teacher-Managed Sessions List (4 cols) */}
+          <div className="lg:col-span-4 space-y-3">
+            <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-700 flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Radio className="w-3.5 h-3.5 text-emerald-800" />
+                <span>আলোচনা সেশনসমূহ</span>
+              </span>
+              {isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewSessionModal(true)}
+                  className="text-emerald-800 hover:underline text-[11px] font-bold cursor-pointer"
+                >
+                  + সেশন খুলুন
+                </button>
+              )}
+            </div>
+
+            {sessions.length === 0 ? (
+              <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
+                বর্তমানে কোনো সেশন তৈরি করা নেই।
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {sessions.map((sess) => {
+                  const isSelected = sess.id === selectedSessionId;
+                  return (
+                    <div
+                      key={sess.id}
+                      onClick={() => setSelectedSessionId(sess.id)}
+                      className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left space-y-1.5 ${
+                        isSelected
+                          ? 'bg-emerald-50/70 border-emerald-400 shadow-2xs ring-1 ring-emerald-300'
+                          : 'bg-white border-stone-200 hover:border-stone-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[11px]">
+                        <span className="font-semibold text-stone-800 truncate">
+                          {sess.semester}
+                        </span>
+                        {sess.is_active ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200 shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                            লাইভ সক্রিয়
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full text-[10px] font-medium border border-stone-200 shrink-0">
+                            <Lock className="w-2.5 h-2.5" /> সেশন বন্ধ
+                          </span>
+                        )}
+                      </div>
+
+                      <h4 className="font-bold text-xs sm:text-sm text-stone-900 leading-snug line-clamp-2">
+                        {sess.title}
+                      </h4>
+
+                      {sess.topic && (
+                        <p className="text-[11px] text-stone-500 line-clamp-1">
+                          {sess.topic}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between text-[10px] text-stone-400 pt-1 border-t border-stone-100">
+                        <span>পরিচালক: {sess.teacher_name}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Chat Room inside Selected Session (8 cols) */}
+          <div className="lg:col-span-8">
+            {selectedSession ? (
+              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70vh]">
+                {/* Session Title Header */}
+                <div className="p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-sm text-stone-900 font-serif-bn">
+                        {selectedSession.title}
+                      </h3>
+                      {selectedSession.is_active ? (
+                        <span className="inline-flex items-center gap-1.5 text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded text-[10px] font-bold border border-emerald-300">
+                          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                          লাইভ চ্যাট সেশন চালু
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-rose-700 bg-rose-50 px-2 py-0.5 rounded text-[10px] font-semibold border border-rose-200">
+                          <Lock className="w-3 h-3" /> শিক্ষক কর্তৃক সেশন বন্ধ
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-stone-500">
+                      পরিচালক: <span className="font-semibold text-stone-700">{selectedSession.teacher_name} (বিভাগীয় প্রধান / কোর্স শিক্ষক)</span> · {selectedSession.semester}
+                    </p>
+                  </div>
+
+                  {/* Teacher Control: Enable / Disable Live Chat Session */}
+                  {isTeacher && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSession(selectedSession.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs ${
+                          selectedSession.is_active
+                            ? 'bg-rose-100 text-rose-900 hover:bg-rose-200 border border-rose-300'
+                            : 'bg-emerald-800 text-white hover:bg-emerald-900'
+                        }`}
+                        title={selectedSession.is_active ? 'শিক্ষার্থীদের বার্তা দেওয়া বন্ধ করুন' : 'শিক্ষার্থীদের বার্তা দেওয়া সক্রিয় করুন'}
+                      >
+                        {selectedSession.is_active ? (
+                          <>
+                            <Lock className="w-3.5 h-3.5 text-rose-700" />
+                            <span>লাইভ চ্যাট সেশন বন্ধ করুন</span>
+                          </>
+                        ) : (
+                          <>
+                            <Unlock className="w-3.5 h-3.5 text-emerald-200" />
+                            <span>লাইভ চ্যাট সেশন চালু করুন</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Messages Container */}
+                <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-stone-50/50">
+                  {sessionMessages.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-500 space-y-2">
+                      <MessageSquare className="w-8 h-8 text-stone-300" />
+                      <p className="text-xs font-medium">এই সেশনে এখনো কোনো বার্তা প্রকাশ করা হয়নি।</p>
+                      <p className="text-[11px] text-stone-400">
+                        {selectedSession.is_active
+                          ? 'লাইভ সেশন সক্রিয় রয়েছে। শিক্ষক ও শিক্ষার্থীরা এখানে আলোচনা করতে পারেন।'
+                          : 'সেশনটি বর্তমানে বন্ধ রাখা হয়েছে।'}
+                      </p>
+                    </div>
+                  ) : (
+                    sessionMessages.map((msg) => {
+                      const isMe = msg.author_id === currentUser.id;
+                      const isMsgTeacher = msg.author_role === 'admin';
+
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} space-y-1`}
+                        >
+                          <div className="flex items-center gap-1.5 text-[10px] text-stone-500 px-1">
+                            <span className="font-semibold text-stone-800">{isMe ? 'আপনি' : msg.author_name}</span>
+                            {isMsgTeacher && (
+                              <span className="text-emerald-800 font-bold bg-emerald-100/80 px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5">
+                                <ShieldCheck className="w-2.5 h-2.5" /> শিক্ষক
+                              </span>
+                            )}
+                            {!isMsgTeacher && (
+                              <span className="text-stone-500 font-medium bg-stone-100 px-1 py-0.5 rounded text-[10px] flex items-center gap-0.5">
+                                <GraduationCap className="w-2.5 h-2.5" /> শিক্ষার্থী
+                              </span>
+                            )}
+                            <span>·</span>
+                            <span>{formatBengaliDateTime(msg.created_at)}</span>
+                          </div>
+
+                          <div
+                            className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed ${
+                              isMe
+                                ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs'
+                                : isMsgTeacher
+                                ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 rounded-bl-xs shadow-2xs'
+                                : 'bg-white border border-stone-200 text-stone-800 rounded-bl-xs shadow-2xs'
+                            }`}
+                          >
+                            <p className="whitespace-pre-line">{msg.body}</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {/* Controlled Input Section */}
+                {/* Rule: Students do NOT get any input field by default. Input only appears when teacher enables 'live chat session' */}
+                {canStudentSend || canTeacherSend ? (
+                  <div className="border-t border-stone-200 bg-white">
+                    {/* Live banner when active */}
+                    {isLiveChatActive && (
+                      <div className="px-4 py-1.5 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between text-[11px] text-emerald-900">
+                        <span className="flex items-center gap-1.5 font-medium">
+                          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                          <span>লাইভ চ্যাট সেশন চালু রয়েছে। আপনার অ্যাকাডেমিক বক্তব্য বা প্রশ্ন লিখুন:</span>
+                        </span>
+                        <span className="font-semibold text-emerald-800">
+                          {selectedSession.semester}
+                        </span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSendMessage} className="p-3 flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={messageInput}
+                        onChange={(e) => setMessageInput(e.target.value)}
+                        placeholder={
+                          isTeacher
+                            ? (isLiveChatActive 
+                                ? 'শিক্ষক হিসেবে লাইভ সেশনে দিকনির্দেশনা বা উত্তর লিখুন...' 
+                                : 'সেশন বন্ধ অবস্থায় শিক্ষকের প্রাতিষ্ঠানিক বার্তা লিখুন...')
+                            : 'সক্রিয় লাইভ সেশনে আপনার প্রশ্ন বা অ্যাকাডেমিক মতামত লিখুন...'
+                        }
+                        className="flex-1 px-3.5 py-2 text-xs border border-stone-300 rounded-xl bg-white focus:outline-hidden focus:ring-1 focus:ring-emerald-700"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!messageInput.trim()}
+                        className="py-2 px-4 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-40 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-colors flex items-center gap-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>পাঠান</span>
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  /* Student view when Live Chat Session is disabled - NO input field rendered */
+                  <div className="p-4 bg-amber-50/80 border-t border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+                      <p className="leading-relaxed">
+                        <strong className="font-semibold">লাইভ চ্যাট সেশন বন্ধ:</strong> বর্তমানে এই আলোচনা সেশনটি শিক্ষক কর্তৃক নিষ্ক্রিয় রয়েছে। শিক্ষক 'লাইভ চ্যাট সেশন' চালু করলেই শিক্ষার্থীরা এখানে প্রশ্ন বা বার্তা পাঠাতে পারবেন।
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-200 shrink-0">
+                      সেশন নিষ্ক্রিয়
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+                অনুগ্রহ করে বামদিকের তালিকা থেকে একটি সেশন নির্বাচন করুন।
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: Teacher Institutional Directives */}
+      {activeTab === 'teacher-directives' && (
+        <div className="space-y-4">
+          <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-700 flex items-center justify-between">
+            <span>
+              বিভাগীয় প্রধান ও কোর্স শিক্ষক কর্তৃক শিক্ষার্থীদের জন্য প্রাতিষ্ঠানিক নির্দেশনামূলক বার্তা
+            </span>
+            {isTeacher && (
+              <button
+                type="button"
+                onClick={() => setShowDirectiveModal(true)}
+                className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+              >
+                + নতুন বার্তা প্রকাশ করুন
+              </button>
+            )}
+          </div>
+
+          {directives.length === 0 ? (
+            <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+              এখনো কোনো শিক্ষকের বার্তা প্রদান করা হয়নি।
+            </div>
+          ) : (
+            <div className="space-y-3.5">
+              {directives.map((dir) => (
+                <div
+                  key={dir.id}
+                  className={`p-5 rounded-2xl border transition-all space-y-2.5 ${
+                    dir.is_urgent
+                      ? 'bg-amber-50/40 border-amber-300 shadow-2xs'
+                      : 'bg-white border-stone-200 shadow-2xs'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-900 bg-emerald-100 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200">
+                        <ShieldCheck className="w-3 h-3 text-emerald-700" />
+                        <span>{dir.teacher_name} ({dir.teacher_role})</span>
+                      </span>
+                      {dir.is_urgent && (
+                        <span className="font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded text-[10px] border border-rose-200">
+                          জরুরি নির্দেশনা
+                        </span>
+                      )}
+                      <span className="text-stone-400 text-[11px]">
+                        {formatBengaliDateTime(dir.created_at)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded font-medium">
+                        {dir.semester}
+                      </span>
+                      {isTeacher && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDirective(dir.id)}
+                          className="p-1 text-stone-400 hover:text-rose-600 transition-colors"
+                          title="বার্তা মুছুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <h3 className="text-base font-bold text-stone-900 leading-snug">
+                    {dir.title}
+                  </h3>
+
+                  <p className="text-xs text-stone-700 leading-relaxed whitespace-pre-line">
+                    {dir.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal: Teacher opens new discussion session */}
+      {showNewSessionModal && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
+                <Radio className="w-5 h-5 text-emerald-800" />
+                <span>নতুন শিক্ষক-পরিচালিত আলোচনা সেশন খুলুন</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowNewSessionModal(false)}
+                className="text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSession} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  সেশনের শিরোনাম <span className="text-rose-600">*</span>:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={sessionForm.title}
+                  onChange={(e) => setSessionForm({ ...sessionForm, title: e.target.value })}
+                  placeholder="যেমন: ফিল-২০১ পাশ্চাত্য দর্শন প্রশ্নোত্তর সেশন"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  নির্দিষ্ট সেমিস্টার / বর্ষ:
+                </label>
+                <select
+                  value={sessionForm.semester}
+                  onChange={(e) => setSessionForm({ ...sessionForm, semester: e.target.value })}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                >
+                  <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
+                  <option value="১ম বর্ষ / ১ম সেমিস্টার">১ম বর্ষ / ১ম সেমিস্টার</option>
+                  <option value="২য় বর্ষ / ৩য় সেমিস্টার">২য় বর্ষ / ৩য় সেমিস্টার</option>
+                  <option value="৩য় বর্ষ / ৫ম সেমিস্টার">৩য় বর্ষ / ৫ম সেমিস্টার</option>
+                  <option value="৪র্থ বর্ষ / ৭ম সেমিস্টার">৪র্থ বর্ষ / ৭ম সেমিস্টার</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  সেশনের বিষয় বা উদ্দেশ্য:
+                </label>
+                <textarea
+                  rows={3}
+                  value={sessionForm.topic}
+                  onChange={(e) => setSessionForm({ ...sessionForm, topic: e.target.value })}
+                  placeholder="আলোচনার মূল বিষয় ও শিক্ষার্থীদের জন্য পরামর্শ..."
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setShowNewSessionModal(false)}
+                  className="px-3 py-1.5 border border-stone-300 rounded-md text-stone-700 cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md font-semibold cursor-pointer shadow-xs"
+                >
+                  সেশন চালু করুন
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Teacher sends directive */}
+      {showDirectiveModal && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-800" />
+                <span>শিক্ষকের প্রাতিষ্ঠানিক নির্দেশনা প্রদান</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowDirectiveModal(false)}
+                className="text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDirective} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  বার্তার শিরোনাম <span className="text-rose-600">*</span>:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={directiveForm.title}
+                  onChange={(e) => setDirectiveForm({ ...directiveForm, title: e.target.value })}
+                  placeholder="যেমন: ২য় বর্ষের অ্যাসাইনমেন্ট সংক্রান্ত বিশেষ নির্দেশনা"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  নির্দিষ্ট সেমিস্টার / বর্ষ:
+                </label>
+                <select
+                  value={directiveForm.semester}
+                  onChange={(e) => setDirectiveForm({ ...directiveForm, semester: e.target.value })}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                >
+                  <option value="সকল সেমিস্টার">সকল সেমিস্টার (সকলের জন্য)</option>
+                  <option value="১ম বর্ষ / ১ম সেমিস্টার">১ম বর্ষ / ১ম সেমিস্টার</option>
+                  <option value="২য় বর্ষ / ৩য় সেমিস্টার">২য় বর্ষ / ৩য় সেমিস্টার</option>
+                  <option value="৩য় বর্ষ / ৫ম সেমিস্টার">৩য় বর্ষ / ৫ম সেমিস্টার</option>
+                  <option value="৪র্থ বর্ষ / ৭ম সেমিস্টার">৪র্থ বর্ষ / ৭ম সেমিস্টার</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">
+                  বার্তার বিষয়বস্তু <span className="text-rose-600">*</span>:
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={directiveForm.body}
+                  onChange={(e) => setDirectiveForm({ ...directiveForm, body: e.target.value })}
+                  placeholder="শিক্ষার্থীদের প্রতি আপনার অ্যাকাডেমিক নির্দেশনা বিস্তারিত লিখুন..."
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg leading-relaxed"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={directiveForm.is_urgent}
+                  onChange={(e) => setDirectiveForm({ ...directiveForm, is_urgent: e.target.checked })}
+                  className="text-emerald-800 rounded"
+                />
+                <span className="font-semibold text-stone-800">
+                  জরুরি নোটিফিকেশন হিসেবে হাইলাইট করুন
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setShowDirectiveModal(false)}
+                  className="px-3 py-1.5 border border-stone-300 rounded-md text-stone-700 cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md font-semibold cursor-pointer shadow-xs"
+                >
+                  বার্তা প্রেরণ করুন
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,522 @@
+import React, { useState } from 'react';
+import { UserProfile } from '../../types';
+import { dbStore } from '../../lib/db/store';
+import { 
+  formatBengaliPercent, 
+  toBengaliNumber, 
+  formatBengaliDate, 
+  getAttendanceStatusLabel, 
+  getAttendanceStatusClasses,
+  getLateCreditRuleLabel,
+} from '../../lib/utils/bengali';
+import { 
+  User, 
+  Calendar, 
+  BookOpen, 
+  CheckCircle2, 
+  Clock, 
+  AlertTriangle, 
+  Phone, 
+  MessageSquare, 
+  Edit3, 
+  Save, 
+  X,
+  KeyRound,
+  ShieldCheck,
+} from 'lucide-react';
+
+interface StudentDashboardProps {
+  currentUser: UserProfile;
+  onNavigate: (view: string) => void;
+  onOpenChangePassword?: () => void;
+  onOpenVerification?: () => void;
+}
+
+export const StudentDashboard: React.FC<StudentDashboardProps> = ({ 
+  currentUser, 
+  onNavigate,
+  onOpenChangePassword,
+  onOpenVerification,
+}) => {
+  const settings = dbStore.getSettings();
+  const stats = dbStore.calculateStudentAttendance(currentUser.id);
+  const applicableSessions = dbStore.getSessions();
+  const allRecords = applicableSessions.map((session) => {
+    const record = dbStore.getRecordsBySession(session.id).find((r) => r.student_id === currentUser.id);
+    return {
+      session,
+      record,
+    };
+  }).filter((item) => item.record !== undefined);
+
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [fullName, setFullName] = useState(currentUser.full_name);
+  const [phone, setPhone] = useState(currentUser.phone || '');
+  const [guardianPhone, setGuardianPhone] = useState(currentUser.guardian_phone || '');
+  const [profileMsg, setProfileMsg] = useState('');
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullName.trim()) return;
+
+    const res = dbStore.updateProfile(currentUser.id, {
+      full_name: fullName.trim(),
+      phone: phone.trim(),
+      guardian_phone: guardianPhone.trim(),
+    });
+    setProfileMsg(res.message);
+    if (res.success) {
+      setTimeout(() => {
+        setIsEditingProfile(false);
+        setProfileMsg('');
+      }, 1200);
+    }
+  };
+
+  const isBelowThreshold = stats.attendancePercentage < settings.min_attendance_threshold;
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Verification Warning Alert Banner if unverified */}
+      {!currentUser.is_verified && (
+        <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-bold text-amber-900 font-serif-bn">
+                ইমেইল ও মোবাইল নম্বর ভেরিফিকেশন বাকি রয়েছে
+              </h3>
+              <p className="text-xs text-amber-800 mt-0.5">
+                নিরাপত্তার স্বার্থে আপনার অ্যাকাউন্টের সত্যতা যাচাই করুন। কোড দিয়ে এখনই ভেরিফিকেশন সম্পন্ন করুন।
+              </p>
+            </div>
+          </div>
+          {onOpenVerification && (
+            <button
+              type="button"
+              onClick={onOpenVerification}
+              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer shrink-0 shadow-xs flex items-center gap-1.5"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>ভেরিফিকেশন সম্পন্ন করুন</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Student Profile Card */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-800 text-white flex items-center justify-center font-bold text-2xl font-serif-bn shadow-md">
+              {currentUser.full_name.charAt(0)}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900">
+                  {currentUser.full_name}
+                </h1>
+                <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  শিক্ষার্থী
+                </span>
+              </div>
+              <p className="text-xs text-stone-500 mt-1">
+                মৌলভীবাজার সরকারি কলেজ · {currentUser.department}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile(!isEditingProfile)}
+              className="py-2 px-3 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>তথ্য পরিবর্তন</span>
+            </button>
+            {onOpenChangePassword && (
+              <button
+                type="button"
+                onClick={onOpenChangePassword}
+                className="py-2 px-3 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="পাসওয়ার্ড পরিবর্তন করুন"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-emerald-700" />
+                <span>পাসওয়ার্ড পরিবর্তন</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Academic Meta Details */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pt-6 text-xs">
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+            <span className="text-stone-500 block mb-0.5">রোল নম্বর</span>
+            <span className="font-bold text-stone-900 text-sm">
+              {toBengaliNumber(currentUser.roll_number)}
+            </span>
+          </div>
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+            <span className="text-stone-500 block mb-0.5">রেজিস্ট্রেশন নম্বর</span>
+            <span className="font-bold text-stone-900 text-sm">
+              {toBengaliNumber(currentUser.reg_number)}
+            </span>
+          </div>
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+            <span className="text-stone-500 block mb-0.5">শিক্ষাবর্ষ</span>
+            <span className="font-semibold text-stone-900">
+              {currentUser.session || '২০২৩-২০২৪'}
+            </span>
+          </div>
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+            <span className="text-stone-500 block mb-0.5">ব্যাচ</span>
+            <span className="font-semibold text-stone-900">
+              {currentUser.batch || 'ব্যাচ-১২'}
+            </span>
+          </div>
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+            <span className="text-stone-500 block mb-0.5">সেমিস্টার</span>
+            <span className="font-semibold text-stone-900">
+              {currentUser.semester || '১ম সেমিস্টার'}
+            </span>
+          </div>
+          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+            <span className="text-stone-500 block mb-0.5">ভেরিফিকেশন স্ট্যাটাস</span>
+            {currentUser.is_verified ? (
+              <span className="font-semibold text-emerald-700 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> ভেরিফাইড
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenVerification}
+                className="font-semibold text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer underline text-[11px]"
+                title="ভেরিফাই করতে ক্লিক করুন"
+              >
+                <AlertTriangle className="w-3 h-3 text-amber-600" /> অমীমাংসিত (ভেরিফাই)
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Profile Edit Inline Panel */}
+        {isEditingProfile && (
+          <form onSubmit={handleSaveProfile} className="mt-6 p-4 bg-stone-50 rounded-xl border border-stone-300 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                শিক্ষার্থী ও অভিভাবকের যোগাযোগ নম্বর সম্পাদনা
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsEditingProfile(false)}
+                className="text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {profileMsg && (
+              <div className="p-2 bg-emerald-100 text-emerald-800 text-xs rounded-md">
+                {profileMsg}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  শিক্ষার্থীর পূর্ণ নাম (পরিবর্তনযোগ্য) <span className="text-rose-600">*</span>:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="আপনার পূর্ণ নাম লিখুন..."
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:ring-1 focus:ring-emerald-700 font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-stone-700 mb-1">
+                  শিক্ষার্থীর নিজস্ব মোবাইল নম্বর:
+                </label>
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:ring-1 focus:ring-emerald-700"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-stone-700 mb-1">
+                  অভিভাবকের মোবাইল নম্বর (SMS ও WhatsApp এর জন্য):
+                </label>
+                <input
+                  type="text"
+                  value={guardianPhone}
+                  onChange={(e) => setGuardianPhone(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:ring-1 focus:ring-emerald-700"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsEditingProfile(false)}
+                className="px-3 py-1.5 text-xs border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="submit"
+                className="px-3 py-1.5 text-xs bg-emerald-800 hover:bg-emerald-900 text-white rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>সংরক্ষণ করুন</span>
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* Attendance Big Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Attendance Percentage */}
+        <div className={`p-6 rounded-2xl border shadow-xs ${
+          isBelowThreshold 
+            ? 'bg-rose-50/50 border-rose-200' 
+            : 'bg-emerald-50/50 border-emerald-200'
+        }`}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-stone-600">
+              বর্তমান উপস্থিতি
+            </span>
+            {isBelowThreshold ? (
+              <AlertTriangle className="w-5 h-5 text-rose-600" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            )}
+          </div>
+          <div className="mt-3">
+            <div className={`text-4xl font-extrabold font-serif-bn ${
+              isBelowThreshold ? 'text-rose-700' : 'text-emerald-800'
+            }`}>
+              {formatBengaliPercent(stats.attendancePercentage)}
+            </div>
+            <div className="mt-2 text-xs text-stone-600 flex items-center justify-between">
+              <span>জাতীয় বিশ্ববিদ্যালয়ের লক্ষ্যমাত্রা:</span>
+              <span className="font-semibold text-stone-800">
+                {toBengaliNumber(settings.min_attendance_threshold)}%
+              </span>
+            </div>
+            {isBelowThreshold && (
+              <div className="mt-2 text-[11px] text-rose-700 font-medium">
+                সতর্কতা: আপনার উপস্থিতি আবশ্যকীয় ৭৫% এর নিচে রয়েছে।
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Present Count */}
+        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600">
+            <span className="text-xs font-bold uppercase tracking-wider">উপস্থিত ক্লাস</span>
+            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
+              {toBengaliNumber(stats.presentCount)} <span className="text-sm font-normal text-stone-500">টি</span>
+            </div>
+            <p className="mt-2 text-xs text-stone-500">
+              মোট {toBengaliNumber(stats.totalClasses)}টি অনুষ্ঠিত ক্লাসের মধ্যে
+            </p>
+          </div>
+        </div>
+
+        {/* Late Count */}
+        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600">
+            <span className="text-xs font-bold uppercase tracking-wider">দেরিতে উপস্থিতি</span>
+            <Clock className="w-5 h-5 text-amber-600" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
+              {toBengaliNumber(stats.lateCount)} <span className="text-sm font-normal text-stone-500">টি</span>
+            </div>
+            <p className="mt-2 text-[11px] text-stone-500">
+              {getLateCreditRuleLabel(settings.late_credit_weight)}
+            </p>
+          </div>
+        </div>
+
+        {/* Absent Count */}
+        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600">
+            <span className="text-xs font-bold uppercase tracking-wider">অনুপস্থিত ক্লাস</span>
+            <AlertTriangle className="w-5 h-5 text-rose-600" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-extrabold text-rose-600 font-serif-bn">
+              {toBengaliNumber(stats.absentCount)} <span className="text-sm font-normal text-stone-500">টি</span>
+            </div>
+            <p className="mt-2 text-xs text-stone-500">
+              অনুপস্থিতির কারণে ক্রেডিট কর্তন
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Attendance Calculation Formula Transparency Notice */}
+      <div className="p-4 bg-stone-100 rounded-xl border border-stone-200 text-xs text-stone-700 flex items-start gap-3">
+        <Clock className="w-4 h-4 text-emerald-800 shrink-0 mt-0.5" />
+        <div>
+          <span className="font-semibold text-stone-900">উপস্থিতি গণনার প্রাতিষ্ঠানিক সূত্র: </span>
+          উপস্থিতি হার = [উপস্থিতির সংখ্যা + (দেরিতে উপস্থিতি × {toBengaliNumber(settings.late_credit_weight)})] ÷ মোট অনুষ্ঠিত ক্লাস × ১০০%।
+          বর্তমানে দেরিতে উপস্থিতির জন্য {toBengaliNumber(Math.round(settings.late_credit_weight * 100))}% ক্রেডিট কার্যকর রয়েছে।
+        </div>
+      </div>
+
+      {/* Grid: Attendance Breakdown & Recent Logs */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Recent Class Attendance Records (7 cols) */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+            <h3 className="font-bold text-stone-900 font-serif-bn text-lg">
+              সাম্প্রতিক ক্লাসের হাজিরা হিস্ট্রি
+            </h3>
+            <span className="text-xs text-stone-500">
+              মোট রেকর্ড: {toBengaliNumber(allRecords.length)} টি
+            </span>
+          </div>
+
+          {allRecords.length === 0 ? (
+            <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
+              এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {allRecords.map(({ session, record }) => (
+                <div
+                  key={session.id}
+                  className="p-4 bg-white rounded-xl border border-stone-200 shadow-2xs flex items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-stone-900 text-sm">
+                        {session.course_title}
+                      </span>
+                    </div>
+                    <div className="text-xs text-stone-500 flex items-center gap-2">
+                      <span>{formatBengaliDate(session.class_date)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>সময়: {session.start_time}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{session.semester}</span>
+                    </div>
+                    {record?.note && (
+                      <p className="text-[11px] text-stone-600 italic">
+                        মন্তব্য: {record.note}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="shrink-0 text-right">
+                    <span className={`inline-block px-3 py-1 rounded-md text-xs font-semibold border ${getAttendanceStatusClasses(record?.status || 'absent')}`}>
+                      {getAttendanceStatusLabel(record?.status || 'absent')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Monthly Breakdown & Quick Actions (5 cols) */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Monthly Breakdown */}
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+            <h3 className="font-bold text-stone-900 font-serif-bn text-base border-b border-stone-200 pb-2">
+              মাসভিত্তিক উপস্থিতির হার
+            </h3>
+
+            {stats.monthlyBreakdown.length === 0 ? (
+              <p className="text-xs text-stone-500 text-center py-4">
+                মাসভিত্তিক কোনো তথ্য পাওয়া যায়নি
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {stats.monthlyBreakdown.map((item) => (
+                  <div key={item.monthKey} className="space-y-1 text-xs">
+                    <div className="flex justify-between items-center text-stone-700">
+                      <span className="font-medium">{item.monthNameBengali}</span>
+                      <span className="font-bold text-stone-900">
+                        {formatBengaliPercent(item.percentage)}
+                      </span>
+                    </div>
+                    <div className="w-full bg-stone-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          item.percentage >= 75 ? 'bg-emerald-600' : 'bg-rose-500'
+                        }`}
+                        style={{ width: `${Math.min(100, item.percentage)}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[11px] text-stone-500">
+                      <span>মোট: {toBengaliNumber(item.total)} টি ক্লাস</span>
+                      <span>
+                        উপস্থিত: {toBengaliNumber(item.present)} · দেরি: {toBengaliNumber(item.late)} · অনুপস্থিত: {toBengaliNumber(item.absent)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Quick Academic Actions */}
+          <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700">
+              দ্রুত লিঙ্ক ও সেবা
+            </h4>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => onNavigate('routine')}
+                className="p-3 bg-white hover:bg-stone-100 border border-stone-200 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-stone-800"
+              >
+                <Calendar className="w-5 h-5 text-emerald-800" />
+                <span>ক্লাস রুটিন</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('materials')}
+                className="p-3 bg-white hover:bg-stone-100 border border-stone-200 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-stone-800"
+              >
+                <BookOpen className="w-5 h-5 text-emerald-800" />
+                <span>স্টাডি ম্যাটেরিয়াল</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('notices')}
+                className="p-3 bg-white hover:bg-stone-100 border border-stone-200 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-stone-800"
+              >
+                <Clock className="w-5 h-5 text-emerald-800" />
+                <span>নোটিশ বোর্ড</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('chat')}
+                className="p-3 bg-white hover:bg-stone-100 border border-stone-200 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-stone-800"
+              >
+                <MessageSquare className="w-5 h-5 text-emerald-800" />
+                <span>শিক্ষকের বার্তা ও যোগাযোগ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  );
+};

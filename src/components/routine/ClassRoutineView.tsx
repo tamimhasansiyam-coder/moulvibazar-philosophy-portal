@@ -1,0 +1,395 @@
+import React, { useState } from 'react';
+import { dbStore } from '../../lib/db/store';
+import { ClassRoutine, DayOfWeek, UserProfile } from '../../types';
+import { toBengaliNumber } from '../../lib/utils/bengali';
+import { 
+  Calendar, 
+  Clock, 
+  MapPin, 
+  User, 
+  Plus, 
+  Edit3, 
+  Trash2, 
+  X, 
+  Save, 
+  Filter 
+} from 'lucide-react';
+
+interface ClassRoutineViewProps {
+  currentUser: UserProfile | null;
+}
+
+const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শনিবার'];
+
+export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
+  const isAdmin = currentUser?.role === 'admin';
+  const routines = dbStore.getRoutines();
+  const courses = dbStore.getCourses();
+
+  const [selectedDay, setSelectedDay] = useState<string>('সকল দিন');
+  const [selectedSemester, setSelectedSemester] = useState<string>('সকল সেমিস্টার');
+
+  // Modal for admin
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingRoutine, setEditingRoutine] = useState<ClassRoutine | null>(null);
+  const [formData, setFormData] = useState({
+    day_of_week: 'রবিবার' as DayOfWeek,
+    start_time: '১০:০০',
+    end_time: '১১:০০',
+    course_code: 'PHIL-101',
+    course_title: 'দর্শনের ভূমিকা',
+    teacher_name: '',
+    room_number: 'কক্ষ ২০৪ (কলা ভবন)',
+    semester: '১ম বর্ষ / ১ম সেমিস্টার',
+  });
+
+  const availableSemesters = Array.from(new Set(routines.map((r) => r.semester).filter(Boolean)));
+
+  const filteredRoutines = routines.filter((r) => {
+    if (selectedDay !== 'সকল দিন' && r.day_of_week !== selectedDay) return false;
+    if (selectedSemester !== 'সকল সেমিস্টার' && r.semester !== selectedSemester) return false;
+    return true;
+  });
+
+  const handleOpenAdd = () => {
+    setEditingRoutine(null);
+    setFormData({
+      day_of_week: 'রবিবার',
+      start_time: '১০:০০',
+      end_time: '১১:০০',
+      course_code: courses[0]?.code || 'PHIL-101',
+      course_title: courses[0]?.title || 'দর্শনের ভূমিকা',
+      teacher_name: 'প্রভাষক, দর্শন বিভাগ',
+      room_number: 'কক্ষ ২০৪ (কলা ভবন)',
+      semester: '১ম বর্ষ / ১ম সেমিস্টার',
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (routine: ClassRoutine) => {
+    setEditingRoutine(routine);
+    setFormData({
+      day_of_week: routine.day_of_week,
+      start_time: routine.start_time,
+      end_time: routine.end_time,
+      course_code: routine.course_code,
+      course_title: routine.course_title,
+      teacher_name: routine.teacher_name,
+      room_number: routine.room_number,
+      semester: routine.semester,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('আপনি কি এই রুটিন এন্ট্রিটি মুছে ফেলতে চান?')) {
+      dbStore.deleteRoutine(id);
+    }
+  };
+
+  const handleCourseChange = (code: string) => {
+    const crs = courses.find((c) => c.code === code);
+    if (crs) {
+      setFormData((prev) => ({
+        ...prev,
+        course_code: crs.code,
+        course_title: crs.title,
+        semester: crs.semester,
+      }));
+    }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    dbStore.saveRoutine({
+      id: editingRoutine?.id,
+      ...formData,
+      is_published: true,
+    });
+    setIsModalOpen(false);
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+            <Calendar className="w-6 h-6 text-emerald-800" />
+            <span>সাপ্তাহিক অ্যাকাডেমিক ক্লাস রুটিন</span>
+          </h1>
+          <p className="text-xs text-stone-500 mt-1">
+            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · ক্লাস সময়সূচি ও কক্ষ বণ্টন
+          </p>
+        </div>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="py-2 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন ক্লাস যুক্ত করুন</span>
+          </button>
+        )}
+      </div>
+
+      {/* Filter Tabs by Day */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => setSelectedDay('সকল দিন')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+            selectedDay === 'সকল দিন'
+              ? 'bg-stone-800 text-white shadow-xs'
+              : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+          }`}
+        >
+          সকল দিন ({toBengaliNumber(routines.length)})
+        </button>
+        {DAYS.map((day) => {
+          const count = routines.filter((r) => r.day_of_week === day).length;
+          return (
+            <button
+              key={day}
+              type="button"
+              onClick={() => setSelectedDay(day)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                selectedDay === day
+                  ? 'bg-emerald-800 text-white shadow-xs'
+                  : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+              }`}
+            >
+              {day} ({toBengaliNumber(count)})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Semester Filter */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-stone-500 font-medium">সেমিস্টার ফিল্টার:</span>
+        <select
+          value={selectedSemester}
+          onChange={(e) => setSelectedSemester(e.target.value)}
+          className="px-2.5 py-1 border border-stone-300 rounded-md bg-white text-stone-700"
+        >
+          <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
+          {availableSemesters.map((sem) => (
+            <option key={sem} value={sem}>{sem}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Routine Grid */}
+      {filteredRoutines.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+          নির্বাচিত দিন বা সেমিস্টারের জন্য কোনো ক্লাস পাওয়া যায়নি
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredRoutines.map((routine) => (
+            <div
+              key={routine.id}
+              className="p-5 bg-white rounded-xl border border-stone-200 shadow-2xs hover:border-emerald-600/70 transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+                    {routine.day_of_week}
+                  </span>
+                  <span className="text-stone-500 font-mono font-medium">
+                    {routine.course_code}
+                  </span>
+                </div>
+
+                <h3 className="text-base font-bold text-stone-900 leading-snug">
+                  {routine.course_title}
+                </h3>
+
+                <div className="text-xs text-stone-500">
+                  {routine.semester}
+                </div>
+              </div>
+
+              <div className="space-y-2 text-xs text-stone-600 border-t border-stone-100 pt-3">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <span className="font-semibold text-stone-800">
+                    {routine.start_time} - {routine.end_time}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <User className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <span>শিক্ষক: {routine.teacher_name}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <span>স্থান: {routine.room_number}</span>
+                </div>
+              </div>
+
+              {isAdmin && (
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(routine)}
+                    className="p-1 text-stone-500 hover:text-emerald-800 hover:bg-stone-100 rounded"
+                    title="সম্পাদনা"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(routine.id)}
+                    className="p-1 text-stone-500 hover:text-rose-700 hover:bg-stone-100 rounded"
+                    title="মুছে ফেলুন"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Routine Create/Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="text-base font-bold text-stone-900 font-serif-bn">
+                {editingRoutine ? 'ক্লাস রুটিন সম্পাদনা করুন' : 'নতুন ক্লাস সময়সূচি যুক্ত করুন'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">সপ্তাহের দিন:</label>
+                  <select
+                    value={formData.day_of_week}
+                    onChange={(e) => setFormData({ ...formData, day_of_week: e.target.value as DayOfWeek })}
+                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
+                  >
+                    {DAYS.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্স নির্বাচন:</label>
+                  <select
+                    value={formData.course_code}
+                    onChange={(e) => handleCourseChange(e.target.value)}
+                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
+                  >
+                    {courses.map((crs) => (
+                      <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">শুরুর সময়:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.start_time}
+                    onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+                    placeholder="১০:০০"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">শেষের সময়:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.end_time}
+                    onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+                    placeholder="১১:০০"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.course_title}
+                    onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">শিক্ষকের নাম:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.teacher_name}
+                    onChange={(e) => setFormData({ ...formData, teacher_name: e.target.value })}
+                    placeholder="সহকারী অধ্যাপক..."
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">কক্ষ নম্বর / স্থান:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.room_number}
+                    onChange={(e) => setFormData({ ...formData, room_number: e.target.value })}
+                    placeholder="কক্ষ ২০৪ (কলা ভবন)"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
+                  <input
+                    type="text"
+                    value={formData.semester}
+                    onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>সংরক্ষণ করুন</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

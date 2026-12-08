@@ -1,0 +1,630 @@
+import React, { useEffect } from 'react';
+import { UserProfile } from '../../types';
+import { toBengaliNumber } from '../../lib/utils/bengali';
+import {
+  X,
+  Home,
+  Bell,
+  Calendar,
+  BookOpen,
+  MessageSquare,
+  UserCheck,
+  Users,
+  FileText,
+  Settings,
+  Edit3,
+  LogOut,
+  LogIn,
+  UserPlus,
+  GraduationCap,
+  ChevronRight,
+  ShieldCheck,
+  KeyRound,
+  AlertTriangle,
+} from 'lucide-react';
+
+interface VerticalMenuDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentView: string;
+  onNavigate: (view: string) => void;
+  currentUser: UserProfile | null;
+  onLogout: () => void;
+  onOpenLogin: () => void;
+  onOpenRegister: () => void;
+  onOpenProfileEdit: () => void;
+  onOpenChangePassword: () => void;
+  onOpenVerification: () => void;
+}
+
+export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
+  isOpen,
+  onClose,
+  currentView,
+  onNavigate,
+  currentUser,
+  onLogout,
+  onOpenLogin,
+  onOpenRegister,
+  onOpenProfileEdit,
+  onOpenChangePassword,
+  onOpenVerification,
+}) => {
+  const isAdmin = currentUser?.role === 'admin';
+  const isStudent = currentUser?.role === 'student';
+
+  // Handle ESC key to close drawer
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  // Prevent background scroll when drawer is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleItemClick = (viewId: string) => {
+    onNavigate(viewId);
+    onClose();
+  };
+
+  const publicMenuItems = [
+    {
+      id: 'home',
+      label: 'প্রধান পাতা (হোম)',
+      desc: 'দর্শন বিভাগের সামগ্রিক ওভারভিউ ও পরিচিতি',
+      icon: Home,
+    },
+    {
+      id: 'notices',
+      label: 'নোটিশ বোর্ড',
+      desc: 'জরুরি বিজ্ঞপ্তি, ছুটির ঘোষণা ও পরীক্ষার নোটিশ',
+      icon: Bell,
+    },
+    {
+      id: 'routine',
+      label: 'ক্লাস রুটিন',
+      desc: 'সাপ্তাহিক ক্লাসের সময়সূচী ও কক্ষ নম্বর',
+      icon: Calendar,
+    },
+    {
+      id: 'materials',
+      label: 'স্টাডি ম্যাটেরিয়াল',
+      desc: 'লেকচার শিট, হ্যান্ডআউট ও সহায়ক বই',
+      icon: BookOpen,
+    },
+  ];
+
+  const communicationItems = [
+    {
+      id: 'chat',
+      label: isAdmin ? 'শিক্ষকের বার্তা ও নির্দেশনা' : 'শিক্ষকের বার্তা ও যোগাযোগ',
+      desc: isAdmin ? 'শিক্ষার্থীদের নির্দেশনা প্রদান ও প্রশ্নের উত্তর দিন' : 'শিক্ষকের জরুরি নোটিশ ও শিক্ষকের নিকট প্রশ্ন পাঠান',
+      icon: MessageSquare,
+      show: Boolean(currentUser),
+    },
+  ];
+
+  const studentMenuItems = [
+    {
+      id: 'student-dashboard',
+      label: 'শিক্ষার্থী পোর্টাল ও উপস্থিতি',
+      desc: 'ব্যক্তিগত উপস্থিতির হার, ক্লাসের রেকর্ড ও প্রোফাইল',
+      icon: UserCheck,
+      show: isStudent,
+    },
+  ];
+
+  const adminMenuItems = [
+    {
+      id: 'admin-dashboard',
+      label: 'প্রশাসনিক ড্যাশবোর্ড',
+      desc: 'বিভাগের সামগ্রিক পরিসংখ্যান ও প্রধান কার্যক্রম',
+      icon: Users,
+      show: isAdmin,
+    },
+    {
+      id: 'admin-attendance',
+      label: 'দৈনিক হাজিরা গ্রহণ',
+      desc: 'রোল ধরে শিক্ষার্থীদের দৈনিক ক্লাসে উপস্থিতি গ্রহণ',
+      icon: UserCheck,
+      show: isAdmin,
+    },
+    {
+      id: 'admin-reports',
+      label: 'উপস্থিতি ও অভিভাবক রিপোর্ট',
+      desc: 'উপস্থিতির হার বিশ্লেষণ ও অনুপস্থিতদের অভিভাবককে রিপোর্ট',
+      icon: FileText,
+      show: isAdmin,
+    },
+    {
+      id: 'admin-students',
+      label: 'শিক্ষার্থী ব্যবস্থাপনা',
+      desc: 'শিক্ষার্থীদের তথ্য, রোল নম্বর ও অভিভাবকের যোগাযোগ তালিকা',
+      icon: Users,
+      show: isAdmin,
+    },
+    {
+      id: 'admin-settings',
+      label: 'বিভাগীয় সেটিংস ও রুলস',
+      desc: 'উপস্থিতি হার, লেইট ক্রেডিট ও সেশন কনফিগারেশন',
+      icon: Settings,
+      show: isAdmin,
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden animate-in fade-in duration-200">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs transition-opacity cursor-pointer"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Slide-out Drawer Panel (Right-side triggered by 3-dot) */}
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-200">
+          {/* Drawer Header */}
+          <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white flex items-center justify-between shadow-xs">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center border border-white/20">
+                <GraduationCap className="w-5 h-5 text-emerald-200" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base font-serif-bn tracking-tight">
+                  মেনু
+                </h3>
+                <p className="text-xs text-emerald-200">
+                  মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              title="মেনু বন্ধ করুন"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* User Status Bar inside Menu */}
+          <div className="p-3.5 bg-stone-50 border-b border-stone-200 text-xs">
+            {currentUser ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-emerald-800 text-white flex items-center justify-center font-bold font-serif-bn">
+                      {currentUser.full_name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="font-bold text-stone-900 leading-tight">
+                        {currentUser.full_name}
+                      </p>
+                      <p className="text-[11px] text-stone-500">
+                        {isAdmin ? (
+                          <span className="text-emerald-700 font-medium flex items-center gap-1">
+                            <ShieldCheck className="w-3 h-3" /> বিভাগীয় প্রধান / শিক্ষক
+                          </span>
+                        ) : (
+                          <span>রোল: {toBengaliNumber(currentUser.roll_number)} · {currentUser.semester || 'শিক্ষার্থী'}</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onNavigate(isAdmin ? 'admin-dashboard' : 'student-dashboard');
+                      }}
+                      className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors cursor-pointer"
+                    >
+                      ড্যাশবোর্ড
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenProfileEdit();
+                      }}
+                      className="px-2 py-1 text-[11px] font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
+                      title="নাম ও তথ্য পরিবর্তন করুন"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      <span>নাম</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenChangePassword();
+                      }}
+                      className="px-2 py-1 text-[11px] font-medium text-emerald-800 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
+                      title="পাসওয়ার্ড পরিবর্তন করুন"
+                    >
+                      <KeyRound className="w-3 h-3 text-emerald-700" />
+                      <span>পাসওয়ার্ড</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Verification Notice Banner if not verified */}
+                {!currentUser.is_verified && (
+                  <div className="p-2 bg-amber-50 border border-amber-300 rounded-lg flex items-center justify-between text-[11px] text-amber-900">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>ইমেইল ও মোবাইল ভেরিফিকেশন বাকি</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenVerification();
+                      }}
+                      className="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded text-[10px] cursor-pointer"
+                    >
+                      ভেরিফাই করুন
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between">
+                <span className="text-stone-600 font-medium">কোনো ব্যবহারকারী লগইন নেই</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenRegister();
+                    }}
+                    className="px-2.5 py-1 text-xs font-medium text-stone-700 bg-white border border-stone-300 rounded-md hover:bg-stone-100 cursor-pointer"
+                  >
+                    নিবন্ধন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenLogin();
+                    }}
+                    className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-800 rounded-md hover:bg-emerald-900 cursor-pointer"
+                  >
+                    লগইন
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Drawer Scrollable Navigation Items */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+            {/* General Navigation */}
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+                সাধারণ সেকশনসমূহ
+              </div>
+              <div className="space-y-1">
+                {publicMenuItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = currentView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleItemClick(item.id)}
+                      className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                            isActive
+                              ? 'bg-emerald-800 text-white'
+                              : 'bg-stone-100 text-stone-600'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs sm:text-sm font-medium">
+                            {item.label}
+                          </div>
+                          <div className="text-[11px] text-stone-500 line-clamp-1">
+                            {item.desc}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Messaging / Directives */}
+            {currentUser && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+                  যোগাযোগ ও দিকনির্দেশনা
+                </div>
+                <div className="space-y-1">
+                  {communicationItems
+                    .filter((item) => item.show)
+                    .map((item) => {
+                      const Icon = item.icon;
+                      const isActive = currentView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleItemClick(item.id)}
+                          className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
+                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                isActive
+                                  ? 'bg-emerald-800 text-white'
+                                  : 'bg-stone-100 text-stone-600'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-xs sm:text-sm font-medium">
+                                {item.label}
+                              </div>
+                              <div className="text-[11px] text-stone-500 line-clamp-1">
+                                {item.desc}
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {/* Student Specific */}
+            {isStudent && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+                  শিক্ষার্থী কর্নার
+                </div>
+                <div className="space-y-1">
+                  {studentMenuItems
+                    .filter((item) => item.show)
+                    .map((item) => {
+                      const Icon = item.icon;
+                      const isActive = currentView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleItemClick(item.id)}
+                          className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
+                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                isActive
+                                  ? 'bg-emerald-800 text-white'
+                                  : 'bg-stone-100 text-stone-600'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-xs sm:text-sm font-medium">
+                                {item.label}
+                              </div>
+                              <div className="text-[11px] text-stone-500 line-clamp-1">
+                                {item.desc}
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {/* Admin Specific */}
+            {isAdmin && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>প্রশাসনিক পরিচালনা (বিভাগীয় প্রধান)</span>
+                </div>
+                <div className="space-y-1">
+                  {adminMenuItems
+                    .filter((item) => item.show)
+                    .map((item) => {
+                      const Icon = item.icon;
+                      const isActive = currentView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleItemClick(item.id)}
+                          className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
+                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                isActive
+                                  ? 'bg-emerald-800 text-white'
+                                  : 'bg-emerald-100/60 text-emerald-800'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-xs sm:text-sm font-medium">
+                                {item.label}
+                              </div>
+                              <div className="text-[11px] text-stone-500 line-clamp-1">
+                                {item.desc}
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {/* Account & Security Section */}
+            {currentUser && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-stone-500" />
+                  <span>অ্যাকাউন্ট ও নিরাপত্তা</span>
+                </div>
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenChangePassword();
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
+                        <KeyRound className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs sm:text-sm font-medium">
+                          পাসওয়ার্ড পরিবর্তন করুন
+                        </div>
+                        <div className="text-[11px] text-stone-500 line-clamp-1">
+                          বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড দিন
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-stone-300" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenVerification();
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        currentUser.is_verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        <ShieldCheck className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                          <span>ইমেইল ও মোবাইল ভেরিফিকেশন</span>
+                          {currentUser.is_verified ? (
+                            <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-semibold">ভেরিফাইড ✓</span>
+                          ) : (
+                            <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full font-semibold">অসম্পূর্ণ !</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-stone-500 line-clamp-1">
+                          {currentUser.is_verified ? 'অ্যাকাউন্টটি সফলভাবে যাচাইকৃত' : '৬ ডিজিট কোড দিয়ে অ্যাকাউন্ট ভেরিফাই করুন'}
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-stone-300" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Drawer Footer Actions */}
+          <div className="p-4 bg-stone-50 border-t border-stone-200 space-y-2">
+            {currentUser ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onLogout();
+                }}
+                className="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 text-rose-600" />
+                <span>লগআউট (Logout)</span>
+              </button>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenRegister();
+                  }}
+                  className="py-2 px-3 text-xs font-medium text-stone-700 bg-white border border-stone-300 rounded-xl hover:bg-stone-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>শিক্ষার্থী নিবন্ধন</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenLogin();
+                  }}
+                  className="py-2 px-3 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-900 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>লগইন করুন</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

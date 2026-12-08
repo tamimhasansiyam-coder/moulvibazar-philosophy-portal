@@ -1,0 +1,378 @@
+import React from 'react';
+import { dbStore } from '../../lib/db/store';
+import { UserProfile } from '../../types';
+import { 
+  toBengaliNumber, 
+  formatBengaliPercent, 
+  formatBengaliDate, 
+  formatBengaliDateTime,
+  getLateCreditRuleLabel, 
+} from '../../lib/utils/bengali';
+import { 
+  Users, 
+  UserCheck, 
+  Calendar, 
+  Bell, 
+  BookOpen, 
+  Clock, 
+  Settings, 
+  Plus, 
+  FileText, 
+  ShieldCheck, 
+  TrendingUp, 
+  ArrowRight,
+  Activity,
+  Edit3,
+  KeyRound,
+} from 'lucide-react';
+
+interface AdminDashboardProps {
+  currentUser: UserProfile;
+  onNavigate: (view: string) => void;
+  onOpenProfileEdit?: () => void;
+  onOpenChangePassword?: () => void;
+}
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
+  currentUser, 
+  onNavigate,
+  onOpenProfileEdit,
+  onOpenChangePassword,
+}) => {
+  const students = dbStore.getStudents();
+  const activeStudents = students.filter((s) => s.status === 'active');
+  const sessions = dbStore.getSessions();
+  const courses = dbStore.getCourses();
+  const notices = dbStore.getNotices();
+  const materials = dbStore.getStudyMaterials();
+  const routines = dbStore.getRoutines();
+  const settings = dbStore.getSettings();
+  const auditLogs = dbStore.getAuditLogs().slice(0, 5);
+
+  // Overall attendance calculation across all students
+  let totalSessionAttendances = 0;
+  let totalAttendedCredits = 0;
+  students.forEach((s) => {
+    const st = dbStore.calculateStudentAttendance(s.id);
+    totalSessionAttendances += st.totalClasses;
+    totalAttendedCredits += st.attendanceCredits;
+  });
+  const overallAvgAttendance = totalSessionAttendances > 0 
+    ? (totalAttendedCredits / totalSessionAttendances) * 100 
+    : 0;
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      {/* Top Welcome Banner */}
+      <div className="bg-gradient-to-r from-emerald-900 to-teal-950 text-white rounded-2xl p-6 sm:p-8 shadow-md border border-emerald-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+            <ShieldCheck className="w-4 h-4" />
+            <span>মৌলভীবাজার সরকারি কলেজ · বিভাগীয় প্রশাসন</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold font-serif-bn">
+              স্বাগতম, {currentUser.full_name}
+            </h1>
+            <div className="flex items-center gap-2">
+              {onOpenProfileEdit && (
+                <button
+                  type="button"
+                  onClick={onOpenProfileEdit}
+                  className="inline-flex items-center gap-1 py-1 px-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-md text-xs font-medium cursor-pointer transition-colors"
+                  title="নাম ও পদবী পরিবর্তন করুন"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>নাম পরিবর্তন</span>
+                </button>
+              )}
+              {onOpenChangePassword && (
+                <button
+                  type="button"
+                  onClick={onOpenChangePassword}
+                  className="inline-flex items-center gap-1 py-1 px-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-md text-xs font-medium cursor-pointer transition-colors"
+                  title="শিক্ষক অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করুন"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>পাসওয়ার্ড পরিবর্তন</span>
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="text-xs sm:text-sm text-emerald-100 max-w-xl">
+            দর্শন বিভাগের শিক্ষার্থীদের উপস্থিতি, ক্লাস রুটিন, স্টাডি ম্যাটেরিয়াল এবং প্রাতিষ্ঠানিক নোটিশ সার্বক্ষণিকভাবে পর্যবেক্ষণ ও পরিচালনা করুন।
+          </p>
+        </div>
+
+        {/* Quick Action Buttons */}
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('admin-attendance')}
+            className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <UserCheck className="w-4 h-4" />
+            <span>হাজিরা গ্রহণ করুন</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('admin-reports')}
+            className="py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-xs rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <FileText className="w-4 h-4" />
+            <span>উপস্থিতি রিপোর্ট</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Primary Statistics Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Total Students */}
+        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
+            <span>মোট শিক্ষার্থী</span>
+            <Users className="w-4 h-4 text-emerald-700" />
+          </div>
+          <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
+            {toBengaliNumber(students.length)} <span className="text-xs font-normal text-stone-500">জন</span>
+          </div>
+          <div className="text-[11px] text-emerald-700 font-medium">
+            সক্রিয় অ্যাকাউন্ট: {toBengaliNumber(activeStudents.length)} জন
+          </div>
+        </div>
+
+        {/* Attendance Sessions */}
+        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
+            <span>হাজিরা অধিবেশন</span>
+            <Calendar className="w-4 h-4 text-emerald-700" />
+          </div>
+          <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
+            {toBengaliNumber(sessions.length)} <span className="text-xs font-normal text-stone-500">টি</span>
+          </div>
+          <div className="text-[11px] text-stone-500">
+            সর্বশেষ: {sessions[0] ? formatBengaliDate(sessions[0].class_date) : 'রেকর্ড নেই'}
+          </div>
+        </div>
+
+        {/* Overall Department Attendance Average */}
+        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
+            <span>গড় বিভাগীয় উপস্থিতি</span>
+            <TrendingUp className="w-4 h-4 text-emerald-700" />
+          </div>
+          <div className="text-3xl font-extrabold text-emerald-800 font-serif-bn">
+            {formatBengaliPercent(overallAvgAttendance)}
+          </div>
+          <div className="text-[11px] text-stone-500">
+            ন্যূনতম মানদণ্ড: {toBengaliNumber(settings.min_attendance_threshold)}%
+          </div>
+        </div>
+
+        {/* Active Notices & Courses */}
+        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
+            <span>নোটিশ ও স্টাডি ম্যাটেরিয়াল</span>
+            <Bell className="w-4 h-4 text-emerald-700" />
+          </div>
+          <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
+            {toBengaliNumber(notices.length + materials.length)} <span className="text-xs font-normal text-stone-500">টি</span>
+          </div>
+          <div className="text-[11px] text-stone-500">
+            নোটিশ: {toBengaliNumber(notices.length)} · লেকচার: {toBengaliNumber(materials.length)}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Administrative Sections */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Recent Attendance Sessions & Audit (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Recent Attendance Sessions */}
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h2 className="text-base font-bold text-stone-900 font-serif-bn flex items-center gap-2">
+                <Clock className="w-4 h-4 text-emerald-800" />
+                <span>সাম্প্রতিক ক্লাসের হাজিরা রেকর্ড</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('admin-attendance')}
+                className="text-xs text-emerald-800 font-semibold hover:underline cursor-pointer"
+              >
+                সকল দেখুন
+              </button>
+            </div>
+
+            {sessions.length === 0 ? (
+              <p className="text-xs text-stone-500 text-center py-6">
+                এখনো কোনো হাজিরা সেশন রেকর্ড করা হয়নি
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {sessions.slice(0, 3).map((sess) => {
+                  const records = dbStore.getRecordsBySession(sess.id);
+                  const presentCount = records.filter((r) => r.status === 'present').length;
+                  const lateCount = records.filter((r) => r.status === 'late').length;
+                  const absentCount = records.filter((r) => r.status === 'absent').length;
+
+                  return (
+                    <div
+                      key={sess.id}
+                      className="p-3.5 bg-stone-50 rounded-xl border border-stone-200 text-xs flex items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="font-semibold text-stone-900">
+                          {sess.course_title}
+                        </div>
+                        <div className="text-[11px] text-stone-500">
+                          {formatBengaliDate(sess.class_date)} · {sess.semester} · সময়: {sess.start_time}
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="font-semibold text-emerald-800">
+                          উপস্থিত: {toBengaliNumber(presentCount)} জন
+                        </div>
+                        <div className="text-[11px] text-stone-500">
+                          দেরি: {toBengaliNumber(lateCount)} · অনুপস্থিত: {toBengaliNumber(absentCount)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Audit Logs */}
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h2 className="text-base font-bold text-stone-900 font-serif-bn flex items-center gap-2">
+                <Activity className="w-4 h-4 text-emerald-800" />
+                <span>সিস্টেম অডিট ট্রেইল (লগ)</span>
+              </h2>
+              <span className="text-xs text-stone-400">নিরাপত্তা নিরীক্ষা</span>
+            </div>
+
+            {auditLogs.length === 0 ? (
+              <p className="text-xs text-stone-500 text-center py-6">
+                কোনো সাম্প্রতিক অডিট লগ পাওয়া যায়নি
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {auditLogs.map((log) => (
+                  <div key={log.id} className="p-3 bg-stone-50 rounded-lg text-xs border border-stone-200/80 space-y-1">
+                    <div className="flex items-center justify-between font-medium">
+                      <span className="text-stone-900">{log.action}: {log.details}</span>
+                      <span className="text-stone-400 text-[11px]">{formatBengaliDateTime(log.created_at)}</span>
+                    </div>
+                    <div className="text-[11px] text-stone-500">
+                      কর্তা: {log.actor_name}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Administrative Tools & Settings (5 cols) */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Quick Management Links */}
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 space-y-3">
+            <h3 className="font-bold text-stone-900 font-serif-bn text-base border-b border-stone-200 pb-2">
+              প্রশাসনিক সরঞ্জামাদি
+            </h3>
+            <div className="space-y-2 text-xs">
+              <button
+                type="button"
+                onClick={() => onNavigate('admin-students')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-emerald-800" />
+                  <span>শিক্ষার্থী তালিকা ও অভিভাবক যোগাযোগ</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('notices')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Bell className="w-4 h-4 text-emerald-800" />
+                  <span>নোটিশ তৈরি ও প্রকাশনা</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('routine')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Calendar className="w-4 h-4 text-emerald-800" />
+                  <span>ক্লাস রুটিন হালনাগাদ</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('materials')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <BookOpen className="w-4 h-4 text-emerald-800" />
+                  <span>স্টাডি ম্যাটেরিয়াল আপলোড ও আর্কাইভ</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('admin-settings')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Settings className="w-4 h-4 text-emerald-800" />
+                  <span>উপস্থিতি নীতিমালা ও বিভাগীয় সেটিংস</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+            </div>
+          </div>
+
+          {/* Current Policy Overview */}
+          <div className="bg-stone-100/90 rounded-2xl p-5 border border-stone-200 text-xs space-y-3">
+            <h4 className="font-bold text-stone-800 font-serif-bn text-sm">
+              কার্যকর উপস্থিতি নীতিমালা
+            </h4>
+            <div className="space-y-1.5 text-stone-600">
+              <div className="flex justify-between">
+                <span>দেরিতে উপস্থিতি ক্রেডিট:</span>
+                <span className="font-semibold text-stone-900">
+                  {toBengaliNumber(Math.round(settings.late_credit_weight * 100))}% ক্রেডিট
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>আবশ্যকীয় ন্যূনতম উপস্থিতি:</span>
+                <span className="font-semibold text-stone-900">
+                  {toBengaliNumber(settings.min_attendance_threshold)}%
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>বিভাগীয় প্রধান:</span>
+                <span className="font-semibold text-stone-900">{settings.head_of_department}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

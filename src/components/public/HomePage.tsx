@@ -1,0 +1,335 @@
+import React from 'react';
+import { dbStore } from '../../lib/db/store';
+import { 
+  formatBengaliDate, 
+  toBengaliNumber, 
+  formatBengaliPercent 
+} from '../../lib/utils/bengali';
+import { 
+  GraduationCap, 
+  BookOpen, 
+  Calendar, 
+  Bell, 
+  CheckCircle, 
+  FileText, 
+  ArrowRight, 
+  ShieldCheck, 
+  Building2, 
+  Clock, 
+  Download 
+} from 'lucide-react';
+
+interface HomePageProps {
+  onNavigate: (view: string) => void;
+  onOpenLogin: () => void;
+  onOpenRegister: () => void;
+  onSelectNotice: (id: string) => void;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({
+  onNavigate,
+  onOpenLogin,
+  onOpenRegister,
+  onSelectNotice,
+}) => {
+  const settings = dbStore.getSettings();
+  const notices = dbStore.getNotices().slice(0, 3);
+  const routines = dbStore.getRoutines().slice(0, 4);
+  const materials = dbStore.getStudyMaterials().slice(0, 3);
+  const students = dbStore.getStudents();
+  const courses = dbStore.getCourses();
+  const sessions = dbStore.getSessions();
+
+  return (
+    <div className="space-y-12 pb-12">
+      {/* Hero Banner Section */}
+      <section className="relative bg-gradient-to-b from-stone-900 to-stone-800 text-white py-14 px-4 sm:px-6 overflow-hidden border-b border-stone-700">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        
+        <div className="max-w-6xl mx-auto relative z-10">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400 bg-emerald-950/80 border border-emerald-800/80 py-1 px-3 rounded-md mb-4">
+            <Building2 className="w-3.5 h-3.5" />
+            <span>মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ</span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-8 space-y-4">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif-bn leading-tight tracking-tight">
+                জ্ঞান, যুক্তি ও নীতিবিদ্যার সমন্বয়ে আধুনিক অ্যাকাডেমিক পোর্টাল
+              </h1>
+              <p className="text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl">
+                মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের শিক্ষার্থীদের দৈনন্দিন উপস্থিতি ট্র্যাকিং, সেমিস্টার রুটিন, পরীক্ষার নোটিশ এবং লেকচার শিট সমন্বয়ের প্রাতিষ্ঠানিক ডিজিটাল মাধ্যম।
+              </p>
+
+              {/* Action buttons */}
+              <div className="pt-2 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={onOpenRegister}
+                  className="py-2.5 px-5 bg-emerald-700 hover:bg-emerald-600 text-white font-medium text-sm rounded-lg shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  <span>শিক্ষার্থী নিবন্ধন করুন</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="py-2.5 px-5 bg-stone-700/80 hover:bg-stone-700 text-stone-100 border border-stone-600 font-medium text-sm rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
+                >
+                  <span>লগইন করুন</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Department Facts Card */}
+            <div className="lg:col-span-4 bg-stone-800/90 border border-stone-700 p-5 rounded-xl shadow-lg space-y-4 text-xs">
+              <h3 className="text-sm font-semibold text-emerald-400 font-serif-bn border-b border-stone-700 pb-2 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4" />
+                <span>বিভাগীয় সারসংক্ষেপ</span>
+              </h3>
+              
+              <div className="space-y-3">
+                <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
+                  <span className="text-stone-400">বিভাগীয় প্রধান:</span>
+                  <span className="font-medium text-white">{settings.head_of_department}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
+                  <span className="text-stone-400">নিবন্ধিত শিক্ষার্থী:</span>
+                  <span className="font-semibold text-emerald-400 text-sm">
+                    {toBengaliNumber(students.length)} জন
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
+                  <span className="text-stone-400">অ্যাকাডেমিক কোর্স:</span>
+                  <span className="font-medium text-white">{toBengaliNumber(courses.length)} টি</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
+                  <span className="text-stone-400">সম্পন্ন ক্লাস সেশন:</span>
+                  <span className="font-medium text-white">{toBengaliNumber(sessions.length)} টি</span>
+                </div>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-stone-400">বাধ্যতামূলক উপস্থিতি:</span>
+                  <span className="font-semibold text-amber-400">
+                    ন্যূনতম {formatBengaliPercent(settings.min_attendance_threshold)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-stone-400 bg-stone-900/60 p-2.5 rounded-lg border border-stone-800">
+                জাতীয় বিশ্ববিদ্যালয়ের নির্দেশনা অনুযায়ী উপস্থিতি কম হলে পরীক্ষায় অযোগ্য গণ্য হবে।
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Grid: Notices & Routines */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Left Column: Recent Notices (7 cols) */}
+          <div className="lg:col-span-7 space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
+              <div className="flex items-center gap-2 font-bold font-serif-bn text-stone-900 text-lg sm:text-xl">
+                <Bell className="w-5 h-5 text-emerald-800" />
+                <h2>সর্বশেষ নোটিশসমূহ</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('notices')}
+                className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 flex items-center gap-1 cursor-pointer"
+              >
+                <span>সকল নোটিশ ({toBengaliNumber(dbStore.getNotices().length)})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {notices.length === 0 ? (
+                <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
+                  কোনো নোটিশ পাওয়া যায়নি
+                </div>
+              ) : (
+                notices.map((notice) => (
+                  <div
+                    key={notice.id}
+                    onClick={() => onSelectNotice(notice.id)}
+                    className="p-4 bg-white rounded-xl border border-stone-200 hover:border-emerald-600/60 hover:shadow-xs transition-all cursor-pointer group space-y-2"
+                  >
+                    <div className="flex items-center gap-2 text-xs text-stone-500">
+                      {notice.is_important && (
+                        <>
+                          <span className="font-semibold text-rose-700">জরুরি নির্দেশনা</span>
+                          <span aria-hidden="true">·</span>
+                        </>
+                      )}
+                      <span>{formatBengaliDate(notice.created_at)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{notice.author_name}</span>
+                    </div>
+
+                    <h3 className="text-base font-bold text-stone-900 group-hover:text-emerald-900 leading-snug">
+                      {notice.title}
+                    </h3>
+
+                    <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
+                      {notice.body}
+                    </p>
+
+                    <div className="pt-1 flex items-center justify-between text-xs font-medium text-emerald-800">
+                      <span className="flex items-center gap-1">
+                        বিস্তারিত পড়ুন ও মন্তব্য দেখুন
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                      {notice.attachment_name && (
+                        <span className="text-stone-500 text-[11px] flex items-center gap-1">
+                          <FileText className="w-3.5 h-3.5 text-stone-400" />
+                          <span>সংযুক্তি রয়েছে</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Class Routine & Materials (5 cols) */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* Routine Snapshot */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
+                <div className="flex items-center gap-2 font-bold font-serif-bn text-stone-900 text-lg">
+                  <Calendar className="w-5 h-5 text-emerald-800" />
+                  <h2>সাপ্তাহিক ক্লাস রুটিন</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('routine')}
+                  className="text-xs font-semibold text-emerald-800 hover:underline cursor-pointer"
+                >
+                  পূর্ণ রুটিন
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {routines.map((routine) => (
+                  <div
+                    key={routine.id}
+                    className="p-3 bg-white rounded-lg border border-stone-200 text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between font-semibold text-stone-800">
+                      <span>{routine.course_title}</span>
+                      <span className="text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded text-[11px]">
+                        {routine.day_of_week}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-stone-500 text-[11px]">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-stone-400" />
+                        <span>{routine.start_time} - {routine.end_time}</span>
+                      </span>
+                      <span>·</span>
+                      <span>{routine.room_number}</span>
+                    </div>
+                    <div className="text-stone-600 text-[11px]">
+                      শিক্ষক: {routine.teacher_name} ({routine.semester})
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Study Materials Snapshot */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
+                <div className="flex items-center gap-2 font-bold font-serif-bn text-stone-900 text-lg">
+                  <BookOpen className="w-5 h-5 text-emerald-800" />
+                  <h2>স্টাডি ম্যাটেরিয়াল</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('materials')}
+                  className="text-xs font-semibold text-emerald-800 hover:underline cursor-pointer"
+                >
+                  সকল নোট
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {materials.map((mat) => (
+                  <div
+                    key={mat.id}
+                    className="p-3 bg-white rounded-lg border border-stone-200 text-xs flex items-center justify-between gap-3"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-stone-800 line-clamp-1">{mat.title}</div>
+                      <div className="text-[11px] text-stone-500">
+                        {mat.course_title} · {mat.semester}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('materials')}
+                      className="p-2 text-emerald-800 hover:bg-emerald-50 rounded-md transition-colors shrink-0"
+                      title="ডাউনলোড বা দেখুন"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* About Department Section */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="bg-stone-100/80 rounded-2xl p-6 sm:p-8 border border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-8 space-y-3">
+            <h3 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900">
+              মৌলভীবাজার সরকারি কলেজ দর্শন বিভাগ সম্পর্কে
+            </h3>
+            <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+              মৌলভীবাজার সরকারি কলেজ সিলেট বিভাগের অন্যতম প্রাচীন ও গৌরবোজ্জ্বল সরকারি উচ্চশিক্ষা প্রতিষ্ঠান। দর্শন বিভাগে স্নাতক (সম্মান) ও স্নাতকোত্তর শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের কারিকুলাম অনুযায়ী মানসম্মত পাঠদান নিশ্চিত করা হয়। বিভাগটি যুক্তিবোধ, মুক্তচিন্তা ও নৈতিক চরিত্র গঠনের ব্রত নিয়ে শিক্ষার্থীদের মেধা বিকাশে নিরবচ্ছিন্ন ভূমিকা পালন করছে।
+            </p>
+            <div className="pt-2 flex flex-wrap gap-4 text-xs text-stone-600 font-medium">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                স্নাতক (সম্মান) ৪ বছর মেয়াদি কোর্স
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                স্নাতকোত্তর ১ বছর মেয়াদি কোর্স
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                সেমিনার লাইব্রেরি ও ডিজিটাল আর্কাইভ
+              </span>
+            </div>
+          </div>
+
+          <div className="md:col-span-4 bg-white p-5 rounded-xl border border-stone-200 shadow-xs text-center space-y-3">
+            <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-800 flex items-center justify-center">
+              <GraduationCap className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-stone-900">শিক্ষার্থী পোর্টাল সুবিধা</div>
+              <p className="text-xs text-stone-500 mt-1">
+                প্রতিদিনের ক্লাসে নিজের উপস্থিতির হার পর্যবেক্ষণ করুন ও অভিভাবককে অবহিত রাখুন।
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenRegister}
+              className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              নিবন্ধন করুন
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};

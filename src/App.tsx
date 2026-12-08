@@ -1,0 +1,231 @@
+import React, { useState, useEffect } from 'react';
+import { dbStore } from './lib/db/store';
+import { UserProfile } from './types';
+import { Header } from './components/layout/Header';
+import { Footer } from './components/layout/Footer';
+import { HomePage } from './components/public/HomePage';
+import { LoginForm } from './components/auth/LoginForm';
+import { RegisterForm } from './components/auth/RegisterForm';
+import { StudentDashboard } from './components/student/StudentDashboard';
+import { AdminDashboard } from './components/admin/AdminDashboard';
+import { AttendanceManager } from './components/admin/AttendanceManager';
+import { AttendanceReports } from './components/admin/AttendanceReports';
+import { StudentManagement } from './components/admin/StudentManagement';
+import { DepartmentSettings } from './components/admin/DepartmentSettings';
+import { NoticeList } from './components/notices/NoticeList';
+import { NoticeDetail } from './components/notices/NoticeDetail';
+import { ClassRoutineView } from './components/routine/ClassRoutineView';
+import { StudyMaterialsView } from './components/materials/StudyMaterialsView';
+import { ClassChatView } from './components/chat/ClassChatView';
+import { ProfileEditModal } from './components/common/ProfileEditModal';
+import { ChangePasswordModal } from './components/common/ChangePasswordModal';
+import { EmailVerificationModal } from './components/auth/EmailVerificationModal';
+import { VerticalMenuDrawer } from './components/layout/VerticalMenuDrawer';
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => dbStore.getCurrentUser());
+  const [currentView, setCurrentView] = useState<string>('home');
+  const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
+
+  // Modals & Drawers
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [showVerticalMenu, setShowVerticalMenu] = useState(false);
+
+  // Subscribe to DB changes
+  useEffect(() => {
+    const unsubscribe = dbStore.subscribe(() => {
+      setCurrentUser(dbStore.getCurrentUser());
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleNavigate = (view: string) => {
+    // Route guards
+    if (view.startsWith('admin-') && currentUser?.role !== 'admin') {
+      setShowLoginModal(true);
+      return;
+    }
+    if (view === 'student-dashboard' && currentUser?.role !== 'student') {
+      setShowLoginModal(true);
+      return;
+    }
+    if (view === 'chat' && !currentUser) {
+      setShowLoginModal(true);
+      return;
+    }
+
+    setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLoginSuccess = (user: UserProfile) => {
+    setCurrentUser(user);
+    setShowLoginModal(false);
+    if (user.role === 'admin') {
+      setCurrentView('admin-dashboard');
+    } else {
+      setCurrentView('student-dashboard');
+    }
+  };
+
+  const handleRegisterSuccess = (user: UserProfile) => {
+    setCurrentUser(user);
+    setShowRegisterModal(false);
+    setCurrentView('student-dashboard');
+  };
+
+  const handleLogout = () => {
+    dbStore.logout();
+    setCurrentUser(null);
+    setCurrentView('home');
+  };
+
+  const handleSelectNotice = (id: string) => {
+    setSelectedNoticeId(id);
+    setCurrentView('notice-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-950">
+      {/* Header with single 3-dot menu trigger */}
+      <Header
+        currentUser={currentUser}
+        onLogout={handleLogout}
+        onOpenLogin={() => setShowLoginModal(true)}
+        onOpenRegister={() => setShowRegisterModal(true)}
+        onNavigate={handleNavigate}
+        onOpenProfileEdit={() => setShowProfileModal(true)}
+        onOpenVerticalMenu={() => setShowVerticalMenu(true)}
+        currentView={currentView}
+      />
+
+      {/* Main Content Area */}
+      <main className="flex-1">
+        {currentView === 'home' && (
+          <HomePage
+            onNavigate={handleNavigate}
+            onOpenLogin={() => setShowLoginModal(true)}
+            onOpenRegister={() => setShowRegisterModal(true)}
+            onSelectNotice={handleSelectNotice}
+          />
+        )}
+
+        {currentView === 'notices' && (
+          <NoticeList
+            currentUser={currentUser}
+            onSelectNotice={handleSelectNotice}
+          />
+        )}
+
+        {currentView === 'notice-detail' && selectedNoticeId && (
+          <NoticeDetail
+            noticeId={selectedNoticeId}
+            currentUser={currentUser}
+            onBack={() => setCurrentView('notices')}
+            onOpenLogin={() => setShowLoginModal(true)}
+          />
+        )}
+
+        {currentView === 'routine' && (
+          <ClassRoutineView currentUser={currentUser} />
+        )}
+
+        {currentView === 'materials' && (
+          <StudyMaterialsView currentUser={currentUser} />
+        )}
+
+        {currentView === 'chat' && (
+          <ClassChatView
+            currentUser={currentUser}
+            onOpenLogin={() => setShowLoginModal(true)}
+          />
+        )}
+
+        {currentView === 'student-dashboard' && currentUser && currentUser.role === 'student' && (
+          <StudentDashboard
+            currentUser={currentUser}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {currentView === 'admin-dashboard' && currentUser && currentUser.role === 'admin' && (
+          <AdminDashboard
+            currentUser={currentUser}
+            onNavigate={handleNavigate}
+            onOpenProfileEdit={() => setShowProfileModal(true)}
+          />
+        )}
+
+        {currentView === 'admin-attendance' && currentUser && currentUser.role === 'admin' && (
+          <AttendanceManager currentUser={currentUser} />
+        )}
+
+        {currentView === 'admin-reports' && currentUser && currentUser.role === 'admin' && (
+          <AttendanceReports />
+        )}
+
+        {currentView === 'admin-students' && currentUser && currentUser.role === 'admin' && (
+          <StudentManagement />
+        )}
+
+        {currentView === 'admin-settings' && currentUser && currentUser.role === 'admin' && (
+          <DepartmentSettings currentUser={currentUser} />
+        )}
+      </main>
+
+      {/* Institutional Footer */}
+      <Footer />
+
+      {/* Modals */}
+      {showLoginModal && (
+        <LoginForm
+          onSuccess={handleLoginSuccess}
+          onClose={() => setShowLoginModal(false)}
+          onSwitchToRegister={() => {
+            setShowLoginModal(false);
+            setShowRegisterModal(true);
+          }}
+        />
+      )}
+
+      {showRegisterModal && (
+        <RegisterForm
+          onSuccess={handleRegisterSuccess}
+          onClose={() => setShowRegisterModal(false)}
+          onSwitchToLogin={() => {
+            setShowRegisterModal(false);
+            setShowLoginModal(true);
+          }}
+        />
+      )}
+
+      {showProfileModal && currentUser && (
+        <ProfileEditModal
+          currentUser={currentUser}
+          onClose={() => setShowProfileModal(false)}
+          onUpdated={(updatedUser) => {
+            setCurrentUser(updatedUser);
+          }}
+        />
+      )}
+
+      {/* Vertical 3-Dot Navigation Menu Drawer */}
+      <VerticalMenuDrawer
+        isOpen={showVerticalMenu}
+        onClose={() => setShowVerticalMenu(false)}
+        currentView={currentView}
+        onNavigate={handleNavigate}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+        onOpenLogin={() => setShowLoginModal(true)}
+        onOpenRegister={() => setShowRegisterModal(true)}
+        onOpenProfileEdit={() => setShowProfileModal(true)}
+      />
+    </div>
+  );
+}
