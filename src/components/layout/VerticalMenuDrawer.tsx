@@ -144,7 +144,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
       label: 'প্রশাসনিক ড্যাশবোর্ড',
       desc: 'বিভাগের সামগ্রিক পরিসংখ্যান ও প্রধান কার্যক্রম',
       icon: Users,
-      show: isAdmin,
+      show: isAdmin && currentUser?.role !== 'super_admin',
     },
     {
       id: 'admin-attendance',
