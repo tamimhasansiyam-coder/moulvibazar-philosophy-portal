@@ -35,10 +35,13 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const settings = dbStore.getSettings();
   const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
   useEffect(() => {
     if (!supabase) return;
     supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
       .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
+    supabase.from('teachers').select('id,full_name').eq('is_active', true)
+      .then(({ data }) => setTeacherDirectory(data || []));
   }, []);
   const notices = dbStore.getNotices().slice(0, 3);
   const routines = dbStore.getRoutines().slice(0, 4);
@@ -240,7 +243,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span>{routine.room_number}</span>
                     </div>
                     <div className="text-stone-600 text-[11px]">
-                      শিক্ষক: {routine.teacher_name} ({routine.semester})
+                      শিক্ষক: {teacherDirectory.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name} ({routine.semester})
                     </div>
                   </div>
                 ))}
