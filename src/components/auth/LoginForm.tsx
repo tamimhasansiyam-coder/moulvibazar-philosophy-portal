@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import { signInWithPassword } from '../../lib/supabase/auth';
 import { UserProfile } from '../../types';
-import { LogIn, Key, Mail, AlertCircle, ShieldCheck, GraduationCap, X, Eye, EyeOff } from 'lucide-react';
+import { LogIn, Key, Mail, AlertCircle, GraduationCap, X, Eye, EyeOff } from 'lucide-react';
 
 interface LoginFormProps {
   onSuccess: (user: UserProfile) => void;
@@ -17,35 +17,23 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!email.trim()) {
-      setErrorMsg('দয়া করে আপনার ইমেইল ঠিকানা প্রদান করুন।');
+    if (!email.trim() || !password) {
+      setErrorMsg('ইমেইল ও পাসওয়ার্ড প্রদান করুন।');
       return;
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      const res = dbStore.login(email, password);
-      setIsLoading(false);
-      if (res.success && res.user) {
-        onSuccess(res.user);
-      } else {
-        setErrorMsg(res.message || 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।');
-      }
-    }, 400);
-  };
+    const result = await signInWithPassword(email, password);
+    setIsLoading(false);
 
-  // Demo accounts helper
-  const handleQuickLogin = (role: 'admin' | 'student') => {
-    if (role === 'admin') {
-      setEmail('head.philosophy@mgc.ac.bd');
-      setPassword('admin123');
-    } else {
-      setEmail('noman.student@mgc.ac.bd');
-      setPassword('student123');
+    if (result.success && result.user) {
+      onSuccess(result.user);
+    } else if (!result.success) {
+      setErrorMsg(result.message);
     }
   };
 
@@ -69,31 +57,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
           <p className="text-stone-400 text-xs mt-1">
             শিক্ষার্থী ও শিক্ষকমণ্ডলীর জন্য সমন্বিত পোর্টাল
           </p>
-        </div>
-
-        {/* Quick Demo Selector */}
-        <div className="p-4 bg-stone-50 border-b border-stone-200">
-          <p className="text-xs font-medium text-stone-600 mb-2">
-            দ্রুত যাচাইয়ের জন্য ডেমো অ্যাকাউন্ট নির্বাচন করুন:
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin')}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>বিভাগীয় প্রধান (অ্যাডমিন)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('student')}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>শিক্ষার্থী</span>
-            </button>
-          </div>
         </div>
 
         {/* Form Body */}
