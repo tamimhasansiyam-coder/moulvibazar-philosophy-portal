@@ -96,11 +96,10 @@ export default function App() {
   };
 
   const handleBack = () => {
-    setViewHistory((history) => {
-      const previousView = history[history.length - 1];
-      if (previousView) setCurrentView(previousView);
-      return previousView ? history.slice(0, -1) : history;
-    });
+    const previousView = viewHistory[viewHistory.length - 1];
+    if (!previousView) return;
+    setViewHistory((history) => history.slice(0, -1));
+    setCurrentView(previousView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
