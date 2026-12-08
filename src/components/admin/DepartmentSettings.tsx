@@ -183,9 +183,10 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = () => {
               <input
                 type="text"
                 value={headName}
-                onChange={(e) => setHeadName(e.target.value)}
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg"
+                readOnly
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-stone-100 text-stone-500"
               />
+              <p className="text-[11px] text-stone-500 mt-1">নাম পরিবর্তন করতে “শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা” পৃষ্ঠায় যান।</p>
             </div>
             <div>
               <label className="block font-medium text-stone-700 mb-1">বিভাগীয় ইমেইল:</label>
