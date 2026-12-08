@@ -1361,6 +1361,7 @@ class DatabaseStore {
         course_code: routine.course_code,
         course_title: routine.course_title,
         teacher_name: routine.teacher_name,
+        teacher_id: routine.teacher_id,
         room_number: routine.room_number,
         semester: routine.semester,
         is_published: routine.is_published !== undefined ? routine.is_published : true,
