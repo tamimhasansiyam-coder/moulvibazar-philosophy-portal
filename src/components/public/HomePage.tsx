@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
 import { 
   formatBengaliDate, 
@@ -33,6 +34,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectNotice,
 }) => {
   const settings = dbStore.getSettings();
+  const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
+      .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
+  }, []);
   const notices = dbStore.getNotices().slice(0, 3);
   const routines = dbStore.getRoutines().slice(0, 4);
   const materials = dbStore.getStudyMaterials().slice(0, 3);
@@ -92,7 +99,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">বিভাগীয় প্রধান:</span>
-                  <span className="font-medium text-white">{settings.head_of_department}</span>
+                  <span className="font-medium text-white">{headOfDepartment}</span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">নিবন্ধিত শিক্ষার্থী:</span>
