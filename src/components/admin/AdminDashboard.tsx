@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
 import { UserProfile } from '../../types';
 import { 
@@ -47,6 +48,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const materials = dbStore.getStudyMaterials();
   const routines = dbStore.getRoutines();
   const settings = dbStore.getSettings();
+  const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
+      .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
+  }, []);
   const auditLogs = dbStore.getAuditLogs().slice(0, 5);
 
   // Overall attendance calculation across all students
@@ -379,7 +386,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div className="flex justify-between">
                 <span>বিভাগীয় প্রধান:</span>
-                <span className="font-semibold text-stone-900">{settings.head_of_department}</span>
+                <span className="font-semibold text-stone-900">{headOfDepartment}</span>
               </div>
             </div>
           </div>
