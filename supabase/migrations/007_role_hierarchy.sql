@@ -143,4 +143,18 @@ GRANT EXECUTE ON FUNCTION public.is_super_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_department_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_active_admin() TO anon, authenticated;
+-- SECURITY DEFINER helpers must not inherit PUBLIC execution by default.
+REVOKE ALL ON FUNCTION public.current_user_role() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_super_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_department_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_active_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_active_teacher_or_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.guard_profile_role_and_status_changes() FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.current_user_role() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_super_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_department_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_active_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_active_teacher_or_admin() TO authenticated;
