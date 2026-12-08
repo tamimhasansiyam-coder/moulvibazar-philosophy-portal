@@ -233,6 +233,10 @@ export default function App() {
             setShowLoginModal(false);
             setShowRegisterModal(true);
           }}
+          onSwitchToTeacher={() => {
+            setShowLoginModal(false);
+            setShowTeacherRegisterModal(true);
+          }}
         />
       )}
 
@@ -244,20 +248,12 @@ export default function App() {
             setShowRegisterModal(false);
             setShowLoginModal(true);
           }}
-          onSwitchToTeacher={() => {
-            setShowRegisterModal(false);
-            setShowTeacherRegisterModal(true);
-          }}
         />
       )}
 
       {showTeacherRegisterModal && (
         <TeacherRegisterForm
           onClose={() => setShowTeacherRegisterModal(false)}
-          onSwitchToStudent={() => {
-            setShowTeacherRegisterModal(false);
-            setShowRegisterModal(true);
-          }}
           onSwitchToLogin={() => {
             setShowTeacherRegisterModal(false);
             setShowLoginModal(true);
