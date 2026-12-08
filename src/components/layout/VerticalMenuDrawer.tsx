@@ -222,8 +222,10 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       <p className="text-[11px] text-stone-500">
                         {isAdmin ? (
                           <span className="text-emerald-700 font-medium flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3" /> বিভাগীয় প্রধান / শিক্ষক
+                            <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'সুপার অ্যাডমিন' : 'বিভাগীয় প্রধান'}
                           </span>
+                        ) : isTeacher ? (
+                          <span className="text-emerald-700 font-medium">শিক্ষক অ্যাকাউন্ট</span>
                         ) : (
                           <span>রোল: {toBengaliNumber(currentUser.roll_number)} · {currentUser.semester || 'শিক্ষার্থী'}</span>
                         )}
