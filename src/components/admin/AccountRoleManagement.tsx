@@ -13,6 +13,14 @@ interface AccountRow {
   created_at: string;
 }
 
+interface TeacherApplicationRow {
+  user_id: string;
+  designation: string;
+  academic_qualification: string;
+  phone: string;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
 interface AccountRoleManagementProps {
   currentUser: UserProfile;
 }
@@ -33,6 +41,7 @@ const statusLabels: Record<UserStatus, string> = {
 
 export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ currentUser }) => {
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [teacherApplications, setTeacherApplications] = useState<TeacherApplicationRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, { role: UserRole; status: UserStatus }>>({});
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -48,16 +57,23 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     }
     setLoading(true);
     setError('');
-    const { data, error: queryError } = await supabase
-      .from('profiles')
-      .select('id,full_name,email,roll_number,role,status,created_at')
-      .order('created_at', { ascending: false });
-    if (queryError) {
-      setError('অ্যাকাউন্ট তালিকা লোড হয়নি: ' + queryError.message);
+    const [accountsResult, applicationsResult] = await Promise.all([
+      supabase.from('profiles')
+        .select('id,full_name,email,roll_number,role,status,created_at')
+        .order('created_at', { ascending: false }),
+      supabase.from('teacher_applications')
+        .select('user_id,designation,academic_qualification,phone,status'),
+    ]);
+    if (accountsResult.error) {
+      setError('অ্যাকাউন্ট তালিকা লোড হয়নি: ' + accountsResult.error.message);
     } else {
-      const rows = (data || []) as AccountRow[];
+      const rows = (accountsResult.data || []) as AccountRow[];
       setAccounts(rows);
       setDrafts(Object.fromEntries(rows.map((row) => [row.id, { role: row.role, status: row.status }])));
+      setTeacherApplications(applicationsResult.error ? [] : (applicationsResult.data || []) as TeacherApplicationRow[]);
+      if (applicationsResult.error && !applicationsResult.error.message.toLowerCase().includes('does not exist')) {
+        setError('শিক্ষক আবেদনের তথ্য লোড হয়নি: ' + applicationsResult.error.message);
+      }
     }
     setLoading(false);
   }, []);
@@ -147,6 +163,13 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
                     <div className="font-semibold text-sm text-stone-900">{account.full_name || 'নাম দেওয়া নেই'} {isSelf && <span className="text-[10px] text-emerald-700">(আপনি)</span>}</div>
                     <div className="text-xs text-stone-500 break-all">{account.email}</div>
                     {account.roll_number && <div className="text-[11px] text-stone-400">রোল: {account.roll_number}</div>}
+                    {teacherApplications.find((application) => application.user_id === account.id) && (() => {
+                      const application = teacherApplications.find((item) => item.user_id === account.id)!;
+                      return <div className="mt-1 text-[11px] text-stone-500">
+                        শিক্ষক আবেদন: {application.designation} · {application.academic_qualification} · {application.phone}
+                        <span className="ml-1 text-amber-700">({application.status === 'pending' ? 'অনুমোদনের অপেক্ষায়' : application.status === 'approved' ? 'অনুমোদিত' : 'প্রত্যাখ্যাত'})</span>
+                      </div>;
+                    })()}
                   </div>
                   <label className="text-xs text-stone-600 space-y-1">
                     <span className="block">ভূমিকা</span>
