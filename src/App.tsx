@@ -7,6 +7,7 @@ import { Footer } from './components/layout/Footer';
 import { HomePage } from './components/public/HomePage';
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
+import { TeacherRegisterForm } from './components/auth/TeacherRegisterForm';
 import { StudentDashboard } from './components/student/StudentDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AttendanceManager } from './components/admin/AttendanceManager';
@@ -33,6 +34,7 @@ export default function App() {
   // Modals & Drawers
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showTeacherRegisterModal, setShowTeacherRegisterModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
@@ -231,6 +233,24 @@ export default function App() {
           onClose={() => setShowRegisterModal(false)}
           onSwitchToLogin={() => {
             setShowRegisterModal(false);
+            setShowLoginModal(true);
+          }}
+          onSwitchToTeacher={() => {
+            setShowRegisterModal(false);
+            setShowTeacherRegisterModal(true);
+          }}
+        />
+      )}
+
+      {showTeacherRegisterModal && (
+        <TeacherRegisterForm
+          onClose={() => setShowTeacherRegisterModal(false)}
+          onSwitchToStudent={() => {
+            setShowTeacherRegisterModal(false);
+            setShowRegisterModal(true);
+          }}
+          onSwitchToLogin={() => {
+            setShowTeacherRegisterModal(false);
             setShowLoginModal(true);
           }}
         />
