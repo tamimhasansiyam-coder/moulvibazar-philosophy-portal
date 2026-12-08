@@ -93,6 +93,22 @@ export default function App() {
     };
   }, []);
 
+  // Let Android/browser Back navigate through the in-app page history.
+  useEffect(() => {
+    const handleBrowserBack = () => {
+      setViewHistory((history) => {
+        if (history.length === 0) return history;
+        const previousView = history[history.length - 1];
+        setCurrentView(previousView);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return history.slice(0, -1);
+      });
+    };
+
+    window.addEventListener('popstate', handleBrowserBack);
+    return () => window.removeEventListener('popstate', handleBrowserBack);
+  }, []);
+
   const handleNavigate = (view: string) => {
     // Route guards
     if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
@@ -116,17 +132,18 @@ export default function App() {
       return;
     }
 
-    if (view !== currentView) setViewHistory((history) => [...history, currentView]);
+    if (view !== currentView) {
+      window.history.pushState({ portalNavigation: true }, '');
+      setViewHistory((history) => [...history, currentView]);
+    }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBack = () => {
-    const previousView = viewHistory[viewHistory.length - 1];
-    if (!previousView) return;
-    setViewHistory((history) => history.slice(0, -1));
-    setCurrentView(previousView);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (viewHistory.length > 0) {
+      window.history.back();
+    }
   };
 
   const handleLoginSuccess = (user: UserProfile) => {
@@ -161,6 +178,7 @@ export default function App() {
   };
 
   const handleSelectNotice = (id: string) => {
+    window.history.pushState({ portalNavigation: true }, '');
     setViewHistory((history) => [...history, currentView]);
     setSelectedNoticeId(id);
     setCurrentView('notice-detail');
