@@ -39,12 +39,26 @@ export const HomePage: React.FC<HomePageProps> = ({
   const settings = dbStore.getSettings();
   const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
   const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
+  const [registeredStudentCount, setRegisteredStudentCount] = useState(
+    dbStore.getStudents().filter((student) => student.status === 'active').length
+  );
   useEffect(() => {
     if (!supabase) return;
     supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
       .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
     supabase.from('teachers').select('id,full_name').eq('is_active', true)
       .then(({ data }) => setTeacherDirectory(data || []));
+    supabase.from('profiles').select('id,email')
+      .eq('role', 'student').eq('status', 'active')
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        const registeredEmails = new Set(
+          (data as Array<{ id: string; email: string | null }>).map((row) => row.email?.toLowerCase()).filter(Boolean) as string[]
+        );
+        dbStore.getStudents().filter((student) => student.status === 'active')
+          .forEach((student) => registeredEmails.add(student.email.toLowerCase()));
+        setRegisteredStudentCount(registeredEmails.size);
+      });
   }, []);
   const notices = dbStore.getNotices().slice(0, 3);
   const routines = dbStore.getRoutines().slice(0, 4);
@@ -110,7 +124,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">নিবন্ধিত শিক্ষার্থী:</span>
                   <span className="font-semibold text-emerald-400 text-sm">
-                    {toBengaliNumber(students.length)} জন
+                    {toBengaliNumber(registeredStudentCount)} জন
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
