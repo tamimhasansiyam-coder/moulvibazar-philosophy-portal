@@ -588,7 +588,7 @@ class DatabaseStore {
         const parsed = JSON.parse(stored);
         const loadedProfiles: UserProfile[] = (parsed.profiles || INITIAL_PROFILES).map((p: UserProfile) => ({
           ...p,
-          password: p.password || (p.role === 'admin' ? 'admin123' : 'student123'),
+          password: p.password || (['admin', 'department_admin', 'super_admin'].includes(p.role) ? 'admin123' : 'student123'),
           is_verified: p.is_verified !== undefined ? p.is_verified : (p.id !== 'student-4'),
         }));
         return {
@@ -701,7 +701,7 @@ class DatabaseStore {
     }
 
     // Password verification
-    const expectedPassword = profile.password || (profile.role === 'admin' ? 'admin123' : 'student123');
+    const expectedPassword = profile.password || (['admin', 'department_admin', 'super_admin'].includes(profile.role) ? 'admin123' : 'student123');
     if (password && password.trim() !== expectedPassword) {
       return { success: false, message: 'প্রদত্ত পাসওয়ার্ডটি সঠিক নয়। অনুগ্রহ করে পুনরায় সঠিক পাসওয়ার্ড লিখুন।' };
     }
@@ -798,7 +798,7 @@ class DatabaseStore {
       return { success: false, message: 'পাসওয়ার্ড পরিবর্তনের অনুমতি নেই।' };
     }
 
-    const expected = profile.password || (profile.role === 'admin' ? 'admin123' : 'student123');
+    const expected = profile.password || (['admin', 'department_admin', 'super_admin'].includes(profile.role) ? 'admin123' : 'student123');
     if (currentPassword !== expected) {
       return { success: false, message: 'বর্তমান পাসওয়ার্ডটি সঠিক নয়। পুনরায় সঠিক পাসওয়ার্ড লিখুন।' };
     }
@@ -827,7 +827,7 @@ class DatabaseStore {
       'CHANGE_PASSWORD',
       'auth',
       userId,
-      `${profile.role === 'admin' ? 'শিক্ষক/বিভাগীয় প্রধান' : 'শিক্ষার্থী'} সফলভাবে পাসওয়ার্ড পরিবর্তন করেছেন`
+      `${['admin', 'department_admin', 'super_admin'].includes(profile.role) ? 'শিক্ষক/বিভাগীয় প্রধান' : 'শিক্ষার্থী'} সফলভাবে পাসওয়ার্ড পরিবর্তন করেছেন`
     );
 
     return { success: true, message: 'পাসওয়ার্ড সফলভাবে পরিবর্তিত ও সংরক্ষিত হয়েছে।' };
@@ -935,7 +935,7 @@ class DatabaseStore {
       };
 
       // If admin changed their own name, sync with department head name
-      if (existing.role === 'admin' && updates.full_name) {
+      if (['admin', 'department_admin', 'super_admin'].includes(existing.role) && updates.full_name) {
         this.data.settings.head_of_department = newName;
       }
     }
@@ -1317,7 +1317,7 @@ class DatabaseStore {
     if (!comm || !this.currentUser) return false;
 
     const isOwn = comm.author_id === this.currentUser.id;
-    const isAdmin = this.currentUser.role === 'admin';
+    const isAdmin = this.['admin', 'department_admin', 'super_admin'].includes(currentUser.role);
 
     if (!isOwn && !isAdmin) return false;
 
@@ -1569,7 +1569,7 @@ class DatabaseStore {
     if (!msg || !this.currentUser) return false;
 
     const isOwn = msg.author_id === this.currentUser.id;
-    const isAdmin = this.currentUser.role === 'admin';
+    const isAdmin = this.['admin', 'department_admin', 'super_admin'].includes(currentUser.role);
 
     if (!isOwn && !isAdmin) return false;
 
