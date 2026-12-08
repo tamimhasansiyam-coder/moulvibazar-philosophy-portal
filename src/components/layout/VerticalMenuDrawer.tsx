@@ -50,7 +50,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
   onOpenChangePassword,
   onOpenVerification,
 }) => {
-  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role);
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const isStudent = currentUser?.role === 'student';
 
   // Handle ESC key to close drawer
