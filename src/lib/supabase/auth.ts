@@ -24,6 +24,9 @@ function mapProfile(row: Record<string, unknown>): UserProfile {
     phone: row.phone ? String(row.phone) : undefined,
     guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
     address: row.address ? String(row.address) : undefined,
+    email_verified: false,
+    phone_verified: false,
+    is_verified: false,
     role: row.role === 'super_admin' ? 'super_admin' : row.role === 'department_admin' || row.role === 'admin' ? 'department_admin' : row.role === 'teacher' ? 'teacher' : 'student',
     status: row.status === 'active' || row.status === 'inactive' ? row.status : 'pending',
     created_at: String(row.created_at ?? new Date().toISOString()),
@@ -44,6 +47,9 @@ async function profileFor(user: User): Promise<AuthResult> {
   if (!data) return { success: false, message: 'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু প্রোফাইল পাওয়া যায়নি। বিভাগীয় প্রশাসকের সাথে যোগাযোগ করুন।' };
 
   const profile = mapProfile(data as Record<string, unknown>);
+  profile.email_verified = Boolean(user.email_confirmed_at);
+  profile.phone_verified = Boolean(user.phone_confirmed_at);
+  profile.is_verified = profile.email_verified && profile.phone_verified;
   if (profile.status === 'inactive') return { success: false, message: 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয়। বিভাগীয় প্রশাসকের সাথে যোগাযোগ করুন।' };
   if (profile.status === 'pending') return { success: false, message: 'আপনার নিবন্ধন অনুমোদনের অপেক্ষায় রয়েছে।' };
   return { success: true, user: profile };
