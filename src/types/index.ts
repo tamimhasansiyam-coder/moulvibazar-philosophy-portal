@@ -18,6 +18,8 @@ export interface UserProfile {
   address?: string;
   password?: string;
   is_verified?: boolean;
+  email_verified?: boolean;
+  phone_verified?: boolean;
   verification_code?: string;
   role: UserRole;
   status: UserStatus;
