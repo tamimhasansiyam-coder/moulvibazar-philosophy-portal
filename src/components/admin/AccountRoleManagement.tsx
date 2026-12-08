@@ -67,7 +67,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     if (accountsResult.error) {
       setError('অ্যাকাউন্ট তালিকা লোড হয়নি: ' + accountsResult.error.message);
     } else {
-      const rows = (accountsResult.data || []) as AccountRow[];
+      const rows = ((accountsResult.data || []) as AccountRow[]).filter((row) => row.role !== 'super_admin');
       setAccounts(rows);
       setDrafts(Object.fromEntries(rows.map((row) => [row.id, { role: row.role, status: row.status }])));
       setTeacherApplications(applicationsResult.error ? [] : (applicationsResult.data || []) as TeacherApplicationRow[]);
