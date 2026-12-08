@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { dbStore } from './lib/db/store';
+import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { UserProfile } from './types';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
@@ -23,7 +24,7 @@ import { EmailVerificationModal } from './components/auth/EmailVerificationModal
 import { VerticalMenuDrawer } from './components/layout/VerticalMenuDrawer';
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => dbStore.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
 
@@ -35,12 +36,28 @@ export default function App() {
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
 
-  // Subscribe to DB changes
+  // Restore only a server-verified Supabase session; discard legacy localStorage auth.
   useEffect(() => {
-    const unsubscribe = dbStore.subscribe(() => {
-      setCurrentUser(dbStore.getCurrentUser());
+    dbStore.setCurrentUser(null);
+    let mounted = true;
+
+    getCurrentAuthProfile().then((result) => {
+      if (!mounted) return;
+      if (result.success && result.user) {
+        dbStore.setCurrentUser(result.user);
+        setCurrentUser(result.user);
+      }
     });
-    return () => unsubscribe();
+
+    const unsubscribe = dbStore.subscribe(() => {
+      const storedUser = dbStore.getCurrentUser();
+      setCurrentUser(storedUser);
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   const handleNavigate = (view: string) => {
@@ -78,8 +95,9 @@ export default function App() {
     setCurrentView('student-dashboard');
   };
 
-  const handleLogout = () => {
-    dbStore.logout();
+  const handleLogout = async () => {
+    await signOut();
+    dbStore.setCurrentUser(null);
     setCurrentUser(null);
     setCurrentView('home');
   };
