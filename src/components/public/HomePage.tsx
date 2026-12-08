@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
+import { UserProfile } from '../../types';
 import { 
   formatBengaliDate, 
   toBengaliNumber, 
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 
 interface HomePageProps {
+  currentUser: UserProfile | null;
   onNavigate: (view: string) => void;
   onOpenLogin: () => void;
   onOpenRegister: () => void;
@@ -28,6 +30,7 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
+  currentUser,
   onNavigate,
   onOpenLogin,
   onOpenRegister,
@@ -71,8 +74,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের শিক্ষার্থীদের দৈনন্দিন উপস্থিতি ট্র্যাকিং, সেমিস্টার রুটিন, পরীক্ষার নোটিশ এবং লেকচার শিট সমন্বয়ের প্রাতিষ্ঠানিক ডিজিটাল মাধ্যম।
               </p>
 
-              {/* Action buttons */}
-              <div className="pt-2 flex flex-wrap gap-3">
+              {/* Registration and login actions are only for signed-out visitors. */}
+              {!currentUser && <div className="pt-2 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={onOpenRegister}
@@ -89,7 +92,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span>লগইন করুন</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* Quick Department Facts Card */}
@@ -134,8 +137,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Main Grid: Notices & Routines */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      {/* Academic notices, routines and materials are available after login. */}
+      {currentUser && <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Recent Notices (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
@@ -292,7 +295,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* About Department Section */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -330,13 +333,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 প্রতিদিনের ক্লাসে নিজের উপস্থিতির হার পর্যবেক্ষণ করুন ও অভিভাবককে অবহিত রাখুন।
               </p>
             </div>
-            <button
+            {!currentUser && <button
               type="button"
               onClick={onOpenRegister}
               className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               নিবন্ধন করুন
-            </button>
+            </button>}
           </div>
         </div>
       </section>
