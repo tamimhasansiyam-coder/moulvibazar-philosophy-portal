@@ -60,7 +60,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
 
   const saveTeacher = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || currentUser.role !== 'admin') return;
+    if (!supabase || !['admin', 'department_admin', 'super_admin'].includes(currentUser.role)) return;
     if (!form.full_name.trim()) return notify('error', 'শিক্ষকের নাম লিখুন।');
     setBusy(true);
     const payload = {
