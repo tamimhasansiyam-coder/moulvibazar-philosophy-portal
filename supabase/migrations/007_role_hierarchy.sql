@@ -108,14 +108,16 @@ BEGIN
   END IF;
 
   IF NEW.role IS DISTINCT FROM OLD.role THEN
+    -- Ordinary users must never be able to promote themselves to teacher
+    -- or alter another account's role. Department Admins may manage only
+    -- ordinary student/teacher roles; privileged admin roles are Super-Admin-only.
     IF NEW.role IN ('department_admin', 'super_admin')
-       AND NOT public.is_super_admin() THEN
-      RAISE EXCEPTION 'Only a Super Admin can appoint Department Admins or Super Admins';
-    END IF;
-
-    IF OLD.role IN ('department_admin', 'super_admin')
-       AND NOT public.is_super_admin() THEN
-      RAISE EXCEPTION 'Only a Super Admin can change a Department Admin or Super Admin role';
+       OR OLD.role IN ('department_admin', 'super_admin') THEN
+      IF NOT public.is_super_admin() THEN
+        RAISE EXCEPTION 'Only a Super Admin can appoint or modify administrator roles';
+      END IF;
+    ELSIF NOT public.is_department_admin() THEN
+      RAISE EXCEPTION 'Only department administrators can change student or teacher roles';
     END IF;
   END IF;
 
