@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import type { UserProfile, UserRole, UserStatus } from '../../types';
-import { Search, ShieldCheck, RefreshCw, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search, ShieldCheck, RefreshCw, Save, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
 
 interface AccountRow {
   id: string;
@@ -80,10 +80,13 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
 
   useEffect(() => { void loadAccounts(); }, [loadAccounts]);
 
+  const pendingAccounts = useMemo(() => accounts.filter((account) => account.status === 'pending' && (account.role === 'student' || account.role === 'teacher')), [accounts]);
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return accounts;
-    return accounts.filter((account) =>
+    const manageable = accounts.filter((account) => account.status !== 'pending');
+    if (!term) return manageable;
+    return manageable.filter((account) =>
       account.full_name.toLowerCase().includes(term) ||
       account.email.toLowerCase().includes(term) ||
       (account.roll_number || '').toLowerCase().includes(term)
@@ -123,6 +126,31 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     await loadAccounts();
   };
 
+  const decideApplication = async (account: AccountRow, decision: 'accept' | 'reject') => {
+    if (!supabase || account.id === currentUser.id) return;
+    const accepted = decision === 'accept';
+    const prompt = accepted
+      ? account.full_name + '-এর অ্যাকাউন্ট অনুমোদন করে সক্রিয় করবেন?'
+      : account.full_name + '-এর আবেদন প্রত্যাখ্যান করবেন?';
+    if (!window.confirm(prompt)) return;
+
+    setSavingId(account.id);
+    setError('');
+    setNotice('');
+    const { error: updateError } = await supabase
+      .from('profiles')
+      .update({ status: accepted ? 'active' : 'inactive', updated_at: new Date().toISOString() })
+      .eq('id', account.id)
+      .eq('status', 'pending');
+    setSavingId('');
+    if (updateError) {
+      setError('সিদ্ধান্ত সংরক্ষণ হয়নি: ' + updateError.message);
+      return;
+    }
+    setNotice(account.full_name + (accepted ? ' — আবেদন গ্রহণ করা হয়েছে।' : ' — আবেদন প্রত্যাখ্যান করা হয়েছে।'));
+    await loadAccounts();
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-200 pb-4">
@@ -142,6 +170,45 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
       {error && <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
       {notice && <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" />{notice}</div>}
 
+      <section className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <div className="p-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-sm text-stone-900">অনুমোদনের অপেক্ষায়</h2>
+            <p className="text-xs text-stone-500 mt-1">শুধু নতুন শিক্ষার্থী ও শিক্ষকের আবেদন এখানে থাকবে। সিদ্ধান্তের পর আবেদনটি এই তালিকা থেকে সরে যাবে।</p>
+          </div>
+          <span className="text-xs font-semibold rounded-full bg-amber-100 text-amber-800 px-2.5 py-1">{pendingAccounts.length}টি</span>
+        </div>
+        {loading ? (
+          <div className="p-6 text-center text-sm text-stone-500">আবেদন লোড হচ্ছে...</div>
+        ) : pendingAccounts.length === 0 ? (
+          <div className="p-8 text-center text-sm text-stone-500">নতুন কোনো আবেদন অপেক্ষমাণ নেই।</div>
+        ) : (
+          <div className="divide-y divide-stone-200">
+            {pendingAccounts.map((account) => {
+              const application = teacherApplications.find((item) => item.user_id === account.id);
+              return (
+                <div key={account.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-stone-900">{account.full_name || 'নাম দেওয়া নেই'} <span className="ml-1 text-[10px] font-semibold text-amber-700">{account.role === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'}</span></div>
+                    <div className="text-xs text-stone-500 break-all">{account.email}</div>
+                    {account.roll_number && <div className="text-[11px] text-stone-400">রোল: {account.roll_number}</div>}
+                    {application && <div className="text-[11px] text-stone-500 mt-1">{application.designation} · {application.academic_qualification} · {application.phone}</div>}
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <button type="button" disabled={savingId === account.id} onClick={() => void decideApplication(account, 'accept')} className="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50">
+                      <CheckCircle2 className="w-4 h-4" /> {savingId === account.id ? 'অপেক্ষা...' : 'Accept'}
+                    </button>
+                    <button type="button" disabled={savingId === account.id} onClick={() => void decideApplication(account, 'reject')} className="px-4 py-2 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50">
+                      <XCircle className="w-4 h-4" /> Reject
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <div className="bg-white p-3 rounded-xl border border-stone-200 flex items-center gap-2">
         <Search className="w-4 h-4 text-stone-400" />
         <input value={search} onChange={(event) => setSearch(event.target.value)}
@@ -151,7 +218,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="p-4 bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
-          মোট অ্যাকাউন্ট: {filtered.length} · নিজের ভূমিকা পরিবর্তন করা যাবে না। Department Admin উচ্চতর প্রশাসনিক অ্যাকাউন্ট পরিবর্তন করতে পারবেন না।
+          অনুমোদিত অ্যাকাউন্ট: {filtered.length} · নতুন আবেদনগুলো উপরের তালিকা থেকে Accept বা Reject করুন।
         </div>
         {loading ? (
           <div className="p-10 text-center text-sm text-stone-500">অ্যাকাউন্ট তালিকা লোড হচ্ছে...</div>
