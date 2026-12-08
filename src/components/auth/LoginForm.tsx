@@ -24,7 +24,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
   const handleForgotPassword = async () => {
     setErrorMsg('');
     setForgotMsg('');
-    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setErrorMsg('পাসওয়ার্ড রিসেটের জন্য আগে নিবন্ধিত ইমেইল ঠিকানা লিখুন।');
       return;
     }
