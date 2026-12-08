@@ -24,7 +24,7 @@ interface StudyMaterialsViewProps {
 }
 
 export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentUser }) => {
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role);
   const materials = dbStore.getStudyMaterials();
   const courses = dbStore.getCourses();
 
