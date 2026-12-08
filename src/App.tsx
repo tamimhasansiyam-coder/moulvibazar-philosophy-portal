@@ -127,7 +127,7 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
-    if (view === 'chat' && !currentUser) {
+    if (['chat', 'notices', 'routine', 'materials'].includes(view) && !currentUser) {
       setShowLoginModal(true);
       return;
     }
@@ -178,6 +178,10 @@ export default function App() {
   };
 
   const handleSelectNotice = (id: string) => {
+    if (!currentUser) {
+      setShowLoginModal(true);
+      return;
+    }
     window.history.pushState({ portalNavigation: true }, '');
     setViewHistory((history) => [...history, currentView]);
     setSelectedNoticeId(id);
@@ -205,6 +209,7 @@ export default function App() {
       <main className="flex-1">
         {currentView === 'home' && (
           <HomePage
+            currentUser={currentUser}
             onNavigate={handleNavigate}
             onOpenLogin={() => setShowLoginModal(true)}
             onOpenRegister={() => setShowRegisterModal(true)}
