@@ -131,6 +131,59 @@ export async function signUpStudent(input: {
   return profileFor(data.user);
 }
 
+export async function signUpTeacher(input: {
+  fullName: string;
+  designation: string;
+  academicQualification: string;
+  email: string;
+  phone: string;
+  password: string;
+}): Promise<AuthResult> {
+  if (!supabase) return unavailable();
+
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email.trim().toLowerCase(),
+    password: input.password,
+    options: {
+      data: {
+        account_type: 'teacher',
+        full_name: input.fullName.trim(),
+        designation: input.designation.trim(),
+        academic_qualification: input.academicQualification.trim(),
+        phone: input.phone.trim(),
+      },
+    },
+  });
+
+  if (error) return { success: false, message: error.message };
+  if (!data.user) return { success: false, message: 'শিক্ষক আবেদন জমা হয়নি। আবার চেষ্টা করুন।' };
+
+  if (!data.session) {
+    return {
+      success: true,
+      needsEmailConfirmation: true,
+      message: 'শিক্ষক আবেদন গ্রহণ করা হয়েছে। ইমেইল যাচাই করুন। এরপর বিভাগীয় প্রশাসকের অনুমোদনের জন্য অপেক্ষা করুন।',
+    };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('status')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  await supabase.auth.signOut();
+  if (profileError || !profile) {
+    return { success: false, message: 'আবেদন তৈরি হয়েছে, কিন্তু প্রোফাইল পাওয়া যায়নি। প্রশাসকের সাথে যোগাযোগ করুন।' };
+  }
+
+  return {
+    success: true,
+    needsEmailConfirmation: true,
+    message: 'শিক্ষক আবেদন জমা হয়েছে। বিভাগীয় প্রশাসকের অনুমোদন না পাওয়া পর্যন্ত লগইন করা যাবে না।',
+  };
+}
+
 export async function getCurrentAuthProfile(): Promise<AuthResult> {
   if (!supabase) return unavailable();
   const { data, error } = await supabase.auth.getUser();
