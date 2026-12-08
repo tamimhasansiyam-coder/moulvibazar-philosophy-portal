@@ -113,15 +113,19 @@ BEGIN
       RAISE EXCEPTION 'Only a Super Admin can appoint Department Admins or Super Admins';
     END IF;
 
-    IF OLD.role = 'super_admin'
+    IF OLD.role IN ('department_admin', 'super_admin')
        AND NOT public.is_super_admin() THEN
-      RAISE EXCEPTION 'Only a Super Admin can change a Super Admin role';
+      RAISE EXCEPTION 'Only a Super Admin can change a Department Admin or Super Admin role';
     END IF;
   END IF;
 
-  IF NEW.status IS DISTINCT FROM OLD.status
-     AND NOT public.is_department_admin() THEN
-    RAISE EXCEPTION 'Only department administrators can change account status';
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF OLD.role = 'super_admin' AND NOT public.is_super_admin() THEN
+      RAISE EXCEPTION 'Only a Super Admin can change a Super Admin status';
+    END IF;
+    IF NOT public.is_department_admin() THEN
+      RAISE EXCEPTION 'Only department administrators can change account status';
+    END IF;
   END IF;
 
   RETURN NEW;
