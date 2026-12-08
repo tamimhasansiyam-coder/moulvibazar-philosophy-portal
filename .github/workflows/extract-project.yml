@@ -1,0 +1,90 @@
+
+name: Extract AI Studio Project ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP safely
+        shell: bash
+        run: |
+          python3 <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          archives = list(Path(".").glob("*.zip"))
+
+          if len(archives) != 1:
+              raise SystemExit(
+                  f"Expected exactly one ZIP archive, found {len(archives)}"
+              )
+
+          archive = archives[0]
+          root = Path.cwd().resolve()
+          extracted = 0
+
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename
+
+                  if not name or item.is_dir():
+                      continue
+
+                  target = (root / name).resolve()
+
+                  if target != root and root not in target.parents:
+                      raise SystemExit(f"Unsafe ZIP path: {name}")
+
+                  target.parent.mkdir(parents=True, exist_ok=True)
+
+                  with z.open(item) as source, open(target, "wb") as dest:
+                      dest.write(source.read())
+
+                  extracted += 1
+
+          if extracted == 0:
+              raise SystemExit("No project files were extracted.")
+
+          print(f"Successfully extracted {extracted} files.")
+          PY
+
+      - name: Remove uploaded ZIP
+        run: |
+          rm -f -- *.zip
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 1
+          fi
+
+          git commit -m "Extract and import Google AI Studio project"
+          git push origin HEAD:main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies and build
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          
