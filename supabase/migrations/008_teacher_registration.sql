@@ -29,7 +29,10 @@ CREATE POLICY "Applicants and admins can view teacher applications"
   FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
-GRANT SELECT ON public.teacher_applications TO authenticated;
+-- Do not allow clients to create, alter, or approve applications directly.
+-- The SECURITY DEFINER Auth/profile triggers perform the trusted writes.
+REVOKE ALL ON TABLE public.teacher_applications FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.teacher_applications TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
 RETURNS trigger
