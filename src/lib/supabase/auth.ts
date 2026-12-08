@@ -25,7 +25,6 @@ function mapProfile(row: Record<string, unknown>): UserProfile {
     guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
     role: row.role === 'admin' ? 'admin' : 'student',
     status: row.status === 'active' || row.status === 'inactive' ? row.status : 'pending',
-    is_verified: Boolean(row.is_verified),
     created_at: String(row.created_at ?? new Date().toISOString()),
     updated_at: String(row.updated_at ?? new Date().toISOString()),
   };
