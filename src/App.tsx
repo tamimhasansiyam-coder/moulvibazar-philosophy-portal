@@ -75,6 +75,10 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
+    if (view === 'teacher-dashboard' && currentUser?.role !== 'teacher') {
+      setShowLoginModal(true);
+      return;
+    }
     if (view === 'chat' && !currentUser) {
       setShowLoginModal(true);
       return;
