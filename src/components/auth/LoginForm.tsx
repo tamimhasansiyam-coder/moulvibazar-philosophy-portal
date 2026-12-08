@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { signInWithPassword } from '../../lib/supabase/auth';
+import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
 import { LogIn, Key, Mail, AlertCircle, GraduationCap, X, Eye, EyeOff } from 'lucide-react';
 
@@ -15,8 +16,30 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotNotice, setShowForgotNotice] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState('');
+  const [isResetLoading, setIsResetLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const handleForgotPassword = async () => {
+    setErrorMsg('');
+    setForgotMsg('');
+    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+      setErrorMsg('পাসওয়ার্ড রিসেটের জন্য আগে নিবন্ধিত ইমেইল ঠিকানা লিখুন।');
+      return;
+    }
+    if (!supabase) {
+      setErrorMsg('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
+      return;
+    }
+    setIsResetLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: window.location.origin,
+    });
+    setIsResetLoading(false);
+    if (error) setErrorMsg(error.message);
+    else setForgotMsg('পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। আপনার ইমেইল ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,15 +116,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
               </label>
               <button
                 type="button"
-                onClick={() => setShowForgotNotice(!showForgotNotice)}
-                className="text-xs text-emerald-800 hover:underline cursor-pointer"
+                onClick={() => { setShowForgotNotice(true); void handleForgotPassword(); }}
+                disabled={isResetLoading}
+                className="text-xs text-emerald-800 hover:underline disabled:opacity-50 cursor-pointer"
               >
-                পাসওয়ার্ড ভুলে গেছেন?
+                {isResetLoading ? 'লিংক পাঠানো হচ্ছে...' : 'পাসওয়ার্ড ভুলে গেছেন?'}
               </button>
             </div>
             {showForgotNotice && (
-              <div className="mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 leading-relaxed animate-in fade-in duration-150">
-                পাসওয়ার্ড পুনরুদ্ধারের জন্য বিভাগীয় কার্যালয়ে অথবা প্রধান শিক্ষকের সাথে সরাসরি যোগাযোগ করুন।
+              <div className={`mb-2 p-2.5 rounded-lg text-xs leading-relaxed animate-in fade-in duration-150 ${forgotMsg ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-900'}`}>
+                {forgotMsg || 'আপনার ইমেইল ঠিকানায় রিসেট লিংক পাঠানোর অনুরোধ করা হচ্ছে।'}
               </div>
             )}
             <div className="relative">
