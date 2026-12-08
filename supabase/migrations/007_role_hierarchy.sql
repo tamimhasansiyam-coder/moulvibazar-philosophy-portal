@@ -109,7 +109,7 @@ BEGIN
 
   IF NEW.role IS DISTINCT FROM OLD.role THEN
     -- A Department Admin must first be an approved Teacher account.
-    IF NEW.role = 'department_admin' AND OLD.role <> 'teacher' THEN
+    IF NEW.role = 'department_admin' AND (OLD.role <> 'teacher' OR OLD.status <> 'active') THEN
       RAISE EXCEPTION 'Only an existing teacher account can be appointed Department Admin';
     END IF;
 
