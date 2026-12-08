@@ -49,7 +49,7 @@ async function profileFor(user: User): Promise<AuthResult> {
   const profile = mapProfile(data as Record<string, unknown>);
   profile.email_verified = Boolean(user.email_confirmed_at);
   profile.phone_verified = Boolean(user.phone_confirmed_at);
-  profile.is_verified = profile.email_verified && profile.phone_verified;
+  profile.is_verified = profile.email_verified || profile.phone_verified;
   if (profile.status === 'inactive') return { success: false, message: 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয়। বিভাগীয় প্রশাসকের সাথে যোগাযোগ করুন।' };
   if (profile.status === 'pending') return { success: false, message: 'আপনার নিবন্ধন অনুমোদনের অপেক্ষায় রয়েছে।' };
   return { success: true, user: profile };
