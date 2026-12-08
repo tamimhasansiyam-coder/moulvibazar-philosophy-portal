@@ -342,6 +342,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <button
                 type="button"
+                onClick={() => onNavigate('admin-accounts')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-800" />
+                  <span>অ্যাকাউন্ট ও ভূমিকা ব্যবস্থাপনা</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => onNavigate('admin-teachers')}
                 className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
               >
