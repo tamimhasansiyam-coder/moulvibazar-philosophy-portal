@@ -24,7 +24,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
   onOpenVerticalMenu 
 }) => {
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role);
   const isStudent = currentUser?.role === 'student';
 
   const primaryItems = [
