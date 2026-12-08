@@ -40,7 +40,10 @@ DROP POLICY IF EXISTS "Admins can create audit logs" ON public.audit_logs;
 CREATE POLICY "Admins can create audit logs"
   ON public.audit_logs
   FOR INSERT TO authenticated
-  WITH CHECK (public.is_admin());
+  WITH CHECK (
+    public.is_admin()
+    AND actor_id = auth.uid()
+  );
 
 DROP POLICY IF EXISTS "Only admins can view audit logs" ON public.audit_logs;
 CREATE POLICY "Only admins can view audit logs"
