@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'admin';
+export type UserRole = 'student' | 'teacher' | 'admin';
 export type UserStatus = 'active' | 'pending' | 'inactive';
 export type AttendanceStatus = 'present' | 'late' | 'absent';
 export type PublicationStatus = 'published' | 'draft';
