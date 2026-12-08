@@ -23,7 +23,7 @@ interface ClassRoutineViewProps {
 const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শনিবার'];
 
 export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
-  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role);
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const routines = dbStore.getRoutines();
   const courses = dbStore.getCourses();
   const [teachers, setTeachers] = useState<{id:string;full_name:string;designation:string}[]>([]);
