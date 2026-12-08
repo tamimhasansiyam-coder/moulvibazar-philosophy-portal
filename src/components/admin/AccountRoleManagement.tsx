@@ -151,6 +151,69 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     await loadAccounts();
   };
 
+
+  const renderAccountSection = (title: string, sectionAccounts: AccountRow[]) => (
+    <section className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+      <div className="p-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+        <h2 className="font-bold text-sm text-stone-900">{title}</h2>
+        <span className="text-xs font-semibold rounded-full bg-stone-200 text-stone-700 px-2.5 py-1">{sectionAccounts.length}টি</span>
+      </div>
+      {loading ? (
+        <div className="p-8 text-center text-sm text-stone-500">অ্যাকাউন্ট লোড হচ্ছে...</div>
+      ) : sectionAccounts.length === 0 ? (
+        <div className="p-8 text-center text-sm text-stone-500">এই বিভাগে কোনো অনুমোদিত অ্যাকাউন্ট নেই।</div>
+      ) : (
+        <div className="divide-y divide-stone-200">
+          {sectionAccounts.map((account) => {
+            const draft = drafts[account.id] || { role: account.role, status: account.status };
+            const isSelf = account.id === currentUser.id;
+            const isProtectedAdmin = currentUser.role !== 'super_admin' && (account.role === 'department_admin' || account.role === 'super_admin');
+            const changed = draft.role !== account.role || draft.status !== account.status;
+            return (
+              <div key={account.id} className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_150px_160px_auto] gap-3 items-center">
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-stone-900">{account.full_name || 'নাম দেওয়া নেই'} {isSelf && <span className="text-[10px] text-emerald-700">(আপনি)</span>}</div>
+                  <div className="text-xs text-stone-500 break-all">{account.email}</div>
+                  {account.roll_number && <div className="text-[11px] text-stone-400">রোল: {account.roll_number}</div>}
+                  {teacherApplications.find((application) => application.user_id === account.id) && (() => {
+                    const application = teacherApplications.find((item) => item.user_id === account.id)!;
+                    return <div className="mt-1 text-[11px] text-stone-500">
+                      শিক্ষক আবেদন: {application.designation} · {application.academic_qualification} · {application.phone}
+                      <span className="ml-1 text-amber-700">({application.status === 'pending' ? 'অনুমোদনের অপেক্ষায়' : application.status === 'approved' ? 'অনুমোদিত' : 'প্রত্যাখ্যাত'})</span>
+                    </div>;
+                  })()}
+                </div>
+                <label className="text-xs text-stone-600 space-y-1">
+                  <span className="block">ভূমিকা</span>
+                  <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.role}
+                    onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, role: event.target.value as UserRole } }))}
+                    className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
+                    {(account.role === 'teacher' || teacherApplications.some((item) => item.user_id === account.id)
+                      ? (['teacher', ...(currentUser.role === 'super_admin' && account.role === 'teacher' && account.status === 'active' ? ['department_admin'] : [])] as UserRole[])
+                      : (['student'] as UserRole[])
+                    ).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs text-stone-600 space-y-1">
+                  <span className="block">অ্যাকাউন্ট অবস্থা</span>
+                  <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.status}
+                    onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, status: event.target.value as UserStatus } }))}
+                    className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
+                    {(['pending', 'active', 'inactive'] as UserStatus[]).map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={isSelf || isProtectedAdmin || !changed || savingId === account.id} onClick={() => void saveAccount(account)}
+                  className="px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
+                  <Save className="w-3.5 h-3.5" /> {savingId === account.id ? 'সংরক্ষণ...' : 'সংরক্ষণ'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-200 pb-4">
@@ -216,64 +279,8 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
           className="w-full text-sm outline-none bg-transparent" />
       </div>
 
-      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-        <div className="p-4 bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
-          অনুমোদিত অ্যাকাউন্ট: {filtered.length} · নতুন আবেদনগুলো উপরের তালিকা থেকে Accept বা Reject করুন।
-        </div>
-        {loading ? (
-          <div className="p-10 text-center text-sm text-stone-500">অ্যাকাউন্ট তালিকা লোড হচ্ছে...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-stone-500">কোনো অ্যাকাউন্ট পাওয়া যায়নি।</div>
-        ) : (
-          <div className="divide-y divide-stone-200">
-            {filtered.map((account) => {
-              const draft = drafts[account.id] || { role: account.role, status: account.status };
-              const isSelf = account.id === currentUser.id;
-              const isProtectedAdmin = currentUser.role !== 'super_admin' && (account.role === 'department_admin' || account.role === 'super_admin');
-              const changed = draft.role !== account.role || draft.status !== account.status;
-              return (
-                <div key={account.id} className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_150px_160px_auto] gap-3 items-center">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm text-stone-900">{account.full_name || 'নাম দেওয়া নেই'} {isSelf && <span className="text-[10px] text-emerald-700">(আপনি)</span>}</div>
-                    <div className="text-xs text-stone-500 break-all">{account.email}</div>
-                    {account.roll_number && <div className="text-[11px] text-stone-400">রোল: {account.roll_number}</div>}
-                    {teacherApplications.find((application) => application.user_id === account.id) && (() => {
-                      const application = teacherApplications.find((item) => item.user_id === account.id)!;
-                      return <div className="mt-1 text-[11px] text-stone-500">
-                        শিক্ষক আবেদন: {application.designation} · {application.academic_qualification} · {application.phone}
-                        <span className="ml-1 text-amber-700">({application.status === 'pending' ? 'অনুমোদনের অপেক্ষায়' : application.status === 'approved' ? 'অনুমোদিত' : 'প্রত্যাখ্যাত'})</span>
-                      </div>;
-                    })()}
-                  </div>
-                  <label className="text-xs text-stone-600 space-y-1">
-                    <span className="block">ভূমিকা</span>
-                    <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.role}
-                      onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, role: event.target.value as UserRole } }))}
-                      className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
-                      {((account.role === 'teacher' || teacherApplications.some((item) => item.user_id === account.id))
-                        ? (['teacher', ...(currentUser.role === 'super_admin' && account.role === 'teacher' && account.status === 'active' ? ['department_admin'] : [])] as UserRole[])
-                        : (['student'] as UserRole[])
-                      ).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
-                    </select>
-                  </label>
-                  <label className="text-xs text-stone-600 space-y-1">
-                    <span className="block">অ্যাকাউন্ট অবস্থা</span>
-                    <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.status}
-                      onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, status: event.target.value as UserStatus } }))}
-                      className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
-                      {(['pending', 'active', 'inactive'] as UserStatus[]).map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
-                    </select>
-                  </label>
-                  <button type="button" disabled={isSelf || isProtectedAdmin || !changed || savingId === account.id} onClick={() => void saveAccount(account)}
-                    className="px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
-                    <Save className="w-3.5 h-3.5" /> {savingId === account.id ? 'সংরক্ষণ...' : 'সংরক্ষণ'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {renderAccountSection('শিক্ষক', filtered.filter((account) => account.role === 'teacher' || account.role === 'department_admin'))}
+      {renderAccountSection('শিক্ষার্থী', filtered.filter((account) => account.role === 'student'))}
     </div>
   );
 };
