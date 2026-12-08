@@ -49,10 +49,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const routines = dbStore.getRoutines();
   const settings = dbStore.getSettings();
   const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  const [registeredStudentCount, setRegisteredStudentCount] = useState(students.filter((student) => student.status === 'active').length);
   useEffect(() => {
     if (!supabase) return;
     supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
       .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
+      .eq('role', 'student').eq('status', 'active')
+      .then(({ count, error }) => {
+        if (!error && typeof count === 'number') setRegisteredStudentCount(count);
+      });
   }, []);
   const auditLogs = dbStore.getAuditLogs().slice(0, 5);
 
@@ -141,10 +147,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <Users className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
-            {toBengaliNumber(students.length)} <span className="text-xs font-normal text-stone-500">জন</span>
+            {toBengaliNumber(registeredStudentCount)} <span className="text-xs font-normal text-stone-500">জন</span>
           </div>
           <div className="text-[11px] text-emerald-700 font-medium">
-            সক্রিয় অ্যাকাউন্ট: {toBengaliNumber(activeStudents.length)} জন
+            সক্রিয় অ্যাকাউন্ট: {toBengaliNumber(registeredStudentCount)} জন
           </div>
         </div>
 
