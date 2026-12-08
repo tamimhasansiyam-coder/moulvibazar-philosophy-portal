@@ -20,7 +20,8 @@ interface AccountRoleManagementProps {
 const roleLabels: Record<UserRole, string> = {
   student: 'শিক্ষার্থী',
   teacher: 'শিক্ষক',
-  admin: 'অ্যাডমিন',
+  department_admin: 'বিভাগীয় অ্যাডমিন',
+  super_admin: 'সুপার অ্যাডমিন',
 };
 
 const statusLabels: Record<UserStatus, string> = {
@@ -136,7 +137,8 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
           <div className="divide-y divide-stone-200">
             {filtered.map((account) => {
               const draft = drafts[account.id] || { role: account.role, status: account.status };
-              const isSelf = account.id === currentUser.id;\n              const isProtectedAdmin = currentUser.role !== 'super_admin' && (account.role === 'department_admin' || account.role === 'super_admin');
+              const isSelf = account.id === currentUser.id;
+              const isProtectedAdmin = currentUser.role !== 'super_admin' && (account.role === 'department_admin' || account.role === 'super_admin');
               const changed = draft.role !== account.role || draft.status !== account.status;
               return (
                 <div key={account.id} className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_150px_160px_auto] gap-3 items-center">
