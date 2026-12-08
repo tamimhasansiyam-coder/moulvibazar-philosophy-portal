@@ -53,15 +53,15 @@ BEGIN
       updated_at = now()
   WHERE id = target_user_id;
 
-  -- Remove the temporary teacher application used only to create this account.
-  DELETE FROM public.teacher_applications
-  WHERE user_id = target_user_id AND status = 'pending';
-
   GET DIAGNOSTICS updated_count = ROW_COUNT;
 
   IF updated_count <> 1 THEN
     RAISE EXCEPTION 'Expected exactly one profile to update; updated %.', updated_count;
   END IF;
+
+  -- Remove the temporary teacher application used only to create this account.
+  DELETE FROM public.teacher_applications
+  WHERE user_id = target_user_id AND status = 'pending';
 
   UPDATE public.super_admin_bootstrap_state
   SET completed_at = now(),
