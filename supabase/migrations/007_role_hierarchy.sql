@@ -120,8 +120,8 @@ BEGIN
   END IF;
 
   IF NEW.status IS DISTINCT FROM OLD.status THEN
-    IF OLD.role = 'super_admin' AND NOT public.is_super_admin() THEN
-      RAISE EXCEPTION 'Only a Super Admin can change a Super Admin status';
+    IF OLD.role IN ('department_admin', 'super_admin') AND NOT public.is_super_admin() THEN
+      RAISE EXCEPTION 'Only a Super Admin can change a privileged administrator status';
     END IF;
     IF NOT public.is_department_admin() THEN
       RAISE EXCEPTION 'Only department administrators can change account status';
