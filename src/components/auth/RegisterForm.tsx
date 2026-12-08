@@ -7,9 +7,10 @@ interface RegisterFormProps {
   onSuccess: (user: UserProfile) => void;
   onClose: () => void;
   onSwitchToLogin: () => void;
+  onSwitchToTeacher: () => void;
 }
 
-export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, onSwitchToLogin }) => {
+export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, onSwitchToLogin, onSwitchToTeacher }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     rollNumber: '',
@@ -324,15 +325,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
             </button>
           </div>
 
-          <div className="text-center text-xs text-stone-600 border-t border-stone-200 pt-3">
-            ইতিমধ্যে অ্যাকাউন্ট আছে?{' '}
-            <button
-              type="button"
-              onClick={onSwitchToLogin}
-              className="text-emerald-800 font-semibold hover:underline"
-            >
-              এখানে লগইন করুন
-            </button>
+          <div className="text-center text-xs text-stone-600 border-t border-stone-200 pt-3 space-y-2">
+            <p>আপনি কি শিক্ষক? <button type="button" onClick={onSwitchToTeacher} className="text-emerald-800 font-semibold hover:underline">শিক্ষক নিবন্ধন ফরমে যান</button></p>
+            <p>ইতিমধ্যে অ্যাকাউন্ট আছে?{' '}
+              <button type="button" onClick={onSwitchToLogin} className="text-emerald-800 font-semibold hover:underline">এখানে লগইন করুন</button>
+            </p>
           </div>
         </form>
       </div>
