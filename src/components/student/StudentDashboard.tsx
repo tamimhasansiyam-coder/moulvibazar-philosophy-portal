@@ -22,7 +22,6 @@ import {
   Save, 
   X,
   KeyRound,
-  ShieldCheck,
 } from 'lucide-react';
 
 interface StudentDashboardProps {
@@ -77,33 +76,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Verification Warning Alert Banner if unverified */}
-      {!currentUser.is_verified && (
-        <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <h3 className="text-sm font-bold text-amber-900 font-serif-bn">
-                ইমেইল ও মোবাইল নম্বর ভেরিফিকেশন বাকি রয়েছে
-              </h3>
-              <p className="text-xs text-amber-800 mt-0.5">
-                নিরাপত্তার স্বার্থে আপনার অ্যাকাউন্টের সত্যতা যাচাই করুন। কোড দিয়ে এখনই ভেরিফিকেশন সম্পন্ন করুন।
-              </p>
-            </div>
-          </div>
-          {onOpenVerification && (
-            <button
-              type="button"
-              onClick={onOpenVerification}
-              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer shrink-0 shadow-xs flex items-center gap-1.5"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>ভেরিফিকেশন সম্পন্ন করুন</span>
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Student Profile Card */}
       <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
