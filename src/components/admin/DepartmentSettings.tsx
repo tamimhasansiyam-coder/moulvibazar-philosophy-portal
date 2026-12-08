@@ -15,6 +15,22 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
   const [headName, setHeadName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [publicInfo, setPublicInfo] = useState({
+    department_title: 'দর্শন বিভাগ',
+    institution_description: 'মৌলভীবাজার সরকারি কলেজ, কুসুমবাগ, মৌলভীবাজার - ৩২০০, সিলেট বিভাগ, বাংলাদেশ। জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত ঐতিহ্যবাহী সর্বোচ্চ বিদ্যাপীঠ।',
+    portal_tagline: 'ডিজিটাল অ্যাকাডেমিক উপস্থিতি ও ব্যবস্থাপনা পোর্টাল',
+    contact_address: 'দর্শন ভবন (কক্ষ ২০৪), মৌলভীবাজার সরকারি কলেজ',
+    office_phone: '+৮৮০ ১৭১২৩ ৪৫৬৭৮ (অফিস)',
+    public_email: 'philosophy.mgc@gmail.com',
+    college_code: '৩২০১ · জাতীয় বিশ্ববিদ্যালয়',
+    academic_policy: 'জাতীয় বিশ্ববিদ্যালয়ের নিয়ম অনুযায়ী পরীক্ষায় অংশগ্রহণের জন্য ন্যূনতম ৭৫% ক্লাসে উপস্থিতি বাধ্যতামূলক। কোনো কারণে উপস্থিতি ৬০% এর নিচে নামলে নন-কলেজিয়েট বা ডিস-কলেজিয়েট হিসেবে গণ্য হবে।',
+    office_hours: 'রবিবার থেকে বৃহস্পতিবার, সকাল ৯:০০ টা হতে বিকাল ৪:০০ টা পর্যন্ত।',
+    copyright_text: 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ। সর্বস্বত্ব সংরক্ষিত।',
+    privacy_label: 'গোপনীয়তা নীতি', privacy_url: '',
+    terms_label: 'ব্যবহারবিধি', terms_url: '',
+    help_label: 'সহায়তা ডেস্ক', help_url: '',
+  });
+  const [savingPublicInfo, setSavingPublicInfo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -34,6 +50,10 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
         .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone')
         .limit(1)
         .maybeSingle();
+      const { data: publicData, error: publicError } = await supabase
+        .from('site_public_info').select('*').eq('id', 1).maybeSingle();
+      if (publicData) setPublicInfo((previous) => ({ ...previous, ...publicData }));
+      if (publicError) setMessage({ text: 'ওয়েবসাইটের পরিচিতি লোড হয়নি: ' + publicError.message, type: 'error' });
       if (!mounted) return;
       if (error) {
         setMessage({ text: 'বিভাগীয় সেটিংস লোড হয়নি: ' + error.message, type: 'error' });
@@ -53,6 +73,21 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
     void loadSettings();
     return () => { mounted = false; };
   }, []);
+
+  const savePublicInfo = async () => {
+    if (!supabase) return;
+    setSavingPublicInfo(true);
+    setMessage(null);
+    const { data, error } = await supabase.from('site_public_info').update({
+      ...publicInfo,
+      updated_by: currentUser.id,
+      updated_at: new Date().toISOString(),
+    }).eq('id', 1).select('id').maybeSingle();
+    setSavingPublicInfo(false);
+    if (error) setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
+    else if (!data) setMessage({ text: 'কোনো তথ্য পরিবর্তিত হয়নি। ডেটাবেজ অনুমতি যাচাই করুন।', type: 'error' });
+    else setMessage({ text: 'ওয়েবসাইটের পরিচিতি ও ফুটার তথ্য সংরক্ষিত হয়েছে।', type: 'success' });
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,6 +205,54 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
                 <label className="block font-medium text-stone-700 mb-1">অফিস মোবাইল/ফোন:</label>
                 <input type="text" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
               </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+            <div className="text-sm font-bold text-stone-800 border-b border-stone-200 pb-3">ওয়েবসাইটের পরিচিতি ও ফুটার তথ্য</div>
+            <p className="text-[11px] text-stone-500">এখানে পরিবর্তিত তথ্য ওয়েবসাইটের নিচের অংশে সবার জন্য প্রদর্শিত হবে।</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {([
+                ['department_title', 'বিভাগের শিরোনাম'],
+                ['portal_tagline', 'পোর্টালের সংক্ষিপ্ত পরিচিতি'],
+                ['contact_address', 'যোগাযোগের ঠিকানা'],
+                ['office_phone', 'অফিস ফোন'],
+                ['public_email', 'প্রকাশিত ইমেইল'],
+                ['college_code', 'কলেজ কোড ও অধিভুক্তি'],
+                ['office_hours', 'অফিস সময়'],
+                ['copyright_text', 'কপিরাইটের লেখা'],
+                ['privacy_label', 'গোপনীয়তা নীতির নাম'],
+                ['privacy_url', 'গোপনীয়তা নীতির URL'],
+                ['terms_label', 'ব্যবহারবিধির নাম'],
+                ['terms_url', 'ব্যবহারবিধির URL'],
+                ['help_label', 'সহায়তা ডেস্কের নাম'],
+                ['help_url', 'সহায়তা ডেস্কের URL'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="space-y-1">
+                  <span className="block font-medium text-stone-700">{label}</span>
+                  <input type={key.endsWith('_url') ? 'url' : key === 'public_email' ? 'email' : 'text'}
+                    value={publicInfo[key]} onChange={(event) => setPublicInfo((previous) => ({ ...previous, [key]: event.target.value }))}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
+                </label>
+              ))}
+              <label className="sm:col-span-2 space-y-1">
+                <span className="block font-medium text-stone-700">কলেজ ও বিভাগের পূর্ণ পরিচিতি</span>
+                <textarea rows={3} value={publicInfo.institution_description}
+                  onChange={(event) => setPublicInfo((previous) => ({ ...previous, institution_description: event.target.value }))}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
+              </label>
+              <label className="sm:col-span-2 space-y-1">
+                <span className="block font-medium text-stone-700">অ্যাকাডেমিক নীতিমালা</span>
+                <textarea rows={4} value={publicInfo.academic_policy}
+                  onChange={(event) => setPublicInfo((previous) => ({ ...previous, academic_policy: event.target.value }))}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
+              </label>
+            </div>
+            <div className="flex justify-end">
+              <button type="button" onClick={() => void savePublicInfo()} disabled={savingPublicInfo || loading}
+                className="py-2.5 px-5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold">
+                {savingPublicInfo ? 'সংরক্ষণ হচ্ছে...' : 'ওয়েবসাইটের তথ্য সংরক্ষণ করুন'}
+              </button>
             </div>
           </div>
 
