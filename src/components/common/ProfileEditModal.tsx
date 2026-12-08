@@ -49,7 +49,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     }, 300);
   };
 
-  const isTeacher = currentUser.role === 'admin';
+  const isTeacher = ['admin', 'department_admin', 'super_admin'].includes(currentUser.role);
 
   return (
     <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
