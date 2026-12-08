@@ -184,6 +184,10 @@ export default function App() {
           />
         )}
 
+        {currentView === 'teacher-dashboard' && currentUser && currentUser.role === 'teacher' && (
+          <TeacherDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+        )}
+
         {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AdminDashboard
             currentUser={currentUser}
