@@ -13,6 +13,56 @@ CREATE TABLE IF NOT EXISTS public.teacher_applications (
   reviewed_by UUID REFERENCES public.profiles(id)
 );
 
+-- A student account cannot be converted into a teacher by changing a role field.
+-- The account must first submit a Teacher Registration application.
+CREATE OR REPLACE FUNCTION public.guard_profile_role_and_status_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.role IS DISTINCT FROM OLD.role THEN
+    IF NEW.role = 'teacher' AND OLD.role = 'student'
+       AND NOT EXISTS (
+         SELECT 1 FROM public.teacher_applications
+         WHERE user_id = NEW.id AND status = 'pending'
+       ) THEN
+      RAISE EXCEPTION 'A student must submit a teacher application before becoming a teacher';
+    END IF;
+
+    IF NEW.role = 'department_admin'
+       AND (OLD.role <> 'teacher' OR OLD.status <> 'active') THEN
+      RAISE EXCEPTION 'Only an active teacher can be appointed Department Admin';
+    END IF;
+
+    IF NEW.role IN ('department_admin', 'super_admin')
+       OR OLD.role IN ('department_admin', 'super_admin') THEN
+      IF NOT public.is_super_admin() THEN
+        RAISE EXCEPTION 'Only a Super Admin can appoint or modify administrator roles';
+      END IF;
+    ELSIF NOT public.is_department_admin() THEN
+      RAISE EXCEPTION 'Only department administrators can change student or teacher roles';
+    END IF;
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF OLD.role IN ('department_admin', 'super_admin') AND NOT public.is_super_admin() THEN
+      RAISE EXCEPTION 'Only a Super Admin can change a privileged administrator status';
+    END IF;
+    IF NOT public.is_department_admin() THEN
+      RAISE EXCEPTION 'Only department administrators can change account status';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
 ALTER TABLE public.teachers
   ADD COLUMN IF NOT EXISTS profile_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
 
