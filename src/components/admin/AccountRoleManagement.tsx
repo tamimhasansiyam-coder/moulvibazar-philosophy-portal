@@ -97,8 +97,15 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
       setError('Supabase সংযোগ পাওয়া যায়নি।');
       return;
     }
-    if (draft.role === 'admin' && account.role !== 'admin' &&
-      !window.confirm('এই অ্যাকাউন্টকে পূর্ণ প্রশাসনিক অনুমতি দিতে চান? এটি শিক্ষক/শিক্ষার্থী ব্যবস্থাপনা ও বিভাগের সেটিংস পরিবর্তন করতে পারবে।')) return;
+    if ((draft.role === 'department_admin' || draft.role === 'super_admin') && draft.role !== account.role) {
+      const label = draft.role === 'super_admin' ? 'Super Admin' : 'Department Admin';
+      if (!window.confirm('এই অ্যাকাউন্টকে ' + label + ' হিসেবে নিয়োগ দিতে চান? এই সিদ্ধান্তে উচ্চমাত্রার প্রশাসনিক ক্ষমতা দেওয়া হবে।')) return;
+    }
+
+    const application = teacherApplications.find((item) => item.user_id === account.id);
+    if (application?.status === 'pending' && draft.role === 'teacher' && draft.status === 'active') {
+      if (!window.confirm('এই শিক্ষক আবেদন অনুমোদন করবেন? অনুমোদনের পর অ্যাকাউন্ট সক্রিয় হবে এবং শিক্ষক তালিকায় যুক্ত হবে।')) return;
+    }
 
     setSavingId(account.id);
     setError('');
