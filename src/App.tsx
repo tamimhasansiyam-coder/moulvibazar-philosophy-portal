@@ -85,8 +85,12 @@ export default function App() {
     setShowLoginModal(false);
     if (user.role === 'admin') {
       setCurrentView('admin-dashboard');
-    } else {
+    } else if (user.role === 'student') {
       setCurrentView('student-dashboard');
+    } else {
+      // Teachers have authenticated access to shared portal areas, but no
+      // dedicated teacher dashboard or administrative privileges yet.
+      setCurrentView('home');
     }
   };
 
