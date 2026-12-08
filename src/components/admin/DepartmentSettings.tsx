@@ -57,7 +57,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
-    if (currentUser.role !== 'admin') {
+    if (!['admin', 'department_admin', 'super_admin'].includes(currentUser.role)) {
       setMessage({ text: 'শুধুমাত্র প্রশাসক সেটিংস পরিবর্তন করতে পারবেন।', type: 'error' });
       return;
     }
