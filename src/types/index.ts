@@ -15,6 +15,7 @@ export interface UserProfile {
   email: string;
   phone?: string;
   guardian_phone?: string;
+  address?: string;
   password?: string;
   is_verified?: boolean;
   verification_code?: string;
