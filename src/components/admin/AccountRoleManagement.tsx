@@ -28,7 +28,7 @@ interface AccountRoleManagementProps {
 const roleLabels: Record<UserRole, string> = {
   student: 'শিক্ষার্থী',
   teacher: 'শিক্ষক',
-  department_admin: 'বিভাগীয় অ্যাডমিন',
+  department_admin: 'বিভাগীয় প্রধান (Department Admin)',
   super_admin: 'সুপার অ্যাডমিন',
   admin: 'পুরোনো অ্যাডমিন',
 };
@@ -131,7 +131,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
             <ShieldCheck className="w-6 h-6 text-emerald-800" />
             <span>অ্যাকাউন্ট ও ভূমিকা ব্যবস্থাপনা</span>
           </h1>
-          <p className="text-xs text-stone-500 mt-1">শিক্ষার্থী ও শিক্ষকের ভূমিকা এবং নিবন্ধন অনুমোদন নিয়ন্ত্রণ করুন।</p>
+          <p className="text-xs text-stone-500 mt-1">শিক্ষার্থী ও শিক্ষকের অ্যাকাউন্ট অনুমোদন করুন। Super Admin এখান থেকে বিভাগীয় প্রধান নিয়োগ করতে পারবেন; শিক্ষকের পদবি আলাদাভাবে শিক্ষক ব্যবস্থাপনায় নির্ধারিত হয়।</p>
         </div>
         <button type="button" onClick={() => void loadAccounts()} disabled={loading}
           className="px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-semibold flex items-center gap-2 disabled:opacity-50">
@@ -183,7 +183,7 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
                     <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.role}
                       onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, role: event.target.value as UserRole } }))}
                       className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
-                      {(['student', 'teacher', ...(currentUser.role === 'super_admin' ? ['department_admin', 'super_admin'] : [])] as UserRole[]).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
+                      {(['student', 'teacher', ...(currentUser.role === 'super_admin' ? ['department_admin', ...(account.role === 'super_admin' ? ['super_admin'] : [])] : [])] as UserRole[]).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
                     </select>
                   </label>
                   <label className="text-xs text-stone-600 space-y-1">
