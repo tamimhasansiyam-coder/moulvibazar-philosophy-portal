@@ -291,7 +291,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
                 required
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="কমপক্ষে ৬ অক্ষর"
+                placeholder="কমপক্ষে ৮ অক্ষর"
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
               />
             </div>
