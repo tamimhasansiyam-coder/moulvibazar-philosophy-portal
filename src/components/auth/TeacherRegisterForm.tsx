@@ -4,12 +4,11 @@ import { AlertCircle, CheckCircle2, GraduationCap, UserPlus, X, Eye, EyeOff } fr
 
 interface TeacherRegisterFormProps {
   onClose: () => void;
-  onSwitchToStudent: () => void;
   onSwitchToLogin: () => void;
 }
 
 export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
-  onClose, onSwitchToStudent, onSwitchToLogin,
+  onClose, onSwitchToLogin,
 }) => {
   const [form, setForm] = useState({
     fullName: '', designation: '', academicQualification: '',
@@ -120,7 +119,6 @@ export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
           </button>
 
           <div className="text-center text-xs text-stone-600 border-t border-stone-200 pt-3 space-y-2">
-            <p>শিক্ষার্থী হিসেবে নিবন্ধন করতে <button type="button" onClick={onSwitchToStudent} className="text-emerald-800 font-semibold hover:underline">এখানে যান</button></p>
             <p>ইতিমধ্যে অ্যাকাউন্ট আছে? <button type="button" onClick={onSwitchToLogin} className="text-emerald-800 font-semibold hover:underline">লগইন করুন</button></p>
           </div>
         </form>
