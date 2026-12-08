@@ -21,7 +21,7 @@ const roleLabels: Record<UserRole, string> = {
   student: 'শিক্ষার্থী',
   teacher: 'শিক্ষক',
   department_admin: 'বিভাগীয় অ্যাডমিন',
-  super_admin: 'সুপার অ্যাডমিন',
+  super_admin: 'সুপার অ্যাডমিন',\n  admin: 'পুরোনো অ্যাডমিন',
 };
 
 const statusLabels: Record<UserStatus, string> = {
