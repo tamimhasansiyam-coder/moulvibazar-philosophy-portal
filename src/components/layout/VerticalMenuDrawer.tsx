@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ShieldCheck,
   KeyRound,
-  AlertTriangle,
 } from 'lucide-react';
 
 interface VerticalMenuDrawerProps {
@@ -242,25 +241,6 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   
                 </div>
 
-                {/* Verification Notice Banner if not verified */}
-                {!currentUser.is_verified && (
-                  <div className="p-2 bg-amber-50 border border-amber-300 rounded-lg flex items-center justify-between text-[11px] text-amber-900">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span>ইমেইল ও মোবাইল ভেরিফিকেশন বাকি</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenVerification();
-                      }}
-                      className="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded text-[10px] cursor-pointer"
-                    >
-                      ভেরিফাই করুন
-                    </button>
-                  </div>
-                )}
               </div>
             ) : (
               <div className="flex items-center justify-between">
@@ -571,21 +551,21 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        currentUser.is_verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        (currentUser.email_verified || currentUser.phone_verified) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                       }`}>
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
-                          <span>ইমেইল ও মোবাইল ভেরিফিকেশন</span>
-                          {currentUser.is_verified ? (
+                          <span>অ্যাকাউন্ট যাচাই</span>
+                          {(currentUser.email_verified || currentUser.phone_verified) ? (
                             <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-semibold">ভেরিফাইড ✓</span>
                           ) : (
                             <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full font-semibold">অসম্পূর্ণ !</span>
                           )}
                         </div>
                         <div className="text-[11px] text-stone-500 line-clamp-1">
-                          {currentUser.is_verified ? 'অ্যাকাউন্টটি সফলভাবে যাচাইকৃত' : '৬ ডিজিট কোড দিয়ে অ্যাকাউন্ট ভেরিফাই করুন'}
+                          {(currentUser.email_verified || currentUser.phone_verified) ? 'অন্তত একটি মাধ্যম যাচাইকৃত' : 'ইমেইল বা মোবাইল যাচাই করুন'}
                         </div>
                       </div>
                     </div>
