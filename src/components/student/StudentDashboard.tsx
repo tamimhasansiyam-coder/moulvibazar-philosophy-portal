@@ -149,7 +149,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     }
   };
 
-  const isBelowThreshold = settings ? stats.attendancePercentage < settings.min_attendance_threshold : false;
+  const isBelowThreshold = settings && stats.totalClasses > 0 ? stats.attendancePercentage < settings.min_attendance_threshold : false;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -207,19 +207,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
             <span className="text-stone-500 block mb-0.5">শিক্ষাবর্ষ</span>
             <span className="font-semibold text-stone-900">
-              {currentUser.session || '২০২৩-২০২৪'}
+              {currentUser.session || 'তথ্য দেওয়া হয়নি'}
             </span>
           </div>
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
             <span className="text-stone-500 block mb-0.5">ব্যাচ</span>
             <span className="font-semibold text-stone-900">
-              {currentUser.batch || 'ব্যাচ-১২'}
+              {currentUser.batch || 'তথ্য দেওয়া হয়নি'}
             </span>
           </div>
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
             <span className="text-stone-500 block mb-0.5">সেমিস্টার</span>
             <span className="font-semibold text-stone-900">
-              {currentUser.semester || '১ম সেমিস্টার'}
+              {currentUser.semester || 'তথ্য দেওয়া হয়নি'}
             </span>
           </div>
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70 flex items-center">
@@ -339,7 +339,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className={`text-4xl font-extrabold font-serif-bn ${
               isBelowThreshold ? 'text-rose-700' : 'text-emerald-800'
             }`}>
-              {formatBengaliPercent(stats.attendancePercentage)}
+              {stats.totalClasses > 0 ? formatBengaliPercent(stats.attendancePercentage) : 'তথ্য নেই'}
             </div>
             <div className="mt-2 text-xs text-stone-600 flex items-center justify-between">
               <span>জাতীয় বিশ্ববিদ্যালয়ের লক্ষ্যমাত্রা:</span>
