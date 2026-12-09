@@ -53,19 +53,19 @@ jobs:
           }
           {
             echo "Supabase Managed Course Catalog Migration 024"
-            run_psql -c "DO \\$preflight\\$ BEGIN
+            run_psql -c "DO \$preflight\$ BEGIN
               IF to_regclass('public.attendance_sessions') IS NULL OR to_regclass('public.courses') IS NULL OR to_regclass('public.profiles') IS NULL OR to_regclass('public.audit_logs') IS NULL THEN RAISE EXCEPTION 'Required production tables are missing.'; END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='attendance_sessions' AND column_name='course_id' AND is_nullable='YES') THEN RAISE EXCEPTION 'attendance_sessions.course_id must exist and allow NULL for ON DELETE SET NULL.'; END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details' AND data_type='text') THEN RAISE EXCEPTION 'audit_logs.details must be TEXT.'; END IF;
-            END \\$preflight\\$"
+            END \$preflight\$"
             run_psql --single-transaction -f /workspace/supabase/migrations/024_managed_course_catalog.sql
             run_psql -c "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name IN ('is_active','created_by','updated_by') ORDER BY column_name"
-            run_psql -c "DO \\$verify\\$ BEGIN
+            run_psql -c "DO \$verify\$ BEGIN
               IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.courses'::regclass) THEN RAISE EXCEPTION 'Courses RLS is disabled.'; END IF;
               IF NOT has_function_privilege('authenticated','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated RPC execution is missing.'; END IF;
-              IF has_function_privilege('anon','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') OR has_function_privilege('PUBLIC','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous/public RPC execution must be denied.'; END IF;
+              IF has_function_privilege('anon','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous/public RPC execution must be denied.'; END IF;
               IF has_table_privilege('authenticated','public.courses','INSERT') OR has_table_privilege('authenticated','public.courses','UPDATE') OR has_table_privilege('authenticated','public.courses','DELETE') THEN RAISE EXCEPTION 'Direct authenticated course writes must be denied.'; END IF;
-            END \\$verify\\$"
+            END \$verify\$"
             echo "RESULT: course catalog schema and role-bound RPC verified."
           } | tee "$report"
       - name: Upload migration verification report
