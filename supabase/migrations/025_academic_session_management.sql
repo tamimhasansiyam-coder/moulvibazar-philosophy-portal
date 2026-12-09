@@ -24,8 +24,9 @@ USING (is_active = true OR EXISTS (
     AND p.role IN ('teacher', 'department_admin', 'super_admin')
 ));
 
+REVOKE ALL ON public.academic_sessions FROM PUBLIC, anon;
 GRANT SELECT ON public.academic_sessions TO authenticated;
-REVOKE INSERT, UPDATE, DELETE ON public.academic_sessions FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.academic_sessions FROM authenticated;
 
 CREATE OR REPLACE FUNCTION public.manage_academic_session(
   p_action TEXT,
