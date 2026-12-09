@@ -1,3 +1,4 @@
+# Preview retry marker: no application code or runtime behavior changed.
 name: Auth Cutover Read-only Production Preflight
 
 on:
