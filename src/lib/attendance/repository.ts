@@ -28,12 +28,13 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
 
   const courseSessionById = new Map<string, string>((courseResult.data || []).map((row: any): [string, string] => [String(row.id), String(row.semester || '')]));
 
-  const courses: Course[] = (courseResult.data || []).filter((row: any) => row.is_active !== false).map((row: any) => ({
+  const courses: Course[] = (courseResult.data || []).map((row: any) => ({
     id: String(row.id),
     code: String(row.code),
     title: String(row.title),
     semester: String(row.semester),
     credits: Number(row.credits ?? 4),
+    is_active: row.is_active !== false,
   }));
 
   if (!settingsResult.data) {
