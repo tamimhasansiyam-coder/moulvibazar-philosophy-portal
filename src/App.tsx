@@ -44,7 +44,6 @@ export default function App() {
   }, []);
 
   const handleNavigate = (view: string) => {
-    // Route guards
     if (view.startsWith('admin-') && currentUser?.role !== 'admin') {
       setShowLoginModal(true);
       return;
@@ -65,11 +64,7 @@ export default function App() {
   const handleLoginSuccess = (user: UserProfile) => {
     setCurrentUser(user);
     setShowLoginModal(false);
-    if (user.role === 'admin') {
-      setCurrentView('admin-dashboard');
-    } else {
-      setCurrentView('student-dashboard');
-    }
+    setCurrentView(user.role === 'admin' ? 'admin-dashboard' : 'student-dashboard');
   };
 
   const handleRegisterSuccess = (user: UserProfile) => {
@@ -92,7 +87,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-950">
-      {/* Header with single 3-dot menu trigger */}
       <Header
         currentUser={currentUser}
         onLogout={handleLogout}
@@ -104,7 +98,6 @@ export default function App() {
         currentView={currentView}
       />
 
-      {/* Main Content Area */}
       <main className="flex-1">
         {currentView === 'home' && (
           <HomePage
@@ -116,10 +109,7 @@ export default function App() {
         )}
 
         {currentView === 'notices' && (
-          <NoticeList
-            currentUser={currentUser}
-            onSelectNotice={handleSelectNotice}
-          />
+          <NoticeList currentUser={currentUser} onSelectNotice={handleSelectNotice} />
         )}
 
         {currentView === 'notice-detail' && selectedNoticeId && (
@@ -131,29 +121,17 @@ export default function App() {
           />
         )}
 
-        {currentView === 'routine' && (
-          <ClassRoutineView currentUser={currentUser} />
-        )}
-
-        {currentView === 'materials' && (
-          <StudyMaterialsView currentUser={currentUser} />
-        )}
-
+        {currentView === 'routine' && <ClassRoutineView currentUser={currentUser} />}
+        {currentView === 'materials' && <StudyMaterialsView currentUser={currentUser} />}
         {currentView === 'chat' && (
-          <ClassChatView
-            currentUser={currentUser}
-            onOpenLogin={() => setShowLoginModal(true)}
-          />
+          <ClassChatView currentUser={currentUser} onOpenLogin={() => setShowLoginModal(true)} />
         )}
 
-        {currentView === 'student-dashboard' && currentUser && currentUser.role === 'student' && (
-          <StudentDashboard
-            currentUser={currentUser}
-            onNavigate={handleNavigate}
-          />
+        {currentView === 'student-dashboard' && currentUser?.role === 'student' && (
+          <StudentDashboard currentUser={currentUser} onNavigate={handleNavigate} />
         )}
 
-        {currentView === 'admin-dashboard' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-dashboard' && currentUser?.role === 'admin' && (
           <AdminDashboard
             currentUser={currentUser}
             onNavigate={handleNavigate}
@@ -161,27 +139,18 @@ export default function App() {
           />
         )}
 
-        {currentView === 'admin-attendance' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-attendance' && currentUser?.role === 'admin' && (
           <AttendanceManager currentUser={currentUser} />
         )}
-
-        {currentView === 'admin-reports' && currentUser && currentUser.role === 'admin' && (
-          <AttendanceReports />
-        )}
-
-        {currentView === 'admin-students' && currentUser && currentUser.role === 'admin' && (
-          <StudentManagement />
-        )}
-
-        {currentView === 'admin-settings' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-reports' && currentUser?.role === 'admin' && <AttendanceReports />}
+        {currentView === 'admin-students' && currentUser?.role === 'admin' && <StudentManagement />}
+        {currentView === 'admin-settings' && currentUser?.role === 'admin' && (
           <DepartmentSettings currentUser={currentUser} />
         )}
       </main>
 
-      {/* Institutional Footer */}
       <Footer />
 
-      {/* Modals */}
       {showLoginModal && (
         <LoginForm
           onSuccess={handleLoginSuccess}
@@ -208,13 +177,25 @@ export default function App() {
         <ProfileEditModal
           currentUser={currentUser}
           onClose={() => setShowProfileModal(false)}
-          onUpdated={(updatedUser) => {
-            setCurrentUser(updatedUser);
-          }}
+          onUpdated={setCurrentUser}
         />
       )}
 
-      {/* Vertical 3-Dot Navigation Menu Drawer */}
+      {showChangePasswordModal && currentUser && (
+        <ChangePasswordModal
+          currentUser={currentUser}
+          onClose={() => setShowChangePasswordModal(false)}
+        />
+      )}
+
+      {showVerificationModal && currentUser && (
+        <EmailVerificationModal
+          currentUser={currentUser}
+          onClose={() => setShowVerificationModal(false)}
+          onVerified={setCurrentUser}
+        />
+      )}
+
       <VerticalMenuDrawer
         isOpen={showVerticalMenu}
         onClose={() => setShowVerticalMenu(false)}
@@ -225,6 +206,8 @@ export default function App() {
         onOpenLogin={() => setShowLoginModal(true)}
         onOpenRegister={() => setShowRegisterModal(true)}
         onOpenProfileEdit={() => setShowProfileModal(true)}
+        onOpenChangePassword={() => setShowChangePasswordModal(true)}
+        onOpenVerification={() => setShowVerificationModal(true)}
       />
     </div>
   );
