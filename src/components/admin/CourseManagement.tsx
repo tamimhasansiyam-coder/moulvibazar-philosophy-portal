@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, Plus, Pencil, Archive, RotateCcw, Trash2, Save, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 import { Course, UserProfile } from '../../types';
-import { AcademicSessionManagement } from './AcademicSessionManagement';
 
 interface Props { currentUser: UserProfile | null; }
 type CourseForm = { code: string; title: string; semester: string; credits: string };
@@ -127,7 +126,6 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
             </article>)}
           </div>}
       </section>
-      <AcademicSessionManagement currentUser={currentUser} />
     </div>
   );
 };
