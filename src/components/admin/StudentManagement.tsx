@@ -102,9 +102,11 @@ export const StudentManagement: React.FC = () => {
         const recordedSessionIds = new Set(studentRecords.map((record: any) => String(record.session_id)));
         const applicableSessions = sessions.filter((session: any) => {
           const hasRecord = recordedSessionIds.has(String(session.id));
-          const sameAdmissionSession = session.academic_session
-            ? session.academic_session === student.session
-            : hasRecord;
+          const sameAdmissionSession = !student.session
+            ? hasRecord
+            : session.academic_session
+              ? session.academic_session === student.session
+              : hasRecord;
           return sameAdmissionSession && (hasRecord || (student.semester ? String(session.semester || '').includes(student.semester) : false));
         });
         let presentCount = 0;
