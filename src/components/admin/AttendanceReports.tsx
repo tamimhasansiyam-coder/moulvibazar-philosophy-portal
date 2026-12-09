@@ -68,7 +68,7 @@ export const AttendanceReports: React.FC = () => {
       if (selectedSemester !== 'সকল সেমিস্টার' && session.semester !== selectedSemester) return false;
       if (selectedCourse !== 'সকল কোর্স' && session.course_id !== selectedCourse) return false;
       const hasRecord = records.some((record) => record.session_id === session.id && record.student_id === student.id);
-      return selectedSemester !== 'সকল সেমিস্টার' || selectedCourse !== 'সকল কোর্স' ? true : hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
+      return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
     });
     let presentCount = 0; let lateCount = 0; let absentCount = 0;
     for (const session of applicableSessions) {
