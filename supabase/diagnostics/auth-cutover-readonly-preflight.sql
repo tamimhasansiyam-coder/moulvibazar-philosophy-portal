@@ -246,3 +246,54 @@ WHERE n.nspname = 'public'
   AND p.prosecdef
   AND p.prosrc ILIKE '%profiles%'
 ORDER BY p.proname, pg_get_function_identity_arguments(p.oid);
+
+
+-- 15) Bootstrap state: report only booleans; never emit the bound Developer UUID.
+SELECT
+  to_regclass('public.super_admin_bootstrap_state') IS NOT NULL AS bootstrap_table_exists,
+  COALESCE((
+    SELECT completed_at IS NOT NULL
+    FROM public.super_admin_bootstrap_state
+    WHERE singleton = TRUE
+  ), FALSE) AS developer_binding_already_completed,
+  COALESCE((
+    SELECT completed_user_id IS NOT NULL
+    FROM public.super_admin_bootstrap_state
+    WHERE singleton = TRUE
+  ), FALSE) AS developer_uid_already_bound,
+  COALESCE((
+    SELECT count(*) = 1
+    FROM public.profiles profile
+    JOIN public.super_admin_bootstrap_state state
+      ON state.completed_user_id = profile.id
+    WHERE state.singleton = TRUE
+      AND profile.role = 'super_admin'
+      AND profile.status = 'active'
+  ), FALSE) AS stored_binding_matches_active_super_admin;
+
+-- Check whether service_role has direct access to the private bootstrap table.
+SELECT
+  has_table_privilege('service_role', 'public.super_admin_bootstrap_state', 'SELECT') AS service_role_can_select,
+  has_table_privilege('service_role', 'public.super_admin_bootstrap_state', 'INSERT') AS service_role_can_insert,
+  has_table_privilege('service_role', 'public.super_admin_bootstrap_state', 'UPDATE') AS service_role_can_update,
+  has_table_privilege('service_role', 'public.super_admin_bootstrap_state', 'DELETE') AS service_role_can_delete;
+
+-- Teacher application table access and policies, without returning applicant data.
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS force_rls,
+  has_table_privilege('anon', c.oid, 'SELECT') AS anon_can_select,
+  has_table_privilege('authenticated', c.oid, 'SELECT') AS authenticated_can_select,
+  has_table_privilege('service_role', c.oid, 'SELECT') AS service_role_can_select,
+  p.polname AS policy_name,
+  p.polcmd AS policy_command,
+  p.polpermissive AS permissive,
+  pg_get_expr(p.polqual, p.polrelid) AS using_expression,
+  pg_get_expr(p.polwithcheck, p.polrelid) AS check_expression
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+LEFT JOIN pg_policy p ON p.polrelid = c.oid
+WHERE n.nspname = 'public'
+  AND c.relname = 'teacher_applications'
+ORDER BY p.polname;
