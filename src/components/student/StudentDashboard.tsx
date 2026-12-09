@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UserProfile, AttendanceSettings, AttendanceSession, AttendanceRecord, StudentAttendanceStats } from '../../types';
 import { dbStore } from '../../lib/db/store';
+import { supabase } from '../../lib/supabase/client';
 import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
 import { 
   formatBengaliPercent, 
@@ -30,6 +31,7 @@ interface StudentDashboardProps {
   onNavigate: (view: string) => void;
   onOpenChangePassword?: () => void;
   onOpenVerification?: () => void;
+  onProfileUpdated?: (user: UserProfile) => void;
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({ 
@@ -37,6 +39,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onNavigate,
   onOpenChangePassword,
   onOpenVerification,
+  onProfileUpdated,
 }) => {
   const [settings, setSettings] = useState<AttendanceSettings>(dbStore.getSettings());
   const [stats, setStats] = useState<StudentAttendanceStats>({
@@ -111,21 +114,40 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [guardianPhone, setGuardianPhone] = useState(currentUser.guardian_phone || '');
   const [profileMsg, setProfileMsg] = useState('');
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) return;
+    if (!supabase) {
+      setProfileMsg('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
+      return;
+    }
 
-    const res = dbStore.updateProfile(currentUser.id, {
-      full_name: fullName.trim(),
-      phone: phone.trim(),
-      guardian_phone: guardianPhone.trim(),
-    });
-    setProfileMsg(res.message);
-    if (res.success) {
-      setTimeout(() => {
+    try {
+      const updates = {
+        full_name: fullName.trim(),
+        phone: phone.trim() || null,
+        guardian_phone: guardianPhone.trim() || null,
+        updated_at: new Date().toISOString(),
+      };
+      const { error } = await supabase.from('profiles').update(updates).eq('id', currentUser.id);
+      if (error) throw error;
+
+      const updatedUser: UserProfile = {
+        ...currentUser,
+        full_name: updates.full_name,
+        phone: updates.phone || undefined,
+        guardian_phone: updates.guardian_phone || undefined,
+        updated_at: updates.updated_at,
+      };
+      dbStore.setCurrentUser(updatedUser);
+      onProfileUpdated?.(updatedUser);
+      setProfileMsg('আপনার প্রোফাইল সফলভাবে Supabase-এ সংরক্ষিত হয়েছে।');
+      window.setTimeout(() => {
         setIsEditingProfile(false);
         setProfileMsg('');
       }, 1200);
+    } catch (error) {
+      setProfileMsg(error instanceof Error ? error.message : 'প্রোফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
     }
   };
 
