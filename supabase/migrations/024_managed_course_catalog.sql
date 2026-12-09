@@ -32,7 +32,7 @@ END $$;
 DROP POLICY IF EXISTS "Admins can manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
 
-CREATE POLICY "Active staff can manage courses"
+REVOKE INSERT, UPDATE, DELETE ON public.courses FROM authenticated;\n\nCREATE POLICY "Active staff can manage courses"
 ON public.courses
 FOR ALL
 TO authenticated
