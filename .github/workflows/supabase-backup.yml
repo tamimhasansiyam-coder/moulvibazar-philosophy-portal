@@ -77,10 +77,10 @@ jobs:
           test -s "$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg"
           sha256sum "$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg"
 
-      - name: Upload encrypted backup (30-day retention)
+      - name: Upload encrypted backup (90-day retention)
         uses: actions/upload-artifact@v4
         with:
           name: supabase-db-backup-${{ github.run_id }}
           path: ${{ runner.temp }}/mgc-philosophy-portal.dump.gpg
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
