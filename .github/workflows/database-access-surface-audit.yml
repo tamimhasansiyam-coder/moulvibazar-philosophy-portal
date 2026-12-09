@@ -26,7 +26,7 @@ jobs:
       - name: Validate database credential
         shell: bash
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_PASSWORD: \${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
@@ -34,14 +34,14 @@ jobs:
       - name: Run metadata-only audit in READ ONLY transaction
         shell: bash
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_PASSWORD: \${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
           env_file="$RUNNER_TEMP/pg-access-audit.env"
           report="$RUNNER_TEMP/full-database-access-surface-audit.txt"
           sql_file="$GITHUB_WORKSPACE/supabase/diagnostics/full-database-access-surface.sql"
-          printf 'PGPASSWORD=%s\\nPGSSLMODE=require\\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
           chmod 600 "$env_file"
           unset SUPABASE_DB_PASSWORD
           cleanup() { rm -f "$env_file"; }
@@ -51,14 +51,14 @@ jobs:
             echo "Generated UTC: $(date -u +%FT%TZ)"
             echo "Commit: $GITHUB_SHA"
             echo
-            docker run --rm -i --env-file "$env_file" \\
-              -v "$sql_file:/tmp/access-audit.sql:ro" \\
-              postgres:17-alpine \\
-              psql -X -v ON_ERROR_STOP=1 \\
-                --host=aws-0-ap-southeast-1.pooler.supabase.com \\
-                --port=5432 \\
-                --username=postgres.vhwoehyydvgkkooozzrt \\
-                --dbname=postgres --no-password \\
+            docker run --rm -i --env-file "$env_file" \
+              -v "$sql_file:/tmp/access-audit.sql:ro" \
+              postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 \
+                --host=aws-0-ap-southeast-1.pooler.supabase.com \
+                --port=5432 \
+                --username=postgres.vhwoehyydvgkkooozzrt \
+                --dbname=postgres --no-password \
                 -c "BEGIN READ ONLY" -f /tmp/access-audit.sql -c "COMMIT"
             echo
             echo "SAFETY: SELECT/catalog metadata only; no user rows, Auth records, secret values or file contents were read. No database objects or data were modified."
@@ -68,7 +68,7 @@ jobs:
       - name: Upload audit report
         uses: actions/upload-artifact@v4
         with:
-          name: full-database-access-surface-audit-${{ github.run_id }}
-          path: ${{ runner.temp }}/full-database-access-surface-audit.txt
+          name: full-database-access-surface-audit-\${{ github.run_id }}
+          path: \${{ runner.temp }}/full-database-access-surface-audit.txt
           if-no-files-found: error
           retention-days: 14
