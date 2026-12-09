@@ -1,0 +1,52 @@
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
+
+type Props = {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  required?: boolean;
+  includeAll?: boolean;
+  allLabel?: string;
+  placeholder?: string;
+  disabled?: boolean;
+};
+
+type SessionOption = { id: string; session_name: string };
+
+export const AcademicSessionSelect: React.FC<Props> = ({
+  value, onChange, className = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-xs bg-white',
+  required = false, includeAll = false, allLabel = 'সকল সেশন',
+  placeholder = 'সেশন নির্বাচন করুন', disabled = false,
+}) => {
+  const [options, setOptions] = useState<SessionOption[]>([]);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (!supabase) { setLoadError('সেশন তালিকার সংযোগ পাওয়া যায়নি।'); return; }
+      const { data, error } = await supabase.from('academic_sessions')
+        .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
+      if (cancelled) return;
+      if (error) setLoadError('সেশন তালিকা লোড হয়নি।');
+      else setOptions((data || []) as SessionOption[]);
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
+
+  const currentExists = options.some((item) => item.session_name === value);
+  return (
+    <div className="min-w-0">
+      <select required={required} disabled={disabled} value={value}
+        onChange={(event) => onChange(event.target.value)} className={className}>
+        <option value="">{includeAll ? allLabel : placeholder}</option>
+        {value && !currentExists && <option value={value}>{value}</option>}
+        {options.map((item) => <option key={item.id} value={item.session_name}>{item.session_name}</option>)}
+      </select>
+      {loadError && <p className="mt-1 text-[10px] text-amber-700">{loadError} Migration 025 প্রয়োগের পর তালিকা পাওয়া যাবে।</p>}
+      {!loadError && options.length === 0 && <p className="mt-1 text-[10px] text-stone-500">এখনো কোনো সক্রিয় সেশন যোগ করা হয়নি। শিক্ষক বা বিভাগীয় প্রধান সেশন ব্যবস্থাপনা থেকে সেশন যোগ করতে পারবেন।</p>}
+    </div>
+  );
+};
