@@ -105,6 +105,15 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
+    FROM public.teacher_applications
+    WHERE user_id = developer_id
+      AND is_private IS DISTINCT FROM TRUE
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Developer teacher application is not private.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
     FROM public.teachers
     WHERE profile_id = developer_id
       AND (is_private IS DISTINCT FROM TRUE OR is_active IS DISTINCT FROM FALSE)
