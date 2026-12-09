@@ -1,0 +1,147 @@
+-- 026: Normalize course offerings across National University admission sessions.
+-- A course is a catalog item; an offering binds it to one admission session and year.
+-- Legacy academic rows are intentionally retained with nullable offering_id until
+-- a human verifies their session/year. No historical rows are guessed or rewritten.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.course_offerings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE RESTRICT,
+  academic_session_id UUID NOT NULL REFERENCES public.academic_sessions(id) ON DELETE RESTRICT,
+  year SMALLINT NOT NULL CHECK (year BETWEEN 1 AND 4),
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_offerings_course_session_year_key
+    UNIQUE (course_id, academic_session_id, year)
+);
+
+ALTER TABLE public.attendance_sessions
+  ADD COLUMN IF NOT EXISTS course_offering_id UUID;
+ALTER TABLE public.class_routines
+  ADD COLUMN IF NOT EXISTS course_offering_id UUID;
+ALTER TABLE public.study_materials
+  ADD COLUMN IF NOT EXISTS course_offering_id UUID;
+
+DO $constraints$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attendance_sessions_course_offering_id_fkey') THEN
+    ALTER TABLE public.attendance_sessions
+      ADD CONSTRAINT attendance_sessions_course_offering_id_fkey
+      FOREIGN KEY (course_offering_id) REFERENCES public.course_offerings(id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'class_routines_course_offering_id_fkey') THEN
+    ALTER TABLE public.class_routines
+      ADD CONSTRAINT class_routines_course_offering_id_fkey
+      FOREIGN KEY (course_offering_id) REFERENCES public.course_offerings(id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'study_materials_course_offering_id_fkey') THEN
+    ALTER TABLE public.study_materials
+      ADD CONSTRAINT study_materials_course_offering_id_fkey
+      FOREIGN KEY (course_offering_id) REFERENCES public.course_offerings(id) ON DELETE RESTRICT;
+  END IF;
+END
+$constraints$;
+
+CREATE INDEX IF NOT EXISTS course_offerings_session_year_idx
+  ON public.course_offerings(academic_session_id, year, is_active);
+CREATE INDEX IF NOT EXISTS attendance_sessions_offering_date_idx
+  ON public.attendance_sessions(course_offering_id, class_date DESC);
+CREATE INDEX IF NOT EXISTS class_routines_offering_idx
+  ON public.class_routines(course_offering_id);
+CREATE INDEX IF NOT EXISTS study_materials_offering_idx
+  ON public.study_materials(course_offering_id);
+
+ALTER TABLE public.course_offerings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.course_offerings FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.course_offerings TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Public and staff can view course offerings" ON public.course_offerings;
+CREATE POLICY "Public and staff can view course offerings"
+ON public.course_offerings FOR SELECT TO anon, authenticated
+USING (
+  is_active = true OR EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.status = 'active'
+      AND p.role IN ('teacher', 'department_admin', 'super_admin')
+  )
+);
+
+CREATE OR REPLACE FUNCTION public.manage_course_offering(
+  p_action TEXT,
+  p_offering_id UUID DEFAULT NULL,
+  p_course_id UUID DEFAULT NULL,
+  p_academic_session_id UUID DEFAULT NULL,
+  p_year SMALLINT DEFAULT NULL
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  actor_role TEXT;
+  saved_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'A signed-in account is required.'; END IF;
+
+  SELECT role INTO actor_role FROM public.profiles
+  WHERE id = auth.uid() AND status = 'active';
+
+  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+    RAISE EXCEPTION 'Only active teachers and department administrators can manage course offerings.';
+  END IF;
+
+  IF p_action = 'save' THEN
+    IF p_course_id IS NULL OR p_academic_session_id IS NULL OR p_year NOT BETWEEN 1 AND 4 THEN
+      RAISE EXCEPTION 'Course, academic session, and a valid year (1-4) are required.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.courses WHERE id = p_course_id AND is_active = true) THEN
+      RAISE EXCEPTION 'An active catalog course is required.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.academic_sessions WHERE id = p_academic_session_id AND is_active = true) THEN
+      RAISE EXCEPTION 'An active academic session is required.';
+    END IF;
+
+    IF p_offering_id IS NULL THEN
+      INSERT INTO public.course_offerings(course_id, academic_session_id, year)
+      VALUES (p_course_id, p_academic_session_id, p_year)
+      RETURNING id INTO saved_id;
+    ELSE
+      UPDATE public.course_offerings
+      SET course_id = p_course_id, academic_session_id = p_academic_session_id,
+          year = p_year, updated_at = now()
+      WHERE id = p_offering_id
+      RETURNING id INTO saved_id;
+      IF saved_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
+    END IF;
+  ELSIF p_action IN ('archive', 'restore') THEN
+    UPDATE public.course_offerings
+    SET is_active = (p_action = 'restore'), updated_at = now()
+    WHERE id = p_offering_id
+    RETURNING id INTO saved_id;
+    IF saved_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
+  ELSIF p_action = 'delete' THEN
+    IF EXISTS (SELECT 1 FROM public.attendance_sessions WHERE course_offering_id = p_offering_id)
+       OR EXISTS (SELECT 1 FROM public.class_routines WHERE course_offering_id = p_offering_id)
+       OR EXISTS (SELECT 1 FROM public.study_materials WHERE course_offering_id = p_offering_id) THEN
+      RAISE EXCEPTION 'This offering has linked academic records. Archive it instead.';
+    END IF;
+    DELETE FROM public.course_offerings WHERE id = p_offering_id RETURNING id INTO saved_id;
+    IF saved_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
+  ELSE
+    RAISE EXCEPTION 'Unsupported course offering action.';
+  END IF;
+
+  RETURN saved_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.manage_course_offering(TEXT, UUID, UUID, UUID, SMALLINT)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.manage_course_offering(TEXT, UUID, UUID, UUID, SMALLINT)
+  TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;
