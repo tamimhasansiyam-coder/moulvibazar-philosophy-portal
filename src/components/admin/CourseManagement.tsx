@@ -65,7 +65,11 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
     else await refresh();
   };
 
-  const visible = courses.filter((course) => showArchived\n    ? (course as Course & { is_active?: boolean }).is_active === false\n    : (course as Course & { is_active?: boolean }).is_active !== false);
+  const visible = courses.filter((course) =>
+    showArchived
+      ? (course as Course & { is_active?: boolean }).is_active === false
+      : (course as Course & { is_active?: boolean }).is_active !== false
+  );
   const isStaff = ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
 
   if (!isStaff) return <div className="max-w-3xl mx-auto p-8 text-center text-sm text-stone-600">এই বিভাগ ব্যবহারের অনুমতি নেই।</div>;
