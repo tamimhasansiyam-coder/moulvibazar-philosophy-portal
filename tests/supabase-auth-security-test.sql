@@ -106,7 +106,7 @@ BEGIN
   IF auth.uid() IS DISTINCT FROM '30000000-0000-0000-0000-000000000001'::uuid THEN
     RAISE EXCEPTION 'Test JWT subject was not set correctly';
   END IF;
-END $;
+END $block$;
 DO $block$
 BEGIN
   BEGIN
