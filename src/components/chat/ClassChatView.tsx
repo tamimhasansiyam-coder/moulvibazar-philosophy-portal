@@ -37,7 +37,7 @@ interface ClassChatViewProps {
 }
 
 export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpenLogin }) => {
-  const isTeacher = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
+  const isTeacher = ['teacher', 'admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const isStudent = currentUser?.role === 'student';
 
   const [activeTab, setActiveTab] = useState<'live-sessions' | 'teacher-directives'>('live-sessions');
