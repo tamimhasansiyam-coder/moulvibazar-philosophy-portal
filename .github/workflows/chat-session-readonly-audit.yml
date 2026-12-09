@@ -1,0 +1,76 @@
+name: Chat and Session Read-only Production Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type CHAT-READONLY-AUDIT to confirm metadata-only audit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chat-session-readonly-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Read-only chat schema and RLS audit
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'CHAT-READONLY-AUDIT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Validate database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - name: Run metadata-only audit in READ ONLY transaction
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-chat-audit.env"
+          report="$RUNNER_TEMP/chat-session-readonly-audit.txt"
+          sql_file="$GITHUB_WORKSPACE/supabase/diagnostics/chat-session-readonly-audit.sql"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          cleanup() { rm -f "$env_file"; }
+          trap cleanup EXIT
+          {
+            echo "Chat and Session Read-only Production Audit"
+            echo "Generated UTC: $(date -u +%FT%TZ)"
+            echo "Commit: $GITHUB_SHA"
+            echo
+            docker run --rm -i --env-file "$env_file" \
+              -v "$sql_file:/tmp/chat-audit.sql:ro" \
+              postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 \
+                --host=aws-0-ap-southeast-1.pooler.supabase.com \
+                --port=5432 \
+                --username=postgres.vhwoehyydvgkkooozzrt \
+                --dbname=postgres --no-password \
+                -c "BEGIN READ ONLY" -f /tmp/chat-audit.sql -c "COMMIT"
+            echo
+            echo "SAFETY: Metadata/catalog only. No message bodies, user rows, Auth records, secrets or file contents read. No database objects or data modified."
+          } | tee "$report"
+          rm -f "$env_file"
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-session-readonly-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/chat-session-readonly-audit.txt
+          if-no-files-found: error
+          retention-days: 14
