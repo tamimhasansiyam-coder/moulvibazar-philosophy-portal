@@ -159,7 +159,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   };
 
   const selectedSession = sessions.find((s) => s.id === selectedSessionId);
-  const canDeleteSelectedSession = Boolean(isTeacher && selectedSession && (currentUser?.role !== 'teacher' || selectedSession.teacher_id === currentUser.id));
+  const canDeleteSelectedSession = Boolean(selectedSession && (currentUser?.role === 'department_admin' || currentUser?.role === 'super_admin' || (currentUser?.role === 'teacher' && selectedSession.teacher_id === currentUser.id)));
 
   // Create a discussion session in Supabase.
   const handleCreateSession = async (e: React.FormEvent) => {
