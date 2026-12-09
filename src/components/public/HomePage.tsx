@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
-import { dbStore } from '../../lib/db/store';
 import { UserProfile, Notice, ClassRoutine, StudyMaterial } from '../../types';
 import { 
   formatBengaliDate, 
@@ -36,9 +35,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenRegister,
   onSelectNotice,
 }) => {
-  const settings = dbStore.getSettings();
-  const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
-  const [minAttendanceThreshold, setMinAttendanceThreshold] = useState(settings.min_attendance_threshold);
+  const [headOfDepartment, setHeadOfDepartment] = useState('বিভাগীয় প্রধান');
+  const [minAttendanceThreshold, setMinAttendanceThreshold] = useState<number | null>(null);
   const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [noticeCount, setNoticeCount] = useState(0);
@@ -183,7 +181,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="flex justify-between items-center py-1">
                   <span className="text-stone-400">বাধ্যতামূলক উপস্থিতি:</span>
                   <span className="font-semibold text-amber-400">
-                    ন্যূনতম {formatBengaliPercent(minAttendanceThreshold)}
+                    ন্যূনতম {minAttendanceThreshold === null ? 'লোড হচ্ছে' : formatBengaliPercent(minAttendanceThreshold)}
                   </span>
                 </div>
               </div>
