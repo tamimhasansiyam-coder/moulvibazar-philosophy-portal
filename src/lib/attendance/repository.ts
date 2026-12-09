@@ -26,7 +26,7 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
   const firstError = courseResult.error || settingsResult.error || sessionResult.error || recordResult.error;
   if (firstError) throw firstError;
 
-  const courseSessionById = new Map<string, string>((courseResult.data || []).map((row: any) => [String(row.id), String(row.semester || '')]));
+  const courseSessionById = new Map<string, string>((courseResult.data || []).map((row: any): [string, string] => [String(row.id), String(row.semester || '')]));
 
   const courses: Course[] = (courseResult.data || []).filter((row: any) => row.is_active !== false).map((row: any) => ({
     id: String(row.id),
