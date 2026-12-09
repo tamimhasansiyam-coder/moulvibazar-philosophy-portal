@@ -178,7 +178,7 @@ export const AttendanceReports: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           {/* Semester */}
           <div>
-            <label className="block text-stone-600 font-medium mb-1">বর্ষ / বর্ষ:</label>
+            <label className="block text-stone-600 font-medium mb-1">বর্ষ:</label>
             <select value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white">
               <option value="">সকল বর্ষ</option>
               {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
@@ -254,7 +254,7 @@ export const AttendanceReports: React.FC = () => {
                 <tr className="bg-stone-100/70 border-b border-stone-200 text-stone-700 font-semibold">
                   <th className="p-3 text-center w-12">রোল</th>
                   <th className="p-3">শিক্ষার্থীর নাম</th>
-                  <th className="p-3">বর্ষ ও শিক্ষাবর্ষ</th>
+                  <th className="p-3">বর্ষ ও সেশন</th>
                   <th className="p-3 text-center">মোট ক্লাস</th>
                   <th className="p-3 text-center">উপস্থিত</th>
                   <th className="p-3 text-center">দেরি</th>
