@@ -1,0 +1,89 @@
+name: Apply Supabase Attendance Persistence Migration 017
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-017 to authorize the production attendance migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-attendance-migration-017
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-017'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-017" || { echo "::error::Confirmation phrase did not match."; exit 1; }
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Production migration can run only from main."; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - name: Apply migration and verify attendance persistence
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-attendance-migration.env"
+          report="$RUNNER_TEMP/attendance-migration-017-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          cleanup() { rm -f "$env_file"; }
+          trap cleanup EXIT
+
+          run_psql() {
+            docker run --rm --env-file "$env_file" \
+              -v "$GITHUB_WORKSPACE:/workspace:ro" \
+              postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 \
+                --host=aws-0-ap-southeast-1.pooler.supabase.com \
+                --port=5432 \
+                --username=postgres.vhwoehyydvgkkooozzrt \
+                --dbname=postgres --no-password "$@"
+          }
+
+          {
+            echo "Supabase Attendance Persistence Migration 017"
+            echo "Generated UTC: $(date -u +%FT%TZ)"
+            echo "Repository ref: $GITHUB_REF"
+            echo
+            echo "=== APPLY MIGRATION 017 (SINGLE TRANSACTION) ==="
+            run_psql --single-transaction -f /workspace/supabase/migrations/017_attendance_supabase_persistence.sql
+            echo
+            echo "=== RUN ROLLBACK-ONLY ATTENDANCE RLS TESTS ==="
+            run_psql -f /workspace/supabase/tests/attendance_persistence_rls.sql
+            echo
+            echo "=== VERIFY ATTENDANCE GRANTS AND RPC ==="
+            run_psql -c "SELECT has_table_privilege('anon','public.courses','SELECT') AS visitor_can_read_courses, has_table_privilege('authenticated','public.attendance_sessions','SELECT') AS signed_in_can_read_sessions, has_table_privilege('authenticated','public.attendance_records','SELECT') AS signed_in_can_read_records, has_table_privilege('anon','public.attendance_sessions','SELECT') AS visitor_can_read_sessions, has_table_privilege('anon','public.attendance_records','SELECT') AS visitor_can_read_records, has_function_privilege('authenticated','public.save_attendance_session(uuid,date,uuid,text,text,text,jsonb)','EXECUTE') AS signed_in_can_call_attendance_rpc, has_function_privilege('anon','public.save_attendance_session(uuid,date,uuid,text,text,text,jsonb)','EXECUTE') AS visitor_can_call_attendance_rpc"
+            echo
+            echo "RESULT: Migration 017 and rollback-only attendance persistence checks completed."
+          } | tee "$report"
+          rm -f "$env_file"
+
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attendance-migration-017-${{ github.run_id }}
+          path: ${{ runner.temp }}/attendance-migration-017-report.txt
+          if-no-files-found: error
+          retention-days: 14
