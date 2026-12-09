@@ -146,6 +146,13 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
       show: isAdmin && currentUser?.role !== 'super_admin',
     },
     {
+      id: 'course-management',
+      label: 'কোর্স ব্যবস্থাপনা',
+      desc: 'কোর্স যোগ, সম্পাদনা, Archive ও Restore',
+      icon: BookOpen,
+      show: isAdmin || isTeacher,
+    },
+    {
       id: 'admin-attendance',
       label: 'দৈনিক হাজিরা গ্রহণ',
       desc: 'রোল ধরে শিক্ষার্থীদের দৈনিক ক্লাসে উপস্থিতি গ্রহণ',
