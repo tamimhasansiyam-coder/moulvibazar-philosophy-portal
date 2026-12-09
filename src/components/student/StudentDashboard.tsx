@@ -41,7 +41,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onOpenVerification,
   onProfileUpdated,
 }) => {
-  const [settings, setSettings] = useState<AttendanceSettings>(dbStore.getSettings());
+  const [settings, setSettings] = useState<AttendanceSettings | null>(null);
   const [stats, setStats] = useState<StudentAttendanceStats>({
     totalClasses: 0, presentCount: 0, lateCount: 0, absentCount: 0,
     attendanceCredits: 0, attendancePercentage: 0, monthlyBreakdown: [], courseBreakdown: [],
@@ -151,7 +151,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     }
   };
 
-  const isBelowThreshold = stats.attendancePercentage < settings.min_attendance_threshold;
+  const isBelowThreshold = settings ? stats.attendancePercentage < settings.min_attendance_threshold : false;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -346,7 +346,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className="mt-2 text-xs text-stone-600 flex items-center justify-between">
               <span>জাতীয় বিশ্ববিদ্যালয়ের লক্ষ্যমাত্রা:</span>
               <span className="font-semibold text-stone-800">
-                {toBengaliNumber(settings.min_attendance_threshold)}%
+                {settings ? toBengaliNumber(settings.min_attendance_threshold) : '—'}%
               </span>
             </div>
             {isBelowThreshold && (
@@ -384,7 +384,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {toBengaliNumber(stats.lateCount)} <span className="text-sm font-normal text-stone-500">টি</span>
             </div>
             <p className="mt-2 text-[11px] text-stone-500">
-              {getLateCreditRuleLabel(settings.late_credit_weight)}
+              {settings ? getLateCreditRuleLabel(settings.late_credit_weight) : '—'}
             </p>
           </div>
         </div>
@@ -411,8 +411,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <Clock className="w-4 h-4 text-emerald-800 shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold text-stone-900">উপস্থিতি গণনার প্রাতিষ্ঠানিক সূত্র: </span>
-          উপস্থিতি হার = [উপস্থিতির সংখ্যা + (দেরিতে উপস্থিতি × {toBengaliNumber(settings.late_credit_weight)})] ÷ মোট অনুষ্ঠিত ক্লাস × ১০০%।
-          বর্তমানে দেরিতে উপস্থিতির জন্য {toBengaliNumber(Math.round(settings.late_credit_weight * 100))}% ক্রেডিট কার্যকর রয়েছে।
+          {settings ? <>উপস্থিতি হার = [উপস্থিতির সংখ্যা + (দেরিতে উপস্থিতি × {toBengaliNumber(settings.late_credit_weight)})] ÷ মোট অনুষ্ঠিত ক্লাস × ১০০%। বর্তমানে দেরিতে উপস্থিতির জন্য {toBengaliNumber(Math.round(settings.late_credit_weight * 100))}% ক্রেডিট কার্যকর রয়েছে।</> : 'উপস্থিতির নীতিমালা লোড হচ্ছে...'}
         </div>
       </div>
 
