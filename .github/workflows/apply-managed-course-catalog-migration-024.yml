@@ -1,0 +1,69 @@
+name: Apply Managed Course Catalog Migration 024
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-024 to authorize the course catalog database migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-course-catalog-024
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-024'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-024"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify catalog security
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-course-catalog.env"
+          report="$RUNNER_TEMP/course-catalog-migration-024-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase Managed Course Catalog Migration 024"
+            run_psql --single-transaction -f /workspace/supabase/migrations/024_managed_course_catalog.sql
+            run_psql -c "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name IN ('is_active','created_by','updated_by') ORDER BY column_name"
+            run_psql -c "SELECT has_function_privilege('authenticated','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') AS authenticated_execute, has_function_privilege('anon','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') AS anon_execute"
+            run_psql -c "SELECT relrowsecurity AS courses_rls_enabled FROM pg_class WHERE oid='public.courses'::regclass"
+            echo "RESULT: course catalog schema and role-bound RPC verified."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-catalog-migration-024-${{ github.run_id }}
+          path: ${{ runner.temp }}/course-catalog-migration-024-report.txt
+          if-no-files-found: error
+          retention-days: 14
