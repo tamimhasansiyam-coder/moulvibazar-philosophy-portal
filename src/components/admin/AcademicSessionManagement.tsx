@@ -13,11 +13,17 @@ export const AcademicSessionManagement: React.FC = () => {
   const [error, setError] = useState('');
 
   const refresh = async () => {
-    if (!supabase) { setError('Supabase সংযোগ পাওয়া যায়নি।'); setLoading(false); return; }
-    const { data, error: queryError } = await supabase.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false });
-    if (queryError) setError(queryError.message);
-    else setSessions((data || []) as AcademicSession[]);
-    setLoading(false);
+    try {
+      if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+      const { data, error: queryError } = await supabase.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false });
+      if (queryError) throw queryError;
+      setSessions((data || []) as AcademicSession[]);
+      setError('');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'সেশন তালিকা লোড করা যায়নি।');
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => { void refresh(); }, []);
 
@@ -25,12 +31,18 @@ export const AcademicSessionManagement: React.FC = () => {
     event.preventDefault();
     if (!supabase || saving || !name.trim()) return;
     setSaving(true); setError('');
-    const { error: saveError } = await supabase.rpc('manage_academic_session', {
-      p_action: 'save', p_session_id: editingId, p_session_name: name.trim(),
-    });
-    if (saveError) setError(saveError.message);
-    else { setName(''); setEditingId(null); await refresh(); }
-    setSaving(false);
+    try {
+      const { error: saveError } = await supabase.rpc('manage_academic_session', {
+        p_action: 'save', p_session_id: editingId, p_session_name: name.trim(),
+      });
+      if (saveError) throw saveError;
+      setName(''); setEditingId(null);
+      await refresh();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'সেশন সংরক্ষণ করা যায়নি।');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const action = async (kind: 'archive' | 'restore' | 'delete', item: AcademicSession) => {
@@ -39,9 +51,13 @@ export const AcademicSessionManagement: React.FC = () => {
       ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
       : kind === 'archive' ? 'সেশনটি Archive করবেন? পুরোনো রেকর্ড অক্ষত থাকবে।' : 'সেশনটি আবার সক্রিয় করবেন?';
     if (!window.confirm(message)) return;
-    const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: item.id });
-    if (actionError) setError(actionError.message);
-    else await refresh();
+    try {
+      const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: item.id });
+      if (actionError) throw actionError;
+      await refresh();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'সেশন পরিবর্তন করা যায়নি।');
+    }
   };
 
   const visible = sessions.filter((item) => showArchived ? !item.is_active : item.is_active);
