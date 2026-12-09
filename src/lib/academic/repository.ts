@@ -17,7 +17,7 @@ export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
   const [routines, materials, courses] = await Promise.all([
     db.from('class_routines').select('*').order('day_of_week').order('start_time'),
     db.from('study_materials').select('*').order('created_at', { ascending: false }),
-    db.from('courses').select('*').eq('is_active', true).order('code'),
+    db.from('courses').select('*').order('code'),
   ]);
 
   const failure = routines.error || materials.error || courses.error;
@@ -29,7 +29,7 @@ export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
       ...item,
       description: item.description || '',
     })) as StudyMaterial[],
-    courses: (courses.data || []) as Course[],
+    courses: (courses.data || []).filter((course: any) => course.is_active !== false) as Course[],
   };
 }
 
