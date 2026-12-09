@@ -34,7 +34,7 @@ The app checks the boolean RPC before accepting a profile whose database role is
 
 After this PR is merged and the latest preflight still confirms exactly one active Super Admin, run the GitHub Actions workflow **Apply single Developer Super Admin migration** from the `main` branch.
 
-The workflow requires the exact confirmation phrase `APPLY-015`. It runs migration 015 in a single PostgreSQL transaction, then runs the invariant verification and rollback-only regression checks. If any migration statement or test fails, the workflow fails and the migration transaction is rolled back.
+The workflow requires the exact confirmation phrase `APPLY-015`. It runs migration 015 in a single PostgreSQL transaction, then runs the invariant verification and rollback-only regression checks. If a migration statement fails, the migration transaction is rolled back. The verification and regression tests run after the migration has committed; if a post-check fails, do not rerun the migration blindly—inspect the report and correct the failed check.
 
 Workflow URL:
 `https://github.com/tamimhasansiyam-coder/moulvibazar-philosophy-portal/actions/workflows/apply-super-admin-migration-015.yml`
