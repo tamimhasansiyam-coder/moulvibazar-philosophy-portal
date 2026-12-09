@@ -205,7 +205,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </span>
           </div>
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
-            <span className="text-stone-500 block mb-0.5">শিক্ষাবর্ষ</span>
+            <span className="text-stone-500 block mb-0.5">সেশন</span>
             <span className="font-semibold text-stone-900">
               {currentUser.session || 'তথ্য দেওয়া হয়নি'}
             </span>
