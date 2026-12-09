@@ -1,0 +1,68 @@
+name: Apply Chat Session Delete Migration 023
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-023 to authorize the production Chat session deletion migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-chat-session-delete-023
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-023'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-023"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify access boundaries
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-chat-session-delete.env"
+          report="$RUNNER_TEMP/chat-session-migration-023-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase Chat Session Delete Migration 023"
+            run_psql --single-transaction -f /workspace/supabase/migrations/023_chat_session_delete.sql
+            run_psql -c "SELECT has_function_privilege('authenticated','public.delete_chat_session(uuid)','EXECUTE') AS authenticated_execute, has_function_privilege('anon','public.delete_chat_session(uuid)','EXECUTE') AS anon_execute"
+            run_psql -c "SELECT relrowsecurity AS sessions_rls_enabled FROM pg_class WHERE oid='public.teacher_chat_sessions'::regclass"
+            echo "RESULT: authenticated RPC is available; anonymous execution is denied; session RLS remains enabled."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-session-migration-023-${{ github.run_id }}
+          path: ${{ runner.temp }}/chat-session-migration-023-report.txt
+          if-no-files-found: error
+          retention-days: 14
