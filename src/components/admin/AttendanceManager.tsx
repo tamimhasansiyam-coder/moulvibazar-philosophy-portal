@@ -409,7 +409,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
                 >
                   <option value="">কোর্স নির্বাচন করুন</option>
-                  {courses.map((crs) => (
+                  {courses.filter((crs) => crs.is_active !== false || crs.id === selectedCourseId).map((crs) => (
                     <option key={crs.id} value={crs.id}>
                       {crs.code}: {crs.title}
                     </option>
