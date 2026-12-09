@@ -6,7 +6,7 @@ import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 
 interface Props { currentUser: UserProfile | null; }
 type CourseForm = { code: string; title: string; semester: string; credits: string };
-const emptyForm: CourseForm = { code: '', title: '', semester: '', credits: '3' };
+const emptyForm: CourseForm = { code: '', title: '', semester: '', credits: '' };
 
 export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
   const [courses, setCourses] = useState<Course[]>([]);
