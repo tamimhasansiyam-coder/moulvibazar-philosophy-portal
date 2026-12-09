@@ -54,12 +54,12 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    course_code: 'PHIL-101',
-    course_title: 'দর্শনের ভূমিকা',
-    semester: '১ম বর্ষ / ১ম সেমিস্টার',
+    course_code: '',
+    course_title: '',
+    semester: '',
     file_name: '',
     file_url: '',
-    file_size: '১.৮ মেগাবাইট',
+    file_size: '',
   });
 
   const availableSemesters = Array.from(new Set(materials.map((m) => m.semester).filter(Boolean)));
@@ -81,12 +81,12 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     setFormData({
       title: '',
       description: '',
-      course_code: courses[0]?.code || 'PHIL-101',
-      course_title: courses[0]?.title || 'দর্শনের ভূমিকা',
-      semester: '১ম বর্ষ / ১ম সেমিস্টার',
+      course_code: '',
+      course_title: '',
+      semester: '',
       file_name: '',
-      file_url: 'https://example.com/handout.pdf',
-      file_size: '২.০ মেগাবাইট',
+      file_url: '',
+      file_size: '',
     });
     setIsModalOpen(true);
   };
@@ -119,7 +119,10 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title.trim() || !formData.file_name.trim() || !formData.file_url.trim()) return;
+    if (!formData.title.trim() || !formData.course_code.trim() || !formData.course_title.trim() || !formData.semester.trim() || !formData.file_name.trim() || !formData.file_url.trim()) {
+      setLoadError('শিরোনাম, কোর্স নির্বাচন, কোর্সের নাম, শিক্ষাবর্ষ / সেমিস্টার ও ফাইলের তথ্য পূরণ করুন।');
+      return;
+    }
     try {
       await saveStudyMaterial({
         ...formData,
@@ -315,21 +318,15 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">কোর্স নির্বাচন:</label>
                   <select
+                    required
                     value={formData.course_code}
                     onChange={(e) => {
                       const code = e.target.value;
-                      const crs = courses.find((c) => c.code === code);
-                      if (crs) {
-                        setFormData({
-                          ...formData,
-                          course_code: crs.code,
-                          course_title: crs.title,
-                          semester: crs.semester,
-                        });
-                      }
+                      setFormData({ ...formData, course_code: code });
                     }}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
+                    <option value="">কোর্স নির্বাচন করুন</option>
                     {courses.map((crs) => (
                       <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
                     ))}
@@ -337,9 +334,22 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                 </div>
 
                 <div>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম <span className="text-rose-600">*</span>:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.course_title}
+                    onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
+                    placeholder="দায়িত্বপ্রাপ্ত শিক্ষক কোর্সের নাম লিখবেন"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div>
                   <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
                   <input
                     type="text"
+                    required
                     value={formData.semester}
                     onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
                     className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
@@ -354,6 +364,18 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                     value={formData.file_name}
                     onChange={(e) => setFormData({ ...formData, file_name: e.target.value })}
                     placeholder="lecture_notes_ethics.pdf"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block font-medium text-stone-700 mb-1">ফাইলের URL <span className="text-rose-600">*</span>:</label>
+                  <input
+                    type="url"
+                    required
+                    value={formData.file_url}
+                    onChange={(e) => setFormData({ ...formData, file_url: e.target.value })}
+                    placeholder="https://..."
                     className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
                   />
                 </div>

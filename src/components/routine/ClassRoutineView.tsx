@@ -57,15 +57,15 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<ClassRoutine | null>(null);
   const [formData, setFormData] = useState({
-    day_of_week: 'রবিবার' as DayOfWeek,
-    start_time: '১০:০০',
-    end_time: '১১:০০',
-    course_code: 'PHIL-101',
-    course_title: 'দর্শনের ভূমিকা',
+    day_of_week: '' as DayOfWeek,
+    start_time: '',
+    end_time: '',
+    course_code: '',
+    course_title: '',
     teacher_name: '',
     teacher_id: '',
-    room_number: 'কক্ষ ২০৪ (কলা ভবন)',
-    semester: '১ম বর্ষ / ১ম সেমিস্টার',
+    room_number: '',
+    semester: '',
   });
 
   const availableSemesters = Array.from(new Set(routines.map((r) => r.semester).filter(Boolean)));
@@ -79,15 +79,15 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   const handleOpenAdd = () => {
     setEditingRoutine(null);
     setFormData({
-      day_of_week: 'রবিবার',
-      start_time: '১০:০০',
-      end_time: '১১:০০',
-      course_code: courses[0]?.code || 'PHIL-101',
-      course_title: courses[0]?.title || 'দর্শনের ভূমিকা',
-      teacher_name: teachers[0]?.full_name || '',
-      teacher_id: teachers[0]?.id || '',
-      room_number: 'কক্ষ ২০৪ (কলা ভবন)',
-      semester: '১ম বর্ষ / ১ম সেমিস্টার',
+      day_of_week: '' as DayOfWeek,
+      start_time: '',
+      end_time: '',
+      course_code: '',
+      course_title: '',
+      teacher_name: '',
+      teacher_id: '',
+      room_number: '',
+      semester: '',
     });
     setIsModalOpen(true);
   };
@@ -120,19 +120,15 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   };
 
   const handleCourseChange = (code: string) => {
-    const crs = courses.find((c) => c.code === code);
-    if (crs) {
-      setFormData((prev) => ({
-        ...prev,
-        course_code: crs.code,
-        course_title: crs.title,
-        semester: crs.semester,
-      }));
-    }
+    setFormData((prev) => ({ ...prev, course_code: code }));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.day_of_week || !formData.course_code.trim() || !formData.course_title.trim() || !formData.teacher_name.trim() || !formData.start_time.trim() || !formData.end_time.trim() || !formData.room_number.trim() || !formData.semester.trim()) {
+      setLoadError('সংরক্ষণের আগে দিন, কোর্স, কোর্সের নাম, শিক্ষক, সময়, স্থান ও শিক্ষাবর্ষ / সেমিস্টার পূরণ করুন।');
+      return;
+    }
     try {
       await saveClassRoutine({
         ...formData,
@@ -318,10 +314,12 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সপ্তাহের দিন:</label>
                   <select
+                    required
                     value={formData.day_of_week}
                     onChange={(e) => setFormData({ ...formData, day_of_week: e.target.value as DayOfWeek })}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
+                    <option value="">দিন নির্বাচন করুন</option>
                     {DAYS.map((d) => (
                       <option key={d} value={d}>{d}</option>
                     ))}
@@ -331,10 +329,12 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">কোর্স নির্বাচন:</label>
                   <select
+                    required
                     value={formData.course_code}
                     onChange={(e) => handleCourseChange(e.target.value)}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
+                    <option value="">কোর্স নির্বাচন করুন</option>
                     {courses.map((crs) => (
                       <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
                     ))}
@@ -407,6 +407,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                   <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
                   <input
                     type="text"
+                    required
                     value={formData.semester}
                     onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
                     className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"

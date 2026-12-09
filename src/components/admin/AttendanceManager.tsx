@@ -49,10 +49,6 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       setSettings(workspace.settings);
       setSessions(workspace.sessions);
       setAttendanceRecords(workspace.records);
-      if (workspace.courses[0]) {
-        setSelectedCourseId((current) => current || workspace.courses[0].id);
-        setSelectedSemester((current) => current || workspace.courses[0].semester);
-      }
       setAttendanceDataLoading(false);
     }).catch((error: unknown) => {
       if (cancelled) return;
@@ -125,11 +121,11 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
 
   // Form states
-  const todayStr = new Date().toISOString().split('T')[0];
-  const [classDate, setClassDate] = useState(todayStr);
-  const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id || '');
+  const [classDate, setClassDate] = useState('');
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [courseTitle, setCourseTitle] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('');
-  const [startTime, setStartTime] = useState('১০:০০');
+  const [startTime, setStartTime] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Attendance states for each student
@@ -189,10 +185,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   // Handle course change
   const handleCourseChange = (courseId: string) => {
     setSelectedCourseId(courseId);
-    const crs = courses.find((c) => c.id === courseId);
-    if (crs) {
-      setSelectedSemester(crs.semester);
-    }
+    // Course title and academic year are entered independently by the responsible teacher.
   };
 
   // Start editing past session
@@ -204,6 +197,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setEditingSessionId(sessionId);
     setClassDate(sess.class_date);
     setSelectedCourseId(sess.course_id);
+    setCourseTitle(sess.course_title);
     setSelectedSemester(sess.semester);
     setStartTime(sess.start_time);
 
@@ -227,6 +221,14 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     e.preventDefault();
     if (!selectedCourseId) {
       setMessage({ text: 'দয়া করে কোর্স নির্বাচন করুন।', type: 'error' });
+      return;
+    }
+    if (!courseTitle.trim()) {
+      setMessage({ text: 'দয়া করে কোর্সের নাম লিখুন।', type: 'error' });
+      return;
+    }
+    if (!selectedSemester.trim()) {
+      setMessage({ text: 'দয়া করে শিক্ষাবর্ষ / সেমিস্টার লিখুন।', type: 'error' });
       return;
     }
 
@@ -262,8 +264,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
         id: editingSessionId || undefined,
         classDate,
         courseId: selectedCourseId,
-        courseTitle: crs.title,
-        semester: selectedSemester,
+        courseTitle: courseTitle.trim(),
+        semester: selectedSemester.trim(),
         startTime,
         records: recordsToSave,
       });
@@ -316,6 +318,14 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             type="button"
             onClick={() => {
               setEditingSessionId(null);
+              setClassDate('');
+              setSelectedCourseId('');
+              setCourseTitle('');
+              setSelectedSemester('');
+              setStartTime('');
+              setSearchQuery('');
+              setAttendanceMap(Object.fromEntries(allStudents.map((student) => [student.id, { status: 'unmarked' as const, note: '' }])));
+              setMessage(null);
               setMode('create');
             }}
             className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
@@ -389,10 +399,12 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   কোর্স বা বিষয় <span className="text-rose-600">*</span>
                 </label>
                 <select
+                  required
                   value={selectedCourseId}
                   onChange={(e) => handleCourseChange(e.target.value)}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
                 >
+                  <option value="">কোর্স নির্বাচন করুন</option>
                   {courses.map((crs) => (
                     <option key={crs.id} value={crs.id}>
                       {crs.code}: {crs.title}
@@ -401,13 +413,20 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 </select>
               </div>
 
+              {/* Course title */}
+              <div>
+                <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম <span className="text-rose-600">*</span></label>
+                <input type="text" required value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="দায়িত্বপ্রাপ্ত শিক্ষক কোর্সের নাম লিখবেন" className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white" />
+              </div>
+
               {/* Semester */}
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  শিক্ষাবর্ষ / সেমিস্টার
+                  শিক্ষাবর্ষ / সেমিস্টার <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="text"
+                  required
                   value={selectedSemester}
                   onChange={(e) => setSelectedSemester(e.target.value)}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
