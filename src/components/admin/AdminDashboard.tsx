@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
+import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
+import { AttendanceSession } from '../../types';
 import { UserProfile } from '../../types';
 import { 
   toBengaliNumber, 
@@ -42,7 +44,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const students = dbStore.getStudents();
   const activeStudents = students.filter((s) => s.status === 'active');
-  const sessions = dbStore.getSessions();
+  const [sessions, setSessions] = useState<AttendanceSession[]>([]);
+  const [overallAvgAttendance, setOverallAvgAttendance] = useState(0);
   const courses = dbStore.getCourses();
   const notices = dbStore.getNotices();
   const materials = dbStore.getStudyMaterials();
@@ -67,17 +70,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
   const auditLogs = dbStore.getAuditLogs().slice(0, 5);
 
-  // Overall attendance calculation across all students
-  let totalSessionAttendances = 0;
-  let totalAttendedCredits = 0;
-  students.forEach((s) => {
-    const st = dbStore.calculateStudentAttendance(s.id);
-    totalSessionAttendances += st.totalClasses;
-    totalAttendedCredits += st.attendanceCredits;
-  });
-  const overallAvgAttendance = totalSessionAttendances > 0 
-    ? (totalAttendedCredits / totalSessionAttendances) * 100 
-    : 0;
+  useEffect(() => {
+    let cancelled = false;
+    const loadAttendanceSummary = async () => {
+      if (!supabase) return;
+      const [workspace, profileResult] = await Promise.all([
+        loadAttendanceWorkspace(),
+        supabase.from('profiles').select('id,semester').eq('role', 'student').eq('status', 'active'),
+      ]);
+      if (cancelled || profileResult.error) return;
+      setSessions(workspace.sessions);
+      let totalClasses = 0;
+      let totalCredits = 0;
+      for (const student of profileResult.data || []) {
+        const applicable = workspace.sessions.filter((session) => {
+          const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === student.id);
+          return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
+        });
+        for (const session of applicable) {
+          const record = workspace.records.find((item) => item.session_id === session.id && item.student_id === student.id);
+          totalClasses++;
+          if (record?.status === 'present') totalCredits++;
+          else if (record?.status === 'late') totalCredits += workspace.settings.late_credit_weight;
+        }
+      }
+      setOverallAvgAttendance(totalClasses ? totalCredits / totalClasses * 100 : 0);
+    };
+    loadAttendanceSummary().catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">

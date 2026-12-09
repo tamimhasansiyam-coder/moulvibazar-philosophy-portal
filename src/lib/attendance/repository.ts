@@ -1,0 +1,111 @@
+import { supabase } from '../supabase/client';
+import { AttendanceRecord, AttendanceSession, AttendanceSettings, AttendanceStatus, Course } from '../../types';
+import { dbStore } from '../db/store';
+
+export interface AttendanceWorkspace {
+  courses: Course[];
+  settings: AttendanceSettings;
+  sessions: AttendanceSession[];
+  records: AttendanceRecord[];
+}
+
+export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+
+  const [courseResult, settingsResult, sessionResult, recordResult] = await Promise.all([
+    supabase.from('courses').select('id,code,title,semester,credits').order('code'),
+    supabase.from('attendance_settings')
+      .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
+      .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('attendance_sessions')
+      .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at')
+      .order('class_date', { ascending: false }),
+    supabase.from('attendance_records')
+      .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at'),
+  ]);
+
+  const firstError = courseResult.error || settingsResult.error || sessionResult.error || recordResult.error;
+  if (firstError) throw firstError;
+
+  const courses: Course[] = (courseResult.data || []).map((row: any) => ({
+    id: String(row.id),
+    code: String(row.code),
+    title: String(row.title),
+    semester: String(row.semester),
+    credits: Number(row.credits ?? 4),
+  }));
+
+  const fallbackSettings = dbStore.getSettings();
+  const settings: AttendanceSettings = settingsResult.data ? {
+    id: String(settingsResult.data.id),
+    late_credit_weight: Number(settingsResult.data.late_credit_weight),
+    min_attendance_threshold: Number(settingsResult.data.min_attendance_threshold),
+    department_name: String(settingsResult.data.department_name),
+    head_of_department: String(settingsResult.data.head_of_department || ''),
+    contact_email: String(settingsResult.data.contact_email || ''),
+    contact_phone: String(settingsResult.data.contact_phone || ''),
+    updated_by: settingsResult.data.updated_by ? String(settingsResult.data.updated_by) : undefined,
+    updated_at: String(settingsResult.data.updated_at),
+  } : fallbackSettings;
+
+  const sessions: AttendanceSession[] = (sessionResult.data || []).map((row: any) => ({
+    id: String(row.id),
+    class_date: String(row.class_date),
+    course_id: String(row.course_id),
+    course_title: String(row.course_title),
+    semester: String(row.semester),
+    start_time: String(row.start_time),
+    creator_id: String(row.creator_id || ''),
+    late_credit_rule: Number(row.late_credit_rule ?? 0.5),
+    created_at: String(row.created_at),
+  }));
+
+  const records: AttendanceRecord[] = (recordResult.data || []).map((row: any) => ({
+    id: String(row.id),
+    session_id: String(row.session_id),
+    student_id: String(row.student_id),
+    status: row.status as AttendanceStatus,
+    recorded_by: String(row.recorded_by || ''),
+    note: row.note ? String(row.note) : undefined,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  }));
+
+  return { courses, settings, sessions, records };
+}
+
+export async function saveAttendanceSession(input: {
+  id?: string;
+  classDate: string;
+  courseId: string;
+  courseTitle: string;
+  semester: string;
+  startTime: string;
+  records: { studentId: string; status: AttendanceStatus; note?: string }[];
+}): Promise<string> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+
+  const { data, error } = await supabase.rpc('save_attendance_session', {
+    p_session_id: input.id || null,
+    p_class_date: input.classDate,
+    p_course_id: input.courseId,
+    p_course_title: input.courseTitle,
+    p_semester: input.semester,
+    p_start_time: input.startTime,
+    p_records: input.records.map((record) => ({
+      student_id: record.studentId,
+      status: record.status,
+      note: record.note || '',
+    })),
+  });
+
+  if (error) throw error;
+  if (!data) throw new Error('সার্ভার সেশন আইডি ফেরত দেয়নি।');
+  return String(data);
+}
+
+export async function deleteAttendanceSession(sessionId: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+  const { error } = await supabase.from('attendance_sessions').delete().eq('id', sessionId);
+  if (error) throw error;
+}
