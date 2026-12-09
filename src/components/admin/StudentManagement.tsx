@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
-import { dbStore } from '../../lib/db/store';
 import { UserProfile } from '../../types';
 import { 
   toBengaliNumber, 
@@ -27,14 +26,18 @@ import {
 } from 'lucide-react';
 
 export const StudentManagement: React.FC = () => {
-  const [students, setStudents] = useState<UserProfile[]>(() => dbStore.getStudents());
+  const [students, setStudents] = useState<UserProfile[]>([]);
   const [loadError, setLoadError] = useState('');
-  const settings = dbStore.getSettings();
+  const [attendanceStats, setAttendanceStats] = useState<Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }>>({});
+  const [attendanceThreshold, setAttendanceThreshold] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const loadApprovedStudents = async () => {
-      if (!supabase) return;
+      if (!supabase) {
+        setLoadError('Supabase সংযোগ পাওয়া যায়নি।');
+        return;
+      }
       const { data, error } = await supabase
         .from('profiles')
         .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
@@ -67,12 +70,54 @@ export const StudentManagement: React.FC = () => {
         created_at: String(row.created_at || new Date().toISOString()),
         updated_at: String(row.updated_at || new Date().toISOString()),
       }));
+      setStudents(remoteStudents);
 
-      const remoteEmails = new Set(remoteStudents.map((student) => student.email.toLowerCase()));
-      const localOnlyStudents = dbStore.getStudents().filter(
-        (student) => !remoteEmails.has(student.email.toLowerCase()) && !remoteStudents.some((remote) => remote.id === student.id)
-      );
-      setStudents([...remoteStudents, ...localOnlyStudents]);
+      const [settingsResult, sessionsResult, recordsResult] = await Promise.all([
+        supabase.from('attendance_settings')
+          .select('min_attendance_threshold,late_credit_weight')
+          .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+        supabase.from('attendance_sessions').select('id,semester'),
+        supabase.from('attendance_records').select('session_id,student_id,status'),
+      ]);
+      if (cancelled) return;
+      if (settingsResult.error || sessionsResult.error || recordsResult.error || !settingsResult.data) {
+        setAttendanceStats({});
+        return;
+      }
+
+      const threshold = Number(settingsResult.data.min_attendance_threshold);
+      const lateWeight = Number(settingsResult.data.late_credit_weight);
+      const sessions = sessionsResult.data || [];
+      const records = recordsResult.data || [];
+      const summaries: Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }> = {};
+
+      for (const student of remoteStudents) {
+        const studentRecords = records.filter((record: any) => record.student_id === student.id);
+        const recordedSessionIds = new Set(studentRecords.map((record: any) => String(record.session_id)));
+        const applicableSessions = sessions.filter((session: any) =>
+          recordedSessionIds.has(String(session.id)) ||
+          (student.semester ? String(session.semester || '').includes(student.semester) : false)
+        );
+        let presentCount = 0;
+        let lateCount = 0;
+        let absentCount = 0;
+        for (const session of applicableSessions) {
+          const record = studentRecords.find((item: any) => String(item.session_id) === String(session.id));
+          if (record?.status === 'present') presentCount++;
+          else if (record?.status === 'late') lateCount++;
+          else absentCount++;
+        }
+        const totalClasses = applicableSessions.length;
+        summaries[student.id] = {
+          attendancePercentage: totalClasses > 0
+            ? ((presentCount + lateCount * lateWeight) / totalClasses) * 100
+            : null,
+          absentCount,
+          totalClasses,
+        };
+      }
+      setAttendanceThreshold(Number.isFinite(threshold) ? threshold : null);
+      setAttendanceStats(summaries);
     };
 
     void loadApprovedStudents();
@@ -147,15 +192,16 @@ export const StudentManagement: React.FC = () => {
       guardian_phone: editForm.guardian_phone,
       status: editForm.status,
     };
-    const isLocalStudent = dbStore.getProfiles().some((profile) => profile.id === editingStudent.id);
-    if (isLocalStudent) {
-      dbStore.updateProfile(editingStudent.id, updates);
-    } else if (supabase) {
-      const { error } = await supabase.from('profiles').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', editingStudent.id);
-      if (error) {
-        setLoadError('শিক্ষার্থীর তথ্য সংরক্ষণ হয়নি: ' + error.message);
-        return;
-      }
+    if (!supabase) {
+      setLoadError('Supabase সংযোগ পাওয়া যায়নি। তথ্য সংরক্ষণ করা সম্ভব হয়নি।');
+      return;
+    }
+    const { error } = await supabase.from('profiles')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', editingStudent.id);
+    if (error) {
+      setLoadError('শিক্ষার্থীর তথ্য সংরক্ষণ হয়নি: ' + error.message);
+      return;
     }
     setStudents((previous) => previous.map((student) => student.id === editingStudent.id ? { ...student, ...updates } : student));
     setEditingStudent(null);
@@ -168,15 +214,16 @@ export const StudentManagement: React.FC = () => {
       : `আপনি কি ${student.full_name}-এর অ্যাকাউন্ট সক্রিয় করতে চান?`;
 
     if (confirm(confirmMsg)) {
-      const isLocalStudent = dbStore.getProfiles().some((profile) => profile.id === student.id);
-      if (isLocalStudent) {
-        dbStore.updateProfile(student.id, { status: nextStatus });
-      } else if (supabase) {
-        const { error } = await supabase.from('profiles').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', student.id);
-        if (error) {
-          setLoadError('অ্যাকাউন্টের অবস্থা পরিবর্তন হয়নি: ' + error.message);
-          return;
-        }
+      if (!supabase) {
+        setLoadError('Supabase সংযোগ পাওয়া যায়নি। অ্যাকাউন্টের অবস্থা পরিবর্তন করা সম্ভব হয়নি।');
+        return;
+      }
+      const { error } = await supabase.from('profiles')
+        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .eq('id', student.id);
+      if (error) {
+        setLoadError('অ্যাকাউন্টের অবস্থা পরিবর্তন হয়নি: ' + error.message);
+        return;
       }
       setStudents((previous) => previous.map((item) => item.id === student.id ? { ...item, status: nextStatus } : item));
     }
@@ -302,8 +349,9 @@ export const StudentManagement: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-stone-200 text-stone-800">
                 {filtered.map((student) => {
-                  const stats = dbStore.calculateStudentAttendance(student.id);
-                  const isEligible = stats.attendancePercentage >= settings.min_attendance_threshold;
+                  const stats = attendanceStats[student.id];
+                  const percentage = stats?.attendancePercentage ?? null;
+                  const isEligible = percentage !== null && attendanceThreshold !== null && percentage >= attendanceThreshold;
 
                   return (
                     <tr key={student.id} className="hover:bg-stone-50/80 transition-colors">
@@ -343,9 +391,13 @@ export const StudentManagement: React.FC = () => {
                         )}
                       </td>
                       <td className="p-3 text-center">
-                        <span className={`font-bold ${isEligible ? 'text-emerald-700' : 'text-rose-600'}`}>
-                          {formatBengaliPercent(stats.attendancePercentage)}
-                        </span>
+                        {percentage === null ? (
+                          <span className="text-stone-400">তথ্য নেই</span>
+                        ) : (
+                          <span className={`font-bold ${attendanceThreshold === null ? 'text-stone-700' : isEligible ? 'text-emerald-700' : 'text-rose-600'}`}>
+                            {formatBengaliPercent(percentage)}
+                          </span>
+                        )}
                       </td>
                       <td className="p-3 text-center">
                         <button
@@ -538,7 +590,7 @@ export const StudentManagement: React.FC = () => {
             </div>
 
             {(() => {
-              const stats = dbStore.calculateStudentAttendance(guardianModalStudent.id);
+              const stats = attendanceStats[guardianModalStudent.id] || { attendancePercentage: null, absentCount: 0, totalClasses: 0 };
               return (
                 <div className="space-y-4 text-xs">
                   <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
@@ -556,8 +608,8 @@ export const StudentManagement: React.FC = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-stone-500">বর্তমান উপস্থিতি:</span>
-                      <span className={`font-bold ${stats.attendancePercentage >= settings.min_attendance_threshold ? 'text-emerald-700' : 'text-rose-600'}`}>
-                        {formatBengaliPercent(stats.attendancePercentage)}
+                      <span className="font-bold text-stone-800">
+                        {stats.attendancePercentage === null ? 'তথ্য নেই' : formatBengaliPercent(stats.attendancePercentage)}
                       </span>
                     </div>
                   </div>
@@ -566,36 +618,42 @@ export const StudentManagement: React.FC = () => {
                     নিচের যে কোনো বাটনে চাপ দিয়ে বার্তা পাঠানো যাবে। আপনার ডিভাইসের WhatsApp অথবা SMS অ্যাপ্লিকেশন স্বয়ংক্রিয়ভাবে প্রি-ফিল্ড বার্তা সহ খুলে যাবে।
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <a
-                      href={generateGuardianWhatsAppLink({
-                        guardianPhone: guardianModalStudent.guardian_phone || '',
-                        studentName: guardianModalStudent.full_name,
-                        rollNumber: guardianModalStudent.roll_number || '',
-                        attendancePercent: stats.attendancePercentage,
-                        recentAbsentCount: stats.absentCount,
-                      })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
-                    >
-                      <MessageSquare className="w-4 h-4" />
-                      <span>হোয়াটসঅ্যাপে নোটিফিকেশন</span>
-                    </a>
-
-                    <a
-                      href={generateGuardianSMSLink({
-                        guardianPhone: guardianModalStudent.guardian_phone || '',
-                        studentName: guardianModalStudent.full_name,
-                        rollNumber: guardianModalStudent.roll_number || '',
-                        attendancePercent: stats.attendancePercentage,
-                      })}
-                      className="py-2.5 px-4 bg-stone-800 hover:bg-stone-900 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
-                    >
-                      <Phone className="w-4 h-4" />
-                      <span>সরাসরি SMS পাঠান</span>
-                    </a>
-                  </div>
+                  {stats.attendancePercentage === null ? (
+                    <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                      উপস্থিতির নির্ভরযোগ্য তথ্য পাওয়া যায়নি। তথ্য ছাড়া অভিভাবককে উপস্থিতির হার পাঠানো হবে না।
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      <a
+                        href={generateGuardianWhatsAppLink({
+                          guardianPhone: guardianModalStudent.guardian_phone || '',
+                          studentName: guardianModalStudent.full_name,
+                          rollNumber: guardianModalStudent.roll_number || '',
+                          attendancePercent: stats.attendancePercentage,
+                          recentAbsentCount: stats.absentCount,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                        <span>হোয়াটসঅ্যাপে নোটিফিকেশন</span>
+                      </a>
+  
+                      <a
+                        href={generateGuardianSMSLink({
+                          guardianPhone: guardianModalStudent.guardian_phone || '',
+                          studentName: guardianModalStudent.full_name,
+                          rollNumber: guardianModalStudent.roll_number || '',
+                          attendancePercent: stats.attendancePercentage,
+                        })}
+                        className="py-2.5 px-4 bg-stone-800 hover:bg-stone-900 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
+                      >
+                        <Phone className="w-4 h-4" />
+                        <span>সরাসরি SMS পাঠান</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
               );
             })()}
