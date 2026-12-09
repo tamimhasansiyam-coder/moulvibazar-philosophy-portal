@@ -35,6 +35,18 @@ CREATE TABLE public.notice_comments (
   author_id uuid NOT NULL,
   comment_body text NOT NULL
 );
+CREATE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role = 'admin' AND p.status = 'active'
+  );
+$fn$;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notice_comments ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE ON public.profiles TO authenticated;
