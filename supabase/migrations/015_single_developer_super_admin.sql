@@ -266,23 +266,110 @@ GRANT EXECUTE ON FUNCTION public.is_active_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.current_user_role() TO anon, authenticated;
 
--- Remove the designated Developer from the public teacher directory if a linked row exists.
-DO $hide_developer_teacher$
+-- A linked teacher-directory row must also remain invisible to Department Admins.
+-- The boolean marker avoids exposing the private Developer UUID through an RPC.
+ALTER TABLE public.teachers
+  ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE OR REPLACE FUNCTION public.guard_private_developer_teacher_row()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  developer_id UUID;
 BEGIN
-  IF to_regclass('public.teachers') IS NOT NULL
-     AND EXISTS (
-       SELECT 1 FROM information_schema.columns
-       WHERE table_schema = 'public'
-         AND table_name = 'teachers'
-         AND column_name = 'profile_id'
-     ) THEN
-    UPDATE public.teachers
-    SET is_active = FALSE
-    WHERE profile_id = (
-      SELECT completed_user_id
-      FROM public.super_admin_bootstrap_state
-      WHERE singleton = TRUE
-    );
+  IF auth.uid() IS NULL THEN
+    IF COALESCE(auth.role(), '') = 'anon' THEN
+      RAISE EXCEPTION 'Anonymous clients cannot change teacher directory records.';
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+      RETURN OLD;
+    END IF;
+    RETURN NEW;
   END IF;
-END
-$hide_developer_teacher$;
+
+  SELECT completed_user_id
+    INTO developer_id
+  FROM public.super_admin_bootstrap_state
+  WHERE singleton = TRUE
+    AND completed_at IS NOT NULL;
+
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.is_private OR OLD.profile_id = developer_id THEN
+      IF auth.uid() IS DISTINCT FROM developer_id THEN
+        RAISE EXCEPTION 'The private Developer directory record cannot be changed by other accounts.';
+      END IF;
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF (NEW.is_private OR NEW.profile_id = developer_id)
+       AND auth.uid() IS DISTINCT FROM developer_id THEN
+      RAISE EXCEPTION 'Only the Developer account may create its private directory record.';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF OLD.is_private OR OLD.profile_id = developer_id
+     OR NEW.is_private OR NEW.profile_id = developer_id THEN
+    IF auth.uid() IS DISTINCT FROM developer_id THEN
+      RAISE EXCEPTION 'The private Developer directory record cannot be changed by other accounts.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS teachers_guard_private_developer_row ON public.teachers;
+CREATE TRIGGER teachers_guard_private_developer_row
+BEFORE INSERT OR UPDATE OR DELETE ON public.teachers
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_private_developer_teacher_row();
+
+DROP POLICY IF EXISTS "Hide private Developer teacher directory row" ON public.teachers;
+CREATE POLICY "Hide private Developer teacher directory row"
+  ON public.teachers
+  AS RESTRICTIVE
+  FOR SELECT
+  TO anon, authenticated
+  USING (NOT is_private OR profile_id = auth.uid());
+
+DROP POLICY IF EXISTS "Protect private Developer teacher directory update" ON public.teachers;
+CREATE POLICY "Protect private Developer teacher directory update"
+  ON public.teachers
+  AS RESTRICTIVE
+  FOR UPDATE
+  TO authenticated
+  USING (NOT is_private OR profile_id = auth.uid())
+  WITH CHECK (NOT is_private OR profile_id = auth.uid());
+
+DROP POLICY IF EXISTS "Protect private Developer teacher directory delete" ON public.teachers;
+CREATE POLICY "Protect private Developer teacher directory delete"
+  ON public.teachers
+  AS RESTRICTIVE
+  FOR DELETE
+  TO authenticated
+  USING (NOT is_private OR profile_id = auth.uid());
+
+DROP POLICY IF EXISTS "Protect private Developer teacher directory insert" ON public.teachers;
+CREATE POLICY "Protect private Developer teacher directory insert"
+  ON public.teachers
+  AS RESTRICTIVE
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (NOT is_private OR profile_id = auth.uid());
+
+UPDATE public.teachers
+SET is_private = TRUE,
+    is_active = FALSE
+WHERE profile_id = (
+  SELECT completed_user_id
+  FROM public.super_admin_bootstrap_state
+  WHERE singleton = TRUE
+);
+
+REVOKE ALL ON FUNCTION public.guard_private_developer_teacher_row() FROM PUBLIC, anon, authenticated;
