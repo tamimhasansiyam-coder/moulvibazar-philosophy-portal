@@ -1,3 +1,4 @@
+# Preview retry marker: no application code or runtime behavior changed.
 name: Auth Cutover Read-only Production Preflight
 
 on:
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout reconciliation branch
+      - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Validate database credential
@@ -36,6 +37,7 @@ jobs:
           umask 077
           env_file="$RUNNER_TEMP/pg-auth-preflight.env"
           report="$RUNNER_TEMP/auth-cutover-readonly-preflight.txt"
+          sql_file="$GITHUB_WORKSPACE/supabase/diagnostics/auth-cutover-readonly-preflight.sql"
           printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
           chmod 600 "$env_file"
           unset SUPABASE_DB_PASSWORD
@@ -49,7 +51,7 @@ jobs:
             echo
             echo "=== READ-ONLY SQL RESULTS ==="
             docker run --rm -i --env-file "$env_file" \
-              -v "$GITHUB_WORKSPACE/supabase/diagnostics/auth-cutover-readonly-preflight.sql:/tmp/auth-preflight.sql:ro" \
+              -v "$sql_file:/tmp/auth-preflight.sql:ro" \
               postgres:17-alpine \
               psql -X -v ON_ERROR_STOP=1 \
                 --host=aws-0-ap-southeast-1.pooler.supabase.com \
@@ -61,13 +63,13 @@ jobs:
                 -c "COMMIT"
             echo
             echo "=== SAFETY BOUNDARY ==="
-            echo "The SQL is executed inside a READ ONLY transaction. It inspects trigger/function definitions, role/status counts, constraints, RLS policies, and profile column grants."
-            echo "It does not read Auth user records, Vault secret values, or modify database objects, rows, roles, policies, triggers, settings, or project configuration."
+            echo "The SQL runs inside a READ ONLY transaction. It inspects trigger/function definitions, role/status counts, constraints, RLS policies, and profile column grants."
+            echo "It does not read Auth user records or Vault secret values, and it does not modify database objects, rows, roles, policies, triggers, settings, or project configuration."
           } | tee "$report"
 
           rm -f "$env_file"
 
-      - name: Upload restricted-scope metadata report
+      - name: Upload metadata-only audit report
         uses: actions/upload-artifact@v4
         with:
           name: auth-cutover-readonly-preflight-${{ github.run_id }}
