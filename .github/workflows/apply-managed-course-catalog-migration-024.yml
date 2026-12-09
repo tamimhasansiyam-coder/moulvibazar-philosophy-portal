@@ -60,7 +60,7 @@ jobs:
               IF EXISTS (SELECT upper(trim(code)) FROM public.courses GROUP BY upper(trim(code)) HAVING count(*) > 1) THEN RAISE EXCEPTION 'Duplicate normalized course codes exist; resolve them before Migration 024.'; END IF;
             END \$preflight\$"
             run_psql --single-transaction -f /workspace/supabase/migrations/024_managed_course_catalog.sql
-            run_psql -c "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name IN ('is_active','created_by','updated_by') ORDER BY column_name"
+            run_psql -c "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name IN ('is_active','updated_at') ORDER BY column_name"
             run_psql -c "DO \$verify\$ BEGIN
               IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.courses'::regclass) THEN RAISE EXCEPTION 'Courses RLS is disabled.'; END IF;
               IF NOT has_function_privilege('authenticated','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated RPC execution is missing.'; END IF;
