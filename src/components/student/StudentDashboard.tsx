@@ -56,9 +56,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       setSettings(workspace.settings);
       const applicableSessions = workspace.sessions.filter((session) => {
         const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === currentUser.id);
-        const sameAdmissionSession = session.academic_session
-          ? session.academic_session === currentUser.session
-          : hasRecord;
+        const sameAdmissionSession = !currentUser.session
+          ? hasRecord
+          : session.academic_session
+            ? session.academic_session === currentUser.session
+            : hasRecord;
         if (!sameAdmissionSession) return false;
         return hasRecord || (currentUser.semester ? session.semester.includes(currentUser.semester) : true);
       });
