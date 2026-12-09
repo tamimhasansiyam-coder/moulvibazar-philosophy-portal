@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import { loadAttendanceWorkspace, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
 import { 
@@ -28,12 +28,39 @@ interface AttendanceManagerProps {
 }
 
 export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUser }) => {
-  const settings = dbStore.getSettings();
-  const courses = dbStore.getCourses();
+  const [settings, setSettings] = useState({
+    id: '', late_credit_weight: 0.5, min_attendance_threshold: 75,
+    department_name: 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ',
+    head_of_department: 'বিভাগীয় প্রধান', contact_email: '', contact_phone: '', updated_at: new Date().toISOString(),
+  });
+  const [courses, setCourses] = useState<import('../../types').Course[]>([]);
+  const [sessions, setSessions] = useState<import('../../types').AttendanceSession[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
+  const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
+  const [attendanceDataError, setAttendanceDataError] = useState('');
   const [allStudents, setAllStudents] = useState<UserProfile[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentsLoadError, setStudentsLoadError] = useState('');
-  const sessions = dbStore.getSessions();
+  useEffect(() => {
+    let cancelled = false;
+    loadAttendanceWorkspace().then((workspace) => {
+      if (cancelled) return;
+      setCourses(workspace.courses);
+      setSettings(workspace.settings);
+      setSessions(workspace.sessions);
+      setAttendanceRecords(workspace.records);
+      if (workspace.courses[0]) {
+        setSelectedCourseId((current) => current || workspace.courses[0].id);
+        setSelectedSemester((current) => current || workspace.courses[0].semester);
+      }
+      setAttendanceDataLoading(false);
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      setAttendanceDataError(error instanceof Error ? error.message : 'হাজিরার তথ্য লোড করা যায়নি।');
+      setAttendanceDataLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,9 +196,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
   // Start editing past session
   const handleEditPastSession = (sessionId: string) => {
-    const sess = dbStore.getSessionById(sessionId);
+    const sess = sessions.find((item) => item.id === sessionId);
     if (!sess) return;
-    const records = dbStore.getRecordsBySession(sessionId);
+    const records = attendanceRecords.filter((record) => record.session_id === sessionId);
 
     setEditingSessionId(sessionId);
     setClassDate(sess.class_date);
@@ -195,7 +222,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   };
 
   // Save attendance session
-  const handleSaveAttendance = (e: React.FormEvent) => {
+  const handleSaveAttendance = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCourseId) {
       setMessage({ text: 'দয়া করে কোর্স নির্বাচন করুন।', type: 'error' });
@@ -203,7 +230,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     }
 
     const crs = courses.find((c) => c.id === selectedCourseId);
-    const courseTitle = crs?.title || 'কোর্স';
+    if (!crs) {
+      setMessage({ text: 'নির্বাচিত কোর্সটি সার্ভারে পাওয়া যায়নি।', type: 'error' });
+      return;
+    }
 
     const recordsToSave = eligibleStudents.map((s) => ({
       studentId: s.id,
@@ -217,36 +247,44 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     }
 
     setIsSaving(true);
-    setTimeout(() => {
-      const res = dbStore.saveAttendanceSession({
+    setMessage(null);
+    try {
+      await saveAttendanceSession({
         id: editingSessionId || undefined,
         classDate,
         courseId: selectedCourseId,
-        courseTitle,
+        courseTitle: crs.title,
         semester: selectedSemester,
         startTime,
         records: recordsToSave,
       });
-
+      const workspace = await loadAttendanceWorkspace();
+      setSessions(workspace.sessions);
+      setAttendanceRecords(workspace.records);
+      setMessage({ text: editingSessionId ? 'হাজিরা সফলভাবে হালনাগাদ করা হয়েছে।' : 'হাজিরা সফলভাবে Supabase-এ সংরক্ষণ করা হয়েছে।', type: 'success' });
+      setEditingSessionId(null);
+      setTimeout(() => {
+        setMessage(null);
+        setMode('list');
+      }, 1200);
+    } catch (error: unknown) {
+      setMessage({ text: error instanceof Error ? error.message : 'হাজিরা সংরক্ষণ করা যায়নি।', type: 'error' });
+    } finally {
       setIsSaving(false);
-      if (res.success) {
-        setMessage({ text: res.message, type: 'success' });
-        setEditingSessionId(null);
-        setTimeout(() => {
-          setMessage(null);
-          setMode('list');
-        }, 1200);
-      } else {
-        setMessage({ text: res.message, type: 'error' });
-      }
-    }, 400);
+    }
   };
 
-  const handleDeleteSession = (sessionId: string) => {
-    if (confirm('আপনি কি নিশ্চিত যে এই ক্লাসের সম্পূর্ণ হাজিরা রেকর্ড মুছে ফেলতে চান?')) {
-      dbStore.deleteAttendanceSession(sessionId);
+  const handleDeleteSession = async (sessionId: string) => {
+    if (!confirm('আপনি কি নিশ্চিত যে এই ক্লাসের সম্পূর্ণ হাজিরা রেকর্ড মুছে ফেলতে চান?')) return;
+    try {
+      await deleteAttendanceSession(sessionId);
+      const workspace = await loadAttendanceWorkspace();
+      setSessions(workspace.sessions);
+      setAttendanceRecords(workspace.records);
       setMessage({ text: 'হাজিরা সেশন সফলভাবে মুছে ফেলা হয়েছে।', type: 'success' });
       setTimeout(() => setMessage(null), 2000);
+    } catch (error: unknown) {
+      setMessage({ text: error instanceof Error ? error.message : 'হাজিরা সেশন মুছে ফেলা যায়নি।', type: 'error' });
     }
   };
 
@@ -294,6 +332,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           </button>
         </div>
       </div>
+
+      {attendanceDataError && <div className="p-4 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-xs">হাজিরার তথ্য লোড হয়নি: {attendanceDataError}</div>}
+      {attendanceDataLoading && <div className="p-4 rounded-xl bg-stone-50 text-stone-600 text-xs">Supabase থেকে হাজিরার তথ্য লোড হচ্ছে...</div>}
 
       {message && (
         <div className={`p-4 rounded-xl text-xs font-medium flex items-center gap-2.5 ${
@@ -516,7 +557,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
               <button
                 type="submit"
-                disabled={isSaving}
+                disabled={isSaving || attendanceDataLoading || Boolean(attendanceDataError) || studentsLoading || Boolean(studentsLoadError)}
                 className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white font-medium rounded-lg text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
@@ -546,7 +587,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           ) : (
             <div className="divide-y divide-stone-200">
               {sessions.map((sess) => {
-                const records = dbStore.getRecordsBySession(sess.id);
+                const records = attendanceRecords.filter((record) => record.session_id === sess.id);
                 const presentC = records.filter((r) => r.status === 'present').length;
                 const lateC = records.filter((r) => r.status === 'late').length;
                 const absentC = records.filter((r) => r.status === 'absent').length;
