@@ -70,6 +70,9 @@ jobs:
           }
           trap cleanup EXIT
 
+          docker exec restore-test-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE SCHEMA IF NOT EXISTS auth;"
+
           docker run --rm --network host \
             --env PGPASSWORD=temporary-restore-only \
             --volume "$RUNNER_TEMP:/backup:ro" \
