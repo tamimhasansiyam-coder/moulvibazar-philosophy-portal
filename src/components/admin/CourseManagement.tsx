@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, Plus, Pencil, Archive, RotateCcw, Trash2, Save, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 import { Course, UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 
 interface Props { currentUser: UserProfile | null; }
 type CourseForm = { code: string; title: string; semester: string; credits: string };
@@ -99,7 +100,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
             <input required maxLength={200} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="কোর্সের পূর্ণ নাম" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
           </label>
           <label className="text-xs text-stone-700 space-y-1">সেশন *
-            <input required maxLength={100} value={form.semester} onChange={e=>setForm({...form,semester:e.target.value})} placeholder="যেমন: ২০২৩-২০২৪" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
+            <AcademicSessionSelect required value={form.semester} onChange={(value)=>setForm({...form,semester:value})} className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
           </label>
           <label className="text-xs text-stone-700 space-y-1">ক্রেডিট
             <input required type="number" min="0" max="99" step="0.5" value={form.credits} onChange={e=>setForm({...form,credits:e.target.value})} className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
