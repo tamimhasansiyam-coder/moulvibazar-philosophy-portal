@@ -13,7 +13,7 @@ VALUES (TRUE, NULL, NULL)
 ON CONFLICT (singleton) DO NOTHING;
 
 ALTER TABLE public.super_admin_bootstrap_state ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.super_admin_bootstrap_state FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.super_admin_bootstrap_state FROM PUBLIC, anon, authenticated, service_role;
 
 DO $bind_developer$
 DECLARE
@@ -64,6 +64,46 @@ BEGIN
   END IF;
 END
 $bind_developer$;
+
+-- The binding is immutable after this migration completes. Only the migration's
+-- initial bootstrap block above can set it; even service_role cannot rewrite it.
+CREATE OR REPLACE FUNCTION public.prevent_super_admin_bootstrap_state_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'The Developer bootstrap binding is immutable.';
+  END IF;
+
+  IF OLD.completed_at IS NOT NULL OR OLD.completed_user_id IS NOT NULL THEN
+    IF NEW.completed_at IS DISTINCT FROM OLD.completed_at
+       OR NEW.completed_user_id IS DISTINCT FROM OLD.completed_user_id
+       OR NEW.singleton IS DISTINCT FROM OLD.singleton THEN
+      RAISE EXCEPTION 'The Developer bootstrap binding is immutable.';
+    END IF;
+  ELSE
+    IF auth.uid() IS NOT NULL OR COALESCE(auth.role(), '') <> ''
+       OR current_user NOT IN ('postgres', 'supabase_admin') THEN
+      RAISE EXCEPTION 'Only the trusted database migration owner can initialize the Developer binding.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS super_admin_bootstrap_state_immutable
+  ON public.super_admin_bootstrap_state;
+CREATE TRIGGER super_admin_bootstrap_state_immutable
+BEFORE UPDATE OR DELETE ON public.super_admin_bootstrap_state
+FOR EACH ROW
+EXECUTE FUNCTION public.prevent_super_admin_bootstrap_state_mutation();
+
+REVOKE ALL ON FUNCTION public.prevent_super_admin_bootstrap_state_mutation()
+  FROM PUBLIC, anon, authenticated, service_role;
 
 -- Enforce at most one Super Admin row even if a future write path is added.
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_single_super_admin_idx
@@ -166,11 +206,38 @@ AS $function$
 DECLARE
   developer_id UUID;
 BEGIN
-  -- SQL Editor and trusted service-role provisioning are the only non-user write paths.
+  -- Trusted SQL Editor/Auth provisioning may operate without an end-user UID.
+  -- Even service_role cannot create a second Super Admin or alter the bound Developer.
   IF auth.uid() IS NULL THEN
     IF COALESCE(auth.role(), '') NOT IN ('', 'service_role', 'supabase_auth_admin') THEN
       RAISE EXCEPTION 'A signed-in client must have a valid Auth user identity to change profile roles or status.';
     END IF;
+
+    IF auth.role() = 'service_role' THEN
+      SELECT completed_user_id
+        INTO developer_id
+      FROM public.super_admin_bootstrap_state
+      WHERE singleton = TRUE
+        AND completed_at IS NOT NULL;
+
+      IF OLD.id = developer_id
+         AND (
+           NEW.id IS DISTINCT FROM OLD.id
+           OR NEW.role IS DISTINCT FROM 'super_admin'
+           OR NEW.status IS DISTINCT FROM 'active'
+         ) THEN
+        RAISE EXCEPTION 'The designated Developer account cannot be changed or deactivated.';
+      END IF;
+
+      IF NEW.role = 'super_admin' AND NEW.id IS DISTINCT FROM developer_id THEN
+        RAISE EXCEPTION 'Only the designated Developer account may hold the Super Admin role.';
+      END IF;
+
+      IF OLD.role = 'super_admin' AND OLD.id IS DISTINCT FROM developer_id THEN
+        RAISE EXCEPTION 'An unauthorized Super Admin profile is blocked.';
+      END IF;
+    END IF;
+
     RETURN NEW;
   END IF;
 
