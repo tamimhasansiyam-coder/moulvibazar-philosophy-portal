@@ -4,8 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'src/lib/supabase/**'
-      - 'src/types/**'
+      - 'src/**'
       - 'docs/SUPABASE-AUTH-CUTOVER-INVENTORY.md'
       - '.github/workflows/supabase-auth-integration-check.yml'
       - 'package.json'
