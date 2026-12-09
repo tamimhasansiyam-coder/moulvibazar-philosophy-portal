@@ -169,7 +169,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
             {/* Academic Session */}
             <div>
               <label className="block text-xs font-medium text-stone-700 mb-1">
-                শিক্ষাবর্ষ <span className="text-rose-600">*</span>
+                সেশন <span className="text-rose-600">*</span>
               </label>
               <AcademicSessionSelect required value={formData.session} onChange={(value) => setFormData((prev) => ({ ...prev, session: value }))} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white" />
             </div>
