@@ -336,9 +336,12 @@ BEGIN
 
   IF TG_OP = 'INSERT' THEN
     IF (NEW.is_private OR NEW.profile_id = developer_id
-        OR (developer_email IS NOT NULL AND lower(COALESCE(NEW.email, '')) = lower(developer_email)))
-       AND auth.uid() IS DISTINCT FROM developer_id THEN
-      RAISE EXCEPTION 'Only the Developer account may create its private directory record.';
+        OR (developer_email IS NOT NULL AND lower(COALESCE(NEW.email, '')) = lower(developer_email))) THEN
+      IF auth.uid() IS DISTINCT FROM developer_id THEN
+        RAISE EXCEPTION 'Only the Developer account may create its private directory record.';
+      END IF;
+      NEW.is_private := TRUE;
+      NEW.is_active := FALSE;
     END IF;
     RETURN NEW;
   END IF;
@@ -350,6 +353,8 @@ BEGIN
     IF auth.uid() IS DISTINCT FROM developer_id THEN
       RAISE EXCEPTION 'The private Developer directory record cannot be changed by other accounts.';
     END IF;
+    NEW.is_private := TRUE;
+    NEW.is_active := FALSE;
   END IF;
 
   RETURN NEW;
