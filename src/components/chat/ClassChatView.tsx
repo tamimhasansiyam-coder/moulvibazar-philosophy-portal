@@ -8,6 +8,7 @@ import {
   sendClassChatMessage,
   updateClassChatMessage,
   deleteClassChatMessage,
+  deleteChatSession,
   setChatSessionActive,
   subscribeChatWorkspace,
 } from '../../lib/chat/repository';
@@ -19,7 +20,8 @@ import {
 import { 
   MessageSquare, 
   Send, 
-  Trash2, 
+  Trash2,
+  Pencil, 
   ShieldCheck, 
   AlertCircle, 
   GraduationCap, 
@@ -157,6 +159,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   };
 
   const selectedSession = sessions.find((s) => s.id === selectedSessionId);
+  const canDeleteSelectedSession = Boolean(isTeacher && selectedSession && (currentUser?.role !== 'teacher' || selectedSession.teacher_id === currentUser.id));
 
   // Create a discussion session in Supabase.
   const handleCreateSession = async (e: React.FormEvent) => {
@@ -186,6 +189,21 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       showFeedback(nextActive ? 'আলোচনা সেশন পুনরায় সক্রিয় করা হয়েছে।' : 'আলোচনা সেশনটি বন্ধ করা হয়েছে।', 'success');
     } catch (error) {
       showFeedback(getChatErrorMessage(error, 'সেশনের অবস্থা পরিবর্তন করা যায়নি।'), 'error');
+    }
+  };
+
+  // Permanently delete a session and every message in it (authorized server-side).
+  const handleDeleteSession = async (sessionId: string) => {
+    if (!window.confirm('এই সেশন এবং এর ভেতরের সব বার্তা স্থায়ীভাবে মুছে যাবে। আপনি কি নিশ্চিত?')) return;
+    try {
+      await deleteChatSession(sessionId);
+      setEditingMessageId(null);
+      setSessionMessages([]);
+      setSelectedSessionId('');
+      await refreshWorkspace();
+      showFeedback('সম্পূর্ণ সেশন ও সংশ্লিষ্ট সব বার্তা মুছে ফেলা হয়েছে।', 'success');
+    } catch (error) {
+      showFeedback(getChatErrorMessage(error, 'সেশন মুছে ফেলা যায়নি।'), 'error');
     }
   };
 
@@ -467,9 +485,20 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                     </p>
                   </div>
 
-                  {/* Teacher Control: Enable / Disable Live Chat Session */}
+                  {/* Teacher Control: Enable / Disable / Delete Session */}
                   {isTeacher && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canDeleteSelectedSession && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSession(selectedSession.id)}
+                          className="px-3 py-1.5 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                          title="এই সেশন ও এর সব বার্তা স্থায়ীভাবে মুছুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>সম্পূর্ণ সেশন মুছুন</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleToggleSession(selectedSession.id)}
@@ -510,7 +539,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                     </div>
                   ) : (
                     sessionMessages.map((msg) => {
-                      const isMe = msg.author_id === currentUser.id;
+                      const isMe = String(msg.author_id || '').toLowerCase() === String(currentUser.id || '').toLowerCase();
                       const isMsgTeacher = msg.author_role === 'admin';
 
                       return (
@@ -545,9 +574,13 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                               </div>
                             ) : <><p className="whitespace-pre-line">{msg.body}</p>{msg.edited_at && <span className="block mt-1 text-[10px] opacity-70">সম্পাদিত</span>}</>}
                           </div>
-                          {isMe && editingMessageId !== msg.id && <div className="flex gap-3 px-1 text-[10px]">
-                            <button type="button" onClick={() => { setEditingMessageId(msg.id); setEditingMessageBody(msg.body); }} className="text-stone-500 hover:text-emerald-800">সম্পাদনা</button>
-                            <button type="button" onClick={() => void handleDeleteChatMessage(msg.id)} className="text-rose-600 hover:text-rose-800">মুছুন</button>
+                          {isMe && editingMessageId !== msg.id && <div className="flex flex-wrap gap-2 px-1 pt-1">
+                            <button type="button" onClick={() => { setEditingMessageId(msg.id); setEditingMessageBody(msg.body); }} className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 shadow-xs hover:bg-emerald-50">
+                              <Pencil className="h-3 w-3" /> সম্পাদনা
+                            </button>
+                            <button type="button" onClick={() => void handleDeleteChatMessage(msg.id)} className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 shadow-xs hover:bg-rose-50">
+                              <Trash2 className="h-3 w-3" /> মুছুন
+                            </button>
                           </div>}
                         </div>
                       );
