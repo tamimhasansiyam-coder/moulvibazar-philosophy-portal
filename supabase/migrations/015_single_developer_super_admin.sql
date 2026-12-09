@@ -168,8 +168,8 @@ DECLARE
 BEGIN
   -- SQL Editor and trusted service-role provisioning are the only non-user write paths.
   IF auth.uid() IS NULL THEN
-    IF COALESCE(auth.role(), '') = 'anon' THEN
-      RAISE EXCEPTION 'Anonymous clients cannot change profile roles or status.';
+    IF COALESCE(auth.role(), '') NOT IN ('', 'service_role', 'supabase_auth_admin') THEN
+      RAISE EXCEPTION 'A signed-in client must have a valid Auth user identity to change profile roles or status.';
     END IF;
     RETURN NEW;
   END IF;
@@ -305,8 +305,8 @@ DECLARE
   developer_email TEXT;
 BEGIN
   IF auth.uid() IS NULL THEN
-    IF COALESCE(auth.role(), '') = 'anon' THEN
-      RAISE EXCEPTION 'Anonymous clients cannot change teacher directory records.';
+    IF COALESCE(auth.role(), '') NOT IN ('', 'service_role', 'supabase_auth_admin') THEN
+      RAISE EXCEPTION 'A signed-in client must have a valid Auth user identity to change teacher directory records.';
     END IF;
     IF TG_OP = 'DELETE' THEN
       RETURN OLD;
