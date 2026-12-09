@@ -57,6 +57,7 @@ jobs:
               IF to_regclass('public.attendance_sessions') IS NULL OR to_regclass('public.courses') IS NULL OR to_regclass('public.profiles') IS NULL OR to_regclass('public.audit_logs') IS NULL THEN RAISE EXCEPTION 'Required production tables are missing.'; END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='attendance_sessions' AND column_name='course_id' AND is_nullable='YES') THEN RAISE EXCEPTION 'attendance_sessions.course_id must exist and allow NULL for ON DELETE SET NULL.'; END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details' AND data_type='text') THEN RAISE EXCEPTION 'audit_logs.details must be TEXT.'; END IF;
+              IF EXISTS (SELECT upper(trim(code)) FROM public.courses GROUP BY upper(trim(code)) HAVING count(*) > 1) THEN RAISE EXCEPTION 'Duplicate normalized course codes exist; resolve them before Migration 024.'; END IF;
             END \$preflight\$"
             run_psql --single-transaction -f /workspace/supabase/migrations/024_managed_course_catalog.sql
             run_psql -c "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name IN ('is_active','created_by','updated_by') ORDER BY column_name"
