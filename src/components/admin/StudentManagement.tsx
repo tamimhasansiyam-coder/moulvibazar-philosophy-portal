@@ -488,7 +488,7 @@ export const StudentManagement: React.FC = () => {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
+                  <label className="block font-medium text-stone-700 mb-1">বর্ষ:</label>
                   <select value={editForm.semester} onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })} className="w-full px-3 py-1.5 border border-stone-300 rounded-md bg-white">
                     <option value="">বর্ষ নির্বাচন করুন</option>
                     {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
