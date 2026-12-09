@@ -1,0 +1,44 @@
+name: Supabase Auth Integration Checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/supabase/**'
+      - 'src/types/**'
+      - 'docs/SUPABASE-AUTH-CUTOVER-INVENTORY.md'
+      - '.github/workflows/supabase-auth-integration-check.yml'
+      - 'package.json'
+      - 'tsconfig.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-auth-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-validation:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
