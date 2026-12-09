@@ -1,0 +1,76 @@
+name: Student and Developer Super Admin Security Regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/tests/single_developer_super_admin.sql'
+      - '.github/workflows/student-super-admin-security-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-super-admin-security-regression
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Validate database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - name: Run rollback-only security regression tests
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-auth-test.env"
+          report="$RUNNER_TEMP/student-super-admin-security-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          cleanup() { rm -f "$env_file"; }
+          trap cleanup EXIT
+
+          {
+            echo "Student and Developer Super Admin Security Regression"
+            echo "Generated UTC: $(date -u +%FT%TZ)"
+            echo "Commit: $GITHUB_SHA"
+            echo
+            docker run --rm --env-file "$env_file" \
+              -v "$GITHUB_WORKSPACE:/workspace:ro" \
+              postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 \
+                --host=aws-0-ap-southeast-1.pooler.supabase.com \
+                --port=5432 \
+                --username=postgres.vhwoehyydvgkkooozzrt \
+                --dbname=postgres --no-password \
+                -f /workspace/supabase/tests/single_developer_super_admin.sql
+            echo
+            echo "RESULT: All rollback-only security regression tests passed."
+          } | tee "$report"
+          rm -f "$env_file"
+
+      - name: Upload security regression report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-super-admin-security-${{ github.run_id }}
+          path: ${{ runner.temp }}/student-super-admin-security-report.txt
+          if-no-files-found: error
+          retention-days: 14
