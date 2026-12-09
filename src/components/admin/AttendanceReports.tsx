@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
 import { UserProfile, Course, AttendanceSession, AttendanceRecord } from '../../types';
 import { 
