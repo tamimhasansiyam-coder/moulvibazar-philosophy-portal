@@ -396,7 +396,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
       {/* TAB 1: Live Chat & Discussion Sessions (Teacher-Managed) */}
       {activeTab === 'live-sessions' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-6">
           {/* Left Column: Teacher-Managed Sessions List (4 cols) */}
           <div className="lg:col-span-4 space-y-3">
             <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-700 flex items-center justify-between font-semibold">
@@ -470,9 +470,9 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           </div>
 
           {/* Right Column: Chat Room inside Selected Session (8 cols) */}
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 min-w-0 min-h-0 self-start">
             {selectedSession ? (
-              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70vh] min-h-0">
+              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70dvh] max-h-[70dvh] min-h-0 min-w-0 contain-layout">
                 {/* Session Title Header */}
                 <div className="shrink-0 p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
@@ -537,7 +537,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 </div>
 
                 {/* Messages Container */}
-                <div ref={messagesContainerRef} className="flex-1 min-h-0 p-4 overflow-y-auto overscroll-contain space-y-3 bg-stone-50/50">
+                <div ref={messagesContainerRef} className="flex-1 min-h-0 min-w-0 p-4 overflow-y-auto overscroll-contain [overflow-anchor:none] space-y-3 bg-stone-50/50">
                   {sessionMessages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-500 space-y-2">
                       <MessageSquare className="w-8 h-8 text-stone-300" />
