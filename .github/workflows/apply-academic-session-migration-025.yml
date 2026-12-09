@@ -53,19 +53,35 @@ jobs:
           }
           {
             echo "Supabase Academic Session Management Migration 025"
-            run_psql -c "DO \$check\$ BEGIN
+            run_psql -c "DO \$preflight\$ BEGIN
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_by')
-                THEN RAISE EXCEPTION 'Migration 024 must be applied first (courses.updated_by is missing).'; END IF;
-              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='semester')
+                THEN RAISE EXCEPTION 'Migration 024 must be applied first and courses session columns must exist.'; END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='session')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='class_routines' AND column_name='semester')
                 OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='class_routines' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='study_materials' AND column_name='semester')
                 OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='study_materials' AND column_name='updated_at')
-                THEN RAISE EXCEPTION 'Required academic updated_at columns are missing.'; END IF;
-              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details')
-                THEN RAISE EXCEPTION 'Required audit_logs.details column is missing.'; END IF;
-            END \$check\$"
+                THEN RAISE EXCEPTION 'Required profile, routine, or study-material session/update columns are missing.'; END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_id')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_name')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='action')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='resource_type')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='resource_id')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details' AND data_type='text')
+                THEN RAISE EXCEPTION 'Required audit_logs columns or TEXT details field are missing.'; END IF;
+            END \$preflight\$"
             run_psql --single-transaction -f /workspace/supabase/migrations/025_academic_session_management.sql
-            run_psql -c "SELECT relrowsecurity AS academic_sessions_rls_enabled FROM pg_class WHERE oid='public.academic_sessions'::regclass"
-            run_psql -c "SELECT has_function_privilege('authenticated','public.manage_academic_session(text,uuid,text)','EXECUTE') AS authenticated_execute, has_function_privilege('anon','public.manage_academic_session(text,uuid,text)','EXECUTE') AS anon_execute"
+            run_psql -c "DO \$verify\$ BEGIN
+              IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.academic_sessions'::regclass) THEN RAISE EXCEPTION 'Academic sessions RLS is disabled.'; END IF;
+              IF NOT has_function_privilege('authenticated','public.manage_academic_session(text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated RPC execution is missing.'; END IF;
+              IF has_function_privilege('anon','public.manage_academic_session(text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous RPC execution must be denied.'; END IF;
+              IF NOT has_table_privilege('authenticated','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Authenticated session reads are missing.'; END IF;
+              IF has_table_privilege('anon','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Anonymous session reads must be denied.'; END IF;
+              IF has_table_privilege('authenticated','public.academic_sessions','INSERT') OR has_table_privilege('authenticated','public.academic_sessions','UPDATE') OR has_table_privilege('authenticated','public.academic_sessions','DELETE') THEN RAISE EXCEPTION 'Direct authenticated session writes must be denied.'; END IF;
+            END \$verify\$"
             echo "RESULT: academic session schema, prerequisite columns, and role-bound RPC verified."
           } | tee "$report"
       - name: Upload migration verification report
