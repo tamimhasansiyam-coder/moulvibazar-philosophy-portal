@@ -1,51 +1,63 @@
 import React, { useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import { signInWithPassword } from '../../lib/supabase/auth';
+import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
-import { LogIn, Key, Mail, AlertCircle, ShieldCheck, GraduationCap, X, Eye, EyeOff } from 'lucide-react';
+import { LogIn, Key, Mail, AlertCircle, GraduationCap, X, Eye, EyeOff } from 'lucide-react';
 
 interface LoginFormProps {
   onSuccess: (user: UserProfile) => void;
   onClose: () => void;
   onSwitchToRegister: () => void;
+  onSwitchToTeacher: () => void;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwitchToRegister }) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwitchToRegister, onSwitchToTeacher }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotNotice, setShowForgotNotice] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState('');
+  const [isResetLoading, setIsResetLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleForgotPassword = async () => {
+    setErrorMsg('');
+    setForgotMsg('');
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg('পাসওয়ার্ড রিসেটের জন্য আগে নিবন্ধিত ইমেইল ঠিকানা লিখুন।');
+      return;
+    }
+    if (!supabase) {
+      setErrorMsg('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
+      return;
+    }
+    setIsResetLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: window.location.origin,
+    });
+    setIsResetLoading(false);
+    if (error) setErrorMsg(error.message);
+    else setForgotMsg('পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। আপনার ইমেইল ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!email.trim()) {
-      setErrorMsg('দয়া করে আপনার ইমেইল ঠিকানা প্রদান করুন।');
+    if (!email.trim() || !password) {
+      setErrorMsg('ইমেইল ও পাসওয়ার্ড প্রদান করুন।');
       return;
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      const res = dbStore.login(email, password);
-      setIsLoading(false);
-      if (res.success && res.user) {
-        onSuccess(res.user);
-      } else {
-        setErrorMsg(res.message || 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।');
-      }
-    }, 400);
-  };
+    const result = await signInWithPassword(email, password);
+    setIsLoading(false);
 
-  // Demo accounts helper
-  const handleQuickLogin = (role: 'admin' | 'student') => {
-    if (role === 'admin') {
-      setEmail('head.philosophy@mgc.ac.bd');
-      setPassword('admin123');
-    } else {
-      setEmail('noman.student@mgc.ac.bd');
-      setPassword('student123');
+    if (result.success && result.user) {
+      onSuccess(result.user);
+    } else if (!result.success) {
+      setErrorMsg(result.message);
     }
   };
 
@@ -69,31 +81,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
           <p className="text-stone-400 text-xs mt-1">
             শিক্ষার্থী ও শিক্ষকমণ্ডলীর জন্য সমন্বিত পোর্টাল
           </p>
-        </div>
-
-        {/* Quick Demo Selector */}
-        <div className="p-4 bg-stone-50 border-b border-stone-200">
-          <p className="text-xs font-medium text-stone-600 mb-2">
-            দ্রুত যাচাইয়ের জন্য ডেমো অ্যাকাউন্ট নির্বাচন করুন:
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin')}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>বিভাগীয় প্রধান (অ্যাডমিন)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('student')}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>শিক্ষার্থী</span>
-            </button>
-          </div>
         </div>
 
         {/* Form Body */}
@@ -129,15 +116,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
               </label>
               <button
                 type="button"
-                onClick={() => setShowForgotNotice(!showForgotNotice)}
-                className="text-xs text-emerald-800 hover:underline cursor-pointer"
+                onClick={() => { setShowForgotNotice(true); void handleForgotPassword(); }}
+                disabled={isResetLoading}
+                className="text-xs text-emerald-800 hover:underline disabled:opacity-50 cursor-pointer"
               >
-                পাসওয়ার্ড ভুলে গেছেন?
+                {isResetLoading ? 'লিংক পাঠানো হচ্ছে...' : 'পাসওয়ার্ড ভুলে গেছেন?'}
               </button>
             </div>
             {showForgotNotice && (
-              <div className="mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 leading-relaxed animate-in fade-in duration-150">
-                পাসওয়ার্ড পুনরুদ্ধারের জন্য বিভাগীয় কার্যালয়ে অথবা প্রধান শিক্ষকের সাথে সরাসরি যোগাযোগ করুন।
+              <div className={`mb-2 p-2.5 rounded-lg text-xs leading-relaxed animate-in fade-in duration-150 ${forgotMsg ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-900'}`}>
+                {forgotMsg || 'আপনার ইমেইল ঠিকানায় রিসেট লিংক পাঠানোর অনুরোধ করা হচ্ছে।'}
               </div>
             )}
             <div className="relative">
@@ -175,15 +163,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
             <span>{isLoading ? 'প্রবেশ করা হচ্ছে...' : 'লগইন করুন'}</span>
           </button>
 
-          <div className="pt-3 text-center text-xs text-stone-600 border-t border-stone-200">
-            নতুন শিক্ষার্থী?{' '}
-            <button
-              type="button"
-              onClick={onSwitchToRegister}
-              className="text-emerald-800 font-semibold hover:underline"
-            >
-              এখানে নিবন্ধন করুন
-            </button>
+          <div className="pt-3 border-t border-stone-200 space-y-3">
+            <p className="text-center text-xs text-stone-500">নতুন অ্যাকাউন্ট নিবন্ধন</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={onSwitchToRegister}
+                className="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-semibold text-stone-700 hover:border-emerald-700 hover:text-emerald-800 transition-colors">
+                শিক্ষার্থী নিবন্ধন
+              </button>
+              <button type="button" onClick={onSwitchToTeacher}
+                className="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-semibold text-stone-700 hover:border-emerald-700 hover:text-emerald-800 transition-colors">
+                শিক্ষক নিবন্ধন
+              </button>
+            </div>
           </div>
         </form>
       </div>

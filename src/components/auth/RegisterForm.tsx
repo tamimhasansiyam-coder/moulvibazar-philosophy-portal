@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import { signUpStudent } from '../../lib/supabase/auth';
 import { UserProfile } from '../../types';
 import { UserPlus, AlertCircle, CheckCircle2, X, GraduationCap, Eye, EyeOff } from 'lucide-react';
 
@@ -34,59 +34,48 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
     setErrorMsg('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setSuccessMsg('');
 
-    // Validation
-    if (!formData.fullName.trim()) {
-      setErrorMsg('শিক্ষার্থীর পূর্ণ নাম আবশ্যক।');
-      return;
-    }
-    if (!formData.rollNumber.trim()) {
-      setErrorMsg('রোল নম্বর আবশ্যক।');
-      return;
-    }
-    if (!formData.regNumber.trim()) {
-      setErrorMsg('রেজিস্ট্রেশন নম্বর আবশ্যক।');
+    if (!formData.fullName.trim() || !formData.rollNumber.trim() || !formData.regNumber.trim()) {
+      setErrorMsg('নাম, রোল নম্বর ও রেজিস্ট্রেশন নম্বর পূরণ করুন।');
       return;
     }
     if (!formData.email.trim() || !formData.email.includes('@')) {
       setErrorMsg('সঠিক ইমেইল ঠিকানা প্রদান করুন।');
       return;
     }
-    if (!formData.phone.trim()) {
-      setErrorMsg('শিক্ষার্থীর মোবাইল নম্বর আবশ্যক।');
+    if (!formData.phone.trim() || !formData.guardianPhone.trim()) {
+      setErrorMsg('শিক্ষার্থী ও অভিভাবকের মোবাইল নম্বর দিন।');
       return;
     }
-    if (!formData.guardianPhone.trim()) {
-      setErrorMsg('অভিভাবকের মোবাইল নম্বর আবশ্যক।');
-      return;
-    }
-    if (formData.password.length < 6) {
-      setErrorMsg('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+    if (formData.password.length < 8) {
+      setErrorMsg('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
       return;
     }
     if (formData.password !== formData.confirmPassword) {
-      setErrorMsg('পাসওয়ার্ড ও নিশ্চিতকরণ পাসওয়ার্ড মিলছে না।');
+      setErrorMsg('পাসওয়ার্ড ও নিশ্চিতকরণ পাসওয়ার্ড মিলছে না।');
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const res = dbStore.registerStudent(formData);
-      setIsSubmitting(false);
+    const result = await signUpStudent(formData);
+    setIsSubmitting(false);
 
-      if (res.success && res.student) {
-        setSuccessMsg(res.message);
-        setTimeout(() => {
-          dbStore.setCurrentUser(res.student!);
-          onSuccess(res.student!);
-        }, 1000);
-      } else {
-        setErrorMsg(res.message);
-      }
-    }, 500);
+    if (!result.success) {
+      setErrorMsg(result.message);
+      return;
+    }
+
+    if (result.user) {
+      setSuccessMsg('নিবন্ধন সম্পন্ন হয়েছে।');
+      window.setTimeout(() => onSuccess(result.user!), 700);
+      return;
+    }
+
+    setSuccessMsg(result.message || 'নিবন্ধন গ্রহণ করা হয়েছে। ইমেইল যাচাই সম্পন্ন হলে লগইন করুন।');
   };
 
   return (
@@ -123,7 +112,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
           {successMsg && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
-              <span>{successMsg}</span>
+              <span className="whitespace-pre-line leading-relaxed">{successMsg}</span>
             </div>
           )}
 
@@ -302,7 +291,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
                 required
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="কমপক্ষে ৬ অক্ষর"
+                placeholder="কমপক্ষে ৮ অক্ষর"
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
               />
             </div>
@@ -335,15 +324,10 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
             </button>
           </div>
 
-          <div className="text-center text-xs text-stone-600 border-t border-stone-200 pt-3">
-            ইতিমধ্যে অ্যাকাউন্ট আছে?{' '}
-            <button
-              type="button"
-              onClick={onSwitchToLogin}
-              className="text-emerald-800 font-semibold hover:underline"
-            >
-              এখানে লগইন করুন
-            </button>
+          <div className="text-center text-xs text-stone-600 border-t border-stone-200 pt-3 space-y-2">
+            <p>ইতিমধ্যে অ্যাকাউন্ট আছে?{' '}
+              <button type="button" onClick={onSwitchToLogin} className="text-emerald-800 font-semibold hover:underline">এখানে লগইন করুন</button>
+            </p>
           </div>
         </form>
       </div>

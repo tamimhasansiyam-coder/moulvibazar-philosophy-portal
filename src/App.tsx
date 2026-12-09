@@ -1,17 +1,25 @@
 import React, { useState, useEffect } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { dbStore } from './lib/db/store';
+import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
+import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { HomePage } from './components/public/HomePage';
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
+import { TeacherRegisterForm } from './components/auth/TeacherRegisterForm';
 import { StudentDashboard } from './components/student/StudentDashboard';
+import { TeacherDashboard } from './components/teacher/TeacherDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+import { DeveloperDashboard } from './components/developer/DeveloperDashboard';
 import { AttendanceManager } from './components/admin/AttendanceManager';
 import { AttendanceReports } from './components/admin/AttendanceReports';
 import { StudentManagement } from './components/admin/StudentManagement';
 import { DepartmentSettings } from './components/admin/DepartmentSettings';
+import { TeacherManagement } from './components/admin/TeacherManagement';
+import { AccountRoleManagement } from './components/admin/AccountRoleManagement';
 import { NoticeList } from './components/notices/NoticeList';
 import { NoticeDetail } from './components/notices/NoticeDetail';
 import { ClassRoutineView } from './components/routine/ClassRoutineView';
@@ -23,52 +31,135 @@ import { EmailVerificationModal } from './components/auth/EmailVerificationModal
 import { VerticalMenuDrawer } from './components/layout/VerticalMenuDrawer';
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => dbStore.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
+  const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
 
   // Modals & Drawers
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showTeacherRegisterModal, setShowTeacherRegisterModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [pendingApprovalNotice, setPendingApprovalNotice] = useState(false);
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
 
-  // Subscribe to DB changes
+  // Restore only a server-verified Supabase session; discard legacy localStorage auth.
   useEffect(() => {
-    const unsubscribe = dbStore.subscribe(() => {
-      setCurrentUser(dbStore.getCurrentUser());
+    dbStore.setCurrentUser(null);
+    let mounted = true;
+
+    getCurrentAuthProfile().then((result) => {
+      if (!mounted) return;
+      if (result.success && result.user) {
+        dbStore.setCurrentUser(result.user);
+        setCurrentUser(result.user);
+      } else if (result.message?.includes('অনুমোদনের অপেক্ষায়')) {
+        setPendingApprovalNotice(true);
+        void signOut();
+      }
     });
-    return () => unsubscribe();
+
+    let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
+    const authListener = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setShowChangePasswordModal(true);
+        // Defer the profile query until Supabase finishes its auth-state callback.
+        recoveryTimer = setTimeout(() => {
+          getCurrentAuthProfile().then((result) => {
+            if (mounted && result.success && result.user) {
+              dbStore.setCurrentUser(result.user);
+              setCurrentUser(result.user);
+            }
+          });
+        }, 0);
+      }
+    });
+
+    const unsubscribe = dbStore.subscribe(() => {
+      const storedUser = dbStore.getCurrentUser();
+      setCurrentUser(storedUser);
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+      if (recoveryTimer) clearTimeout(recoveryTimer);
+      authListener?.data.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Let Android/browser Back navigate through the in-app page history.
+  useEffect(() => {
+    const handleBrowserBack = () => {
+      setViewHistory((history) => {
+        if (history.length === 0) return history;
+        const previousView = history[history.length - 1];
+        setCurrentView(previousView);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return history.slice(0, -1);
+      });
+    };
+
+    window.addEventListener('popstate', handleBrowserBack);
+    return () => window.removeEventListener('popstate', handleBrowserBack);
   }, []);
 
   const handleNavigate = (view: string) => {
     // Route guards
-    if (view.startsWith('admin-') && currentUser?.role !== 'admin') {
+    if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
       setShowLoginModal(true);
+      return;
+    }
+    if (view === 'developer-console' && currentUser?.role !== 'super_admin') {
+      setCurrentView('home');
       return;
     }
     if (view === 'student-dashboard' && currentUser?.role !== 'student') {
       setShowLoginModal(true);
       return;
     }
-    if (view === 'chat' && !currentUser) {
+    if (view === 'teacher-dashboard' && currentUser?.role !== 'teacher') {
+      setShowLoginModal(true);
+      return;
+    }
+    if (['chat', 'notices', 'routine', 'materials'].includes(view) && !currentUser) {
       setShowLoginModal(true);
       return;
     }
 
+    if (view !== currentView) {
+      window.history.pushState({ portalNavigation: true }, '');
+      setViewHistory((history) => [...history, currentView]);
+    }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleBack = () => {
+    if (viewHistory.length > 0) {
+      window.history.back();
+    }
+  };
+
   const handleLoginSuccess = (user: UserProfile) => {
+    setViewHistory([]);
     setCurrentUser(user);
     setShowLoginModal(false);
-    if (user.role === 'admin') {
+    if (user.role === 'super_admin') {
+      setCurrentView('developer-console');
+    } else if (user.role === 'admin' || user.role === 'department_admin') {
       setCurrentView('admin-dashboard');
-    } else {
+    } else if (user.role === 'student') {
       setCurrentView('student-dashboard');
+    } else if (user.role === 'teacher') {
+      setCurrentView('teacher-dashboard');
+    } else {
+      setCurrentView('home');
     }
   };
 
@@ -78,13 +169,21 @@ export default function App() {
     setCurrentView('student-dashboard');
   };
 
-  const handleLogout = () => {
-    dbStore.logout();
+  const handleLogout = async () => {
+    await signOut();
+    setViewHistory([]);
+    dbStore.setCurrentUser(null);
     setCurrentUser(null);
     setCurrentView('home');
   };
 
   const handleSelectNotice = (id: string) => {
+    if (!currentUser) {
+      setShowLoginModal(true);
+      return;
+    }
+    window.history.pushState({ portalNavigation: true }, '');
+    setViewHistory((history) => [...history, currentView]);
     setSelectedNoticeId(id);
     setCurrentView('notice-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -102,12 +201,15 @@ export default function App() {
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenVerticalMenu={() => setShowVerticalMenu(true)}
         currentView={currentView}
+        canGoBack={viewHistory.length > 0}
+        onBack={handleBack}
       />
 
       {/* Main Content Area */}
       <main className="flex-1">
         {currentView === 'home' && (
           <HomePage
+            currentUser={currentUser}
             onNavigate={handleNavigate}
             onOpenLogin={() => setShowLoginModal(true)}
             onOpenRegister={() => setShowRegisterModal(true)}
@@ -153,7 +255,15 @@ export default function App() {
           />
         )}
 
-        {currentView === 'admin-dashboard' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'teacher-dashboard' && currentUser && currentUser.role === 'teacher' && (
+          <TeacherDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+        )}
+
+        {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+        )}
+
+        {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
           <AdminDashboard
             currentUser={currentUser}
             onNavigate={handleNavigate}
@@ -161,25 +271,46 @@ export default function App() {
           />
         )}
 
-        {currentView === 'admin-attendance' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-attendance' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AttendanceManager currentUser={currentUser} />
         )}
 
-        {currentView === 'admin-reports' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-reports' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AttendanceReports />
         )}
 
-        {currentView === 'admin-students' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-students' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <StudentManagement />
         )}
 
-        {currentView === 'admin-settings' && currentUser && currentUser.role === 'admin' && (
+        {currentView === 'admin-settings' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <DepartmentSettings currentUser={currentUser} />
+        )}
+
+        {currentView === 'admin-teachers' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
+          <TeacherManagement currentUser={currentUser} />
+        )}
+
+        {currentView === 'admin-accounts' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
+          <AccountRoleManagement currentUser={currentUser} />
         )}
       </main>
 
       {/* Institutional Footer */}
       <Footer />
+
+      {pendingApprovalNotice && (
+        <div className="fixed inset-0 z-[70] bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="pending-approval-title" className="w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl p-6 text-center">
+            <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h2 id="pending-approval-title" className="text-lg font-bold text-stone-900">আপনার অ্যাকাউন্টটি অনুমোদনের অপেক্ষায় রয়েছে</h2>
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">আপনার ইমেইল যাচাই সম্পন্ন হয়েছে। বিভাগীয় প্রধান আবেদনটি গ্রহণ করলে আপনার অ্যাকাউন্ট সক্রিয় হবে। অনুমোদনের আগে পোর্টালে লগইন করা যাবে না।</p>
+            <button type="button" onClick={() => setPendingApprovalNotice(false)} className="mt-5 w-full rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white py-2.5 text-sm font-semibold">ঠিক আছে</button>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       {showLoginModal && (
@@ -189,6 +320,10 @@ export default function App() {
           onSwitchToRegister={() => {
             setShowLoginModal(false);
             setShowRegisterModal(true);
+          }}
+          onSwitchToTeacher={() => {
+            setShowLoginModal(false);
+            setShowTeacherRegisterModal(true);
           }}
         />
       )}
@@ -204,6 +339,16 @@ export default function App() {
         />
       )}
 
+      {showTeacherRegisterModal && (
+        <TeacherRegisterForm
+          onClose={() => setShowTeacherRegisterModal(false)}
+          onSwitchToLogin={() => {
+            setShowTeacherRegisterModal(false);
+            setShowLoginModal(true);
+          }}
+        />
+      )}
+
       {showProfileModal && currentUser && (
         <ProfileEditModal
           currentUser={currentUser}
@@ -211,6 +356,29 @@ export default function App() {
           onUpdated={(updatedUser) => {
             setCurrentUser(updatedUser);
           }}
+        />
+      )}
+
+      {showVerificationModal && currentUser && (
+        <EmailVerificationModal
+          currentUser={currentUser}
+          onClose={() => setShowVerificationModal(false)}
+          onVerified={(updatedUser) => {
+            setCurrentUser(updatedUser);
+            dbStore.setCurrentUser(updatedUser);
+          }}
+        />
+      )}
+
+      {showChangePasswordModal && currentUser && (
+        <ChangePasswordModal
+          currentUser={currentUser}
+          isRecovery={isPasswordRecovery}
+          onClose={() => {
+            setShowChangePasswordModal(false);
+            setIsPasswordRecovery(false);
+          }}
+          onSuccess={() => setIsPasswordRecovery(false)}
         />
       )}
 
@@ -225,6 +393,8 @@ export default function App() {
         onOpenLogin={() => setShowLoginModal(true)}
         onOpenRegister={() => setShowRegisterModal(true)}
         onOpenProfileEdit={() => setShowProfileModal(true)}
+        onOpenChangePassword={() => setShowChangePasswordModal(true)}
+        onOpenVerification={() => setShowVerificationModal(true)}
       />
     </div>
   );

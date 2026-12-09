@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { dbStore } from '../../lib/db/store';
+import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
 import { 
   toBengaliNumber, 
@@ -29,8 +30,68 @@ interface AttendanceManagerProps {
 export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUser }) => {
   const settings = dbStore.getSettings();
   const courses = dbStore.getCourses();
-  const allStudents = dbStore.getStudents();
+  const [allStudents, setAllStudents] = useState<UserProfile[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [studentsLoadError, setStudentsLoadError] = useState('');
   const sessions = dbStore.getSessions();
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadActiveStudents = async () => {
+      if (!supabase) {
+        setStudentsLoadError('শিক্ষার্থী তালিকার সার্ভার সংযোগ পাওয়া যায়নি।');
+        setStudentsLoading(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
+        .eq('role', 'student')
+        .eq('status', 'active')
+        .order('created_at', { ascending: true });
+
+      if (cancelled) return;
+      if (error) {
+        setStudentsLoadError('অনুমোদিত শিক্ষার্থীদের তালিকা লোড হয়নি: ' + error.message);
+        setStudentsLoading(false);
+        return;
+      }
+
+      const activeStudents: UserProfile[] = (data || []).map((row: any) => ({
+        id: String(row.id),
+        full_name: String(row.full_name || ''),
+        roll_number: row.roll_number ? String(row.roll_number) : undefined,
+        reg_number: row.reg_number ? String(row.reg_number) : undefined,
+        session: row.session ? String(row.session) : undefined,
+        batch: row.batch ? String(row.batch) : undefined,
+        semester: row.semester ? String(row.semester) : undefined,
+        department: String(row.department || 'দর্শন বিভাগ'),
+        email: String(row.email || ''),
+        phone: row.phone ? String(row.phone) : undefined,
+        guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
+        address: row.address ? String(row.address) : undefined,
+        role: 'student',
+        status: 'active',
+        is_verified: false,
+        created_at: String(row.created_at || new Date().toISOString()),
+        updated_at: String(row.updated_at || new Date().toISOString()),
+      }));
+
+      setAllStudents(activeStudents);
+      setAttendanceMap((previous) => {
+        const next: Record<string, { status: AttendanceStatus; note: string }> = {};
+        activeStudents.forEach((student) => {
+          next[student.id] = previous[student.id] || { status: 'present', note: '' };
+        });
+        return next;
+      });
+      setStudentsLoading(false);
+    };
+
+    void loadActiveStudents();
+    return () => { cancelled = true; };
+  }, []);
 
   // Mode: 'new' | 'edit' | 'list'
   const [mode, setMode] = useState<'list' | 'create'>('create');
@@ -354,9 +415,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               </div>
             </div>
 
-            {eligibleStudents.length === 0 ? (
+            {studentsLoadError ? (
+              <div className="p-5 text-center text-rose-700 bg-rose-50 text-xs">{studentsLoadError}</div>
+            ) : studentsLoading ? (
+              <div className="p-12 text-center text-stone-500 text-xs">অনুমোদিত শিক্ষার্থীদের তালিকা লোড হচ্ছে...</div>
+            ) : eligibleStudents.length === 0 ? (
               <div className="p-12 text-center text-stone-500 text-xs">
-                প্রদত্ত শর্তের সাথে মিল রেখে কোনো শিক্ষার্থী পাওয়া যায়নি।
+                নির্বাচিত সেমিস্টারে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর সেমিস্টার ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
               </div>
             ) : (
               <div className="divide-y divide-stone-200">
