@@ -71,6 +71,7 @@ jobs:
           trap cleanup EXIT
 
           docker run --rm --network host \
+            --env PGPASSWORD=temporary-restore-only \
             --volume "$RUNNER_TEMP:/backup:ro" \
             --entrypoint pg_restore postgres:17-alpine \
             --host=127.0.0.1 --port=5432 --username=postgres \
