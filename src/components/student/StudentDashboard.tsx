@@ -37,16 +37,72 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onOpenChangePassword,
   onOpenVerification,
 }) => {
-  const settings = dbStore.getSettings();
-  const stats = dbStore.calculateStudentAttendance(currentUser.id);
-  const applicableSessions = dbStore.getSessions();
-  const allRecords = applicableSessions.map((session) => {
-    const record = dbStore.getRecordsBySession(session.id).find((r) => r.student_id === currentUser.id);
-    return {
-      session,
-      record,
-    };
-  }).filter((item) => item.record !== undefined);
+  const [settings, setSettings] = useState<AttendanceSettings>(dbStore.getSettings());
+  const [stats, setStats] = useState<StudentAttendanceStats>({
+    totalClasses: 0, presentCount: 0, lateCount: 0, absentCount: 0,
+    attendanceCredits: 0, attendancePercentage: 0, monthlyBreakdown: [], courseBreakdown: [],
+  });
+  const [allRecords, setAllRecords] = useState<{ session: AttendanceSession; record: AttendanceRecord }[]>([]);
+  const [attendanceLoading, setAttendanceLoading] = useState(true);
+  const [attendanceError, setAttendanceError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    loadAttendanceWorkspace().then((workspace) => {
+      if (cancelled) return;
+      setSettings(workspace.settings);
+      const applicableSessions = workspace.sessions.filter((session) => {
+        const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === currentUser.id);
+        return hasRecord || (currentUser.semester ? session.semester.includes(currentUser.semester) : true);
+      });
+      const studentRecords = applicableSessions.map((session) => ({
+        session,
+        record: workspace.records.find((record) => record.session_id === session.id && record.student_id === currentUser.id),
+      })).filter((item): item is { session: AttendanceSession; record: AttendanceRecord } => item.record !== undefined);
+      setAllRecords(studentRecords);
+
+      const months = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+      const monthly: Record<string, { total: number; present: number; late: number; absent: number; monthName: string }> = {};
+      const course: Record<string, { total: number; present: number; late: number; absent: number; title: string }> = {};
+      let presentCount = 0; let lateCount = 0; let absentCount = 0;
+      for (const session of applicableSessions) {
+        const record = workspace.records.find((item) => item.session_id === session.id && item.student_id === currentUser.id);
+        const status = record?.status || 'absent';
+        if (status === 'present') presentCount++;
+        else if (status === 'late') lateCount++;
+        else absentCount++;
+        const date = new Date(session.class_date);
+        const monthKey = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        const monthName = months[date.getMonth()] + ' ' + date.getFullYear();
+        if (!monthly[monthKey]) monthly[monthKey] = { total: 0, present: 0, late: 0, absent: 0, monthName };
+        monthly[monthKey].total++;
+        monthly[monthKey][status]++;
+        const courseKey = session.course_title;
+        if (!course[courseKey]) course[courseKey] = { total: 0, present: 0, late: 0, absent: 0, title: session.course_title };
+        course[courseKey].total++;
+        course[courseKey][status]++;
+      }
+      const totalClasses = applicableSessions.length;
+      const attendanceCredits = presentCount + lateCount * workspace.settings.late_credit_weight;
+      const attendancePercentage = totalClasses ? attendanceCredits / totalClasses * 100 : 0;
+      const monthlyBreakdown = Object.keys(monthly).sort().reverse().map((key) => {
+        const item = monthly[key];
+        return { monthKey: key, monthNameBengali: item.monthName, total: item.total, present: item.present, late: item.late, absent: item.absent, percentage: item.total ? (item.present + item.late * workspace.settings.late_credit_weight) / item.total * 100 : 0 };
+      });
+      const courseBreakdown = Object.values(course).map((item) => ({
+        courseTitle: item.title, total: item.total, present: item.present, late: item.late, absent: item.absent,
+        percentage: item.total ? (item.present + item.late * workspace.settings.late_credit_weight) / item.total * 100 : 0,
+      }));
+      setStats({ totalClasses, presentCount, lateCount, absentCount, attendanceCredits, attendancePercentage, monthlyBreakdown, courseBreakdown });
+      setAttendanceLoading(false);
+    }).catch((error: unknown) => {
+      if (!cancelled) {
+        setAttendanceError(error instanceof Error ? error.message : 'উপস্থিতির তথ্য লোড করা যায়নি।');
+        setAttendanceLoading(false);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [currentUser.id, currentUser.semester]);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [fullName, setFullName] = useState(currentUser.full_name);
@@ -236,6 +292,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </form>
         )}
       </div>
+
+      {attendanceError && <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">উপস্থিতির তথ্য লোড হয়নি: {attendanceError}</div>}
+      {attendanceLoading && <div className="p-4 rounded-xl bg-stone-50 text-stone-600 text-xs">Supabase থেকে উপস্থিতির তথ্য লোড হচ্ছে...</div>}
 
       {/* Attendance Big Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
