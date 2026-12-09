@@ -39,7 +39,7 @@ export const AttendanceReports: React.FC = () => {
       ]);
       if (profileResult.error) throw profileResult.error;
       if (cancelled) return;
-      setSettings(workspace.settings); setCourses(workspace.courses); setSessions(workspace.sessions); setRecords(workspace.records);
+      setSettings(workspace.settings); setCourses(workspace.courses.filter((course) => course.is_active !== false)); setSessions(workspace.sessions); setRecords(workspace.records);
       setStudents((profileResult.data || []).map((row: any) => ({
         id: String(row.id), full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined, reg_number: row.reg_number ? String(row.reg_number) : undefined,
