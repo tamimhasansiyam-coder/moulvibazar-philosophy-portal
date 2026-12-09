@@ -159,13 +159,15 @@ BEGIN
 
     RETURN saved_id;
   ELSIF p_action = 'archive' THEN
+    SELECT code INTO existing_code FROM public.courses WHERE id = p_course_id FOR UPDATE;
+    IF existing_code IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
     UPDATE public.courses SET is_active = false, updated_at = now()
     WHERE id = p_course_id RETURNING id INTO saved_id;
-    IF saved_id IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
   ELSIF p_action = 'restore' THEN
+    SELECT code INTO existing_code FROM public.courses WHERE id = p_course_id FOR UPDATE;
+    IF existing_code IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
     UPDATE public.courses SET is_active = true, updated_at = now()
     WHERE id = p_course_id RETURNING id INTO saved_id;
-    IF saved_id IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
   ELSIF p_action = 'delete' THEN
     SELECT code INTO existing_code FROM public.courses WHERE id = p_course_id;
     IF existing_code IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
