@@ -48,3 +48,12 @@ Status: planning and implementation groundwork only. This branch is isolated fro
 ## Required live-schema verification before Stage B
 
 The precise argument names and required metadata for `public.handle_new_auth_user()`, the full `public.profiles` column set, teacher application columns, and email-confirmation behavior must be verified against the actual function/schema. The client registration payload must match those definitions exactly. Do not guess these fields or modify the live function.
+
+
+## Additional schema-drift blocker confirmed from checked-in migrations
+
+- The checked-in `001_initial_schema.sql` constrains `profiles.role` to `student | admin` and defaults new profiles to `active`.
+- The live database audit shows the newer teacher application/teacher role workflow and a pending-registration path. The checked-in migration is therefore not a reliable representation of the live production schema.
+- The checked-in `002_rls_policies.sql` also contains older policies that do not represent the full live RLS policy set.
+- Consequently, do not apply old migrations to production as a way to "sync" the schema. First produce a read-only schema contract from the live database, reconcile migration history, and test changes against a separate staging project.
+- Frontend role normalization must explicitly account for the actual live role values (including teacher and department/super-admin roles where applicable) rather than mapping every non-student user to admin.
