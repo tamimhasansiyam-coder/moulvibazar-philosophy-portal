@@ -248,7 +248,11 @@ export default function App() {
           />
         )}
 
-        {currentView === 'course-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (\n          <CourseManagement currentUser={currentUser} />\n        )}\n\n        {currentView === 'routine' && (
+        {currentView === 'course-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
+          <CourseManagement currentUser={currentUser} />
+        )}
+
+        {currentView === 'routine' && (
           <ClassRoutineView currentUser={currentUser} />
         )}
 
