@@ -396,7 +396,6 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                   <input
                     type="text"
                     required
-                    required
                     value={formData.room_number}
                     onChange={(e) => setFormData({ ...formData, room_number: e.target.value })}
                     placeholder="কক্ষ ২০৪ (কলা ভবন)"
