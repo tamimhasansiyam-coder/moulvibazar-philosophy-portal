@@ -22,10 +22,17 @@ DECLARE
   stored_completed_at TIMESTAMPTZ;
   stored_developer_id UUID;
 BEGIN
-  SELECT count(*), min(id) FILTER (WHERE status = 'active')
-    INTO super_admin_count, active_super_admin_id
+  SELECT count(*)
+    INTO super_admin_count
   FROM public.profiles
   WHERE role = 'super_admin';
+
+  SELECT id
+    INTO active_super_admin_id
+  FROM public.profiles
+  WHERE role = 'super_admin'
+    AND status = 'active'
+  LIMIT 1;
 
   IF super_admin_count <> 1 OR active_super_admin_id IS NULL THEN
     RAISE EXCEPTION
@@ -159,8 +166,11 @@ AS $function$
 DECLARE
   developer_id UUID;
 BEGIN
-  -- SQL Editor / trusted server provisioning is the only non-user write path.
+  -- SQL Editor and trusted service-role provisioning are the only non-user write paths.
   IF auth.uid() IS NULL THEN
+    IF COALESCE(auth.role(), '') = 'anon' THEN
+      RAISE EXCEPTION 'Anonymous clients cannot change profile roles or status.';
+    END IF;
     RETURN NEW;
   END IF;
 
