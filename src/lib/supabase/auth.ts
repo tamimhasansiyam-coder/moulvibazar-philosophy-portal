@@ -50,6 +50,7 @@ async function profileFor(user: User): Promise<AuthResult> {
   if (rawProfile.role === 'super_admin') {
     const { data: isDeveloper, error: developerCheckError } = await supabase.rpc('is_designated_developer');
     if (developerCheckError || isDeveloper !== true) {
+      await supabase.auth.signOut();
       return { success: false, message: 'এই Super Admin পরিচয়টি অনুমোদিত Developer account নয়। নিরাপত্তার কারণে প্রবেশ বন্ধ করা হয়েছে।' };
     }
   }
