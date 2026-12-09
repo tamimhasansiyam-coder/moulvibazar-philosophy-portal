@@ -79,7 +79,8 @@ jobs:
               IF NOT has_function_privilege('authenticated','public.manage_academic_session(text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated RPC execution is missing.'; END IF;
               IF has_function_privilege('anon','public.manage_academic_session(text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous RPC execution must be denied.'; END IF;
               IF NOT has_table_privilege('authenticated','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Authenticated session reads are missing.'; END IF;
-              IF has_table_privilege('anon','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Anonymous session reads must be denied.'; END IF;
+              IF NOT has_table_privilege('anon','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Public registration must be able to read active session names.'; END IF;
+              IF has_table_privilege('anon','public.academic_sessions','INSERT') OR has_table_privilege('anon','public.academic_sessions','UPDATE') OR has_table_privilege('anon','public.academic_sessions','DELETE') THEN RAISE EXCEPTION 'Anonymous session writes must be denied.'; END IF;
               IF has_table_privilege('authenticated','public.academic_sessions','INSERT') OR has_table_privilege('authenticated','public.academic_sessions','UPDATE') OR has_table_privilege('authenticated','public.academic_sessions','DELETE') THEN RAISE EXCEPTION 'Direct authenticated session writes must be denied.'; END IF;
             END \$verify\$"
             echo "RESULT: academic session schema, prerequisite columns, and role-bound RPC verified."
