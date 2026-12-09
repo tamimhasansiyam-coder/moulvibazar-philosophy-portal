@@ -29,7 +29,7 @@ export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
       ...item,
       description: item.description || '',
     })) as StudyMaterial[],
-    courses: (courses.data || []) as Course[],
+    courses: (courses.data || []).filter((course: any) => course.is_active !== false) as Course[],
   };
 }
 
