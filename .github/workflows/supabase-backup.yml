@@ -17,14 +17,14 @@ jobs:
   backup:
     name: Create and encrypt database backup
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+    timeout-minutes: 30
 
     steps:
       - name: Validate required secrets
         shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           set -euo pipefail
           if [[ -z "$SUPABASE_DB_PASSWORD" ]]; then
@@ -41,13 +41,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gnupg
 
-      - name: Create PostgreSQL 17 custom-format dump
+      - name: Create and verify PostgreSQL 17 custom-format dump
         shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pgpass.env"
+          dump_file="$RUNNER_TEMP/mgc-philosophy-portal.dump"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+
+          cleanup() {
+            rm -f "$env_file"
+          }
+          trap cleanup EXIT
+
           docker run --rm --pull=always \
-            -e PGPASSWORD="$SUPABASE_DB_PASSWORD" \
-            -e PGSSLMODE=require \
+            --env-file "$env_file" \
             postgres:17-alpine \
             pg_dump \
               --host=aws-0-ap-southeast-1.pooler.supabase.com \
@@ -58,24 +71,34 @@ jobs:
               --no-owner \
               --no-acl \
               --no-password \
-            > "$RUNNER_TEMP/mgc-philosophy-portal.dump"
+            > "$dump_file"
 
-          test -s "$RUNNER_TEMP/mgc-philosophy-portal.dump"
+          test -s "$dump_file"
+          docker run --rm \
+            --volume "$RUNNER_TEMP:/backup:ro" \
+            --entrypoint pg_restore \
+            postgres:17-alpine \
+            --list /backup/mgc-philosophy-portal.dump > /dev/null
 
       - name: Encrypt backup before artifact upload
         shell: bash
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           set -euo pipefail
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase-fd 0 \
-            --symmetric --cipher-algo AES256 \
-            --output "$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg" \
-            "$RUNNER_TEMP/mgc-philosophy-portal.dump" \
-            <<< "$BACKUP_ENCRYPTION_KEY"
+          dump_file="$RUNNER_TEMP/mgc-philosophy-portal.dump"
+          encrypted_file="$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg"
 
-          rm -f "$RUNNER_TEMP/mgc-philosophy-portal.dump"
-          test -s "$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg"
-          sha256sum "$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg"
+          printf '%s' "$BACKUP_ENCRYPTION_KEY" | \
+            gpg --batch --yes --pinentry-mode loopback \
+              --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 \
+              --output "$encrypted_file" \
+              "$dump_file"
+
+          rm -f "$dump_file"
+          test -s "$encrypted_file"
+          sha256sum "$encrypted_file"
 
       - name: Upload encrypted backup (90-day retention)
         uses: actions/upload-artifact@v4
