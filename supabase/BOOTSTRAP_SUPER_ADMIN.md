@@ -14,7 +14,7 @@ The migration:
 - Rejects attempts to assign the Super Admin role to any other profile.
 - Restricts the Super Admin profile from anonymous and other authenticated SELECT paths.
 - Exposes only a boolean `is_designated_developer()` RPC to authenticated sessions; the UUID remains private.
-- Disables a linked public teacher-directory row for the Developer account, if one exists.
+- Marks any linked or email-matched teacher-directory row as private and inactive, and protects it from Department Admin reads or edits.
 
 ## Verification
 
