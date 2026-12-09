@@ -303,7 +303,7 @@ BEGIN
 
   IF TG_OP = 'DELETE' THEN
     IF OLD.is_private OR OLD.profile_id = developer_id
-       OR lower(COALESCE(OLD.email, '')) = lower(COALESCE(developer_email, '')) THEN
+       OR (developer_email IS NOT NULL AND lower(COALESCE(OLD.email, '')) = lower(developer_email)) THEN
       IF auth.uid() IS DISTINCT FROM developer_id THEN
         RAISE EXCEPTION 'The private Developer directory record cannot be changed by other accounts.';
       END IF;
@@ -313,7 +313,7 @@ BEGIN
 
   IF TG_OP = 'INSERT' THEN
     IF (NEW.is_private OR NEW.profile_id = developer_id
-        OR lower(COALESCE(NEW.email, '')) = lower(COALESCE(developer_email, '')))
+        OR (developer_email IS NOT NULL AND lower(COALESCE(NEW.email, '')) = lower(developer_email)))
        AND auth.uid() IS DISTINCT FROM developer_id THEN
       RAISE EXCEPTION 'Only the Developer account may create its private directory record.';
     END IF;
