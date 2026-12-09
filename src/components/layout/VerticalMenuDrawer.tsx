@@ -148,8 +148,15 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
     {
       id: 'course-management',
       label: 'কোর্স ব্যবস্থাপনা',
-      desc: 'কোর্স যোগ, সম্পাদনা, Archive ও Restore',
+      desc: 'কোর্স যোগ, সম্পাদনা, Archive ও Delete',
       icon: BookOpen,
+      show: isAdmin || isTeacher,
+    },
+    {
+      id: 'session-management',
+      label: 'সেশন ব্যবস্থাপনা',
+      desc: 'শিক্ষাবর্ষ/সেশন যোগ, সম্পাদনা, Archive ও Delete',
+      icon: CalendarDays,
       show: isAdmin || isTeacher,
     },
     {
