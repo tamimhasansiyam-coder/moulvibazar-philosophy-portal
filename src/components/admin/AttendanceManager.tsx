@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { loadAttendanceWorkspace, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { 
   toBengaliNumber, 
   formatBengaliDate, 
@@ -253,7 +254,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     }));
 
     if (recordsToSave.length === 0) {
-      setMessage({ text: 'এই সেমিস্টারে কোনো যোগ্য শিক্ষার্থী পাওয়া যায়নি।', type: 'error' });
+      setMessage({ text: 'এই বর্ষে কোনো যোগ্য শিক্ষার্থী পাওয়া যায়নি।', type: 'error' });
       return;
     }
 
@@ -424,13 +425,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 <label className="block font-medium text-stone-700 mb-1">
                   সেশন <span className="text-rose-600">*</span>
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={selectedSemester}
-                  onChange={(e) => setSelectedSemester(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
-                />
+                <AcademicSessionSelect required value={selectedSemester} onChange={setSelectedSemester} />
               </div>
 
               {/* Start Time */}
@@ -490,7 +485,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               <div className="p-12 text-center text-stone-500 text-xs">অনুমোদিত শিক্ষার্থীদের তালিকা লোড হচ্ছে...</div>
             ) : eligibleStudents.length === 0 ? (
               <div className="p-12 text-center text-stone-500 text-xs">
-                নির্বাচিত সেশনে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর সেমিস্টার ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
+                নির্বাচিত বর্ষে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর বর্ষ ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
               </div>
             ) : (
               <div className="divide-y divide-stone-200">
