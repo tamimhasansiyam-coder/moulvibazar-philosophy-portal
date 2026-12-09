@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { loadAttendanceWorkspace, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
-import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { 
   toBengaliNumber, 
   formatBengaliDate, 
@@ -229,7 +228,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       return;
     }
     if (!selectedSemester.trim()) {
-      setMessage({ text: 'দয়া করে সেশন লিখুন।', type: 'error' });
+      setMessage({ text: 'দয়া করে বর্ষ নির্বাচন করুন।', type: 'error' });
       return;
     }
 
@@ -423,9 +422,12 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               {/* Semester */}
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  সেশন <span className="text-rose-600">*</span>
+                  বর্ষ <span className="text-rose-600">*</span>
                 </label>
-                <AcademicSessionSelect required value={selectedSemester} onChange={setSelectedSemester} />
+                <select required value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden">
+                  <option value="">বর্ষ নির্বাচন করুন</option>
+                  {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
               </div>
 
               {/* Start Time */}
@@ -452,7 +454,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   শিক্ষার্থী তালিকা ({toBengaliNumber(eligibleStudents.length)} জন শিক্ষার্থী)
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত সেশনের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
+                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত বর্ষের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
                 </p>
               </div>
 
