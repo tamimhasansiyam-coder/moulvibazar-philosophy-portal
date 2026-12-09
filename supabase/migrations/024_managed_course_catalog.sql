@@ -72,6 +72,8 @@ DECLARE
   actor_role TEXT;
   saved_id UUID;
   existing_code TEXT;
+  existing_title TEXT;
+  existing_semester TEXT;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'A signed-in account is required.';
@@ -98,6 +100,27 @@ BEGIN
       VALUES (upper(trim(p_code)), trim(p_title), trim(p_semester), p_credits, auth.uid(), auth.uid())
       RETURNING id INTO saved_id;
     ELSE
+      SELECT code, title, semester
+        INTO existing_code, existing_title, existing_semester
+      FROM public.courses
+      WHERE id = p_course_id
+      FOR UPDATE;
+
+      IF existing_code IS NULL THEN
+        RAISE EXCEPTION 'Course not found.';
+      END IF;
+
+      IF (existing_code IS DISTINCT FROM upper(trim(p_code))
+          OR existing_title IS DISTINCT FROM trim(p_title)
+          OR existing_semester IS DISTINCT FROM trim(p_semester))
+         AND (
+           EXISTS (SELECT 1 FROM public.attendance_sessions WHERE course_id = p_course_id)
+           OR EXISTS (SELECT 1 FROM public.class_routines WHERE course_code = existing_code)
+           OR EXISTS (SELECT 1 FROM public.study_materials WHERE course_code = existing_code)
+         ) THEN
+        RAISE EXCEPTION 'This course has linked academic records. Archive it and create a new course instead of changing its code, title, or session; historical records were preserved.';
+      END IF;
+
       UPDATE public.courses
       SET code = upper(trim(p_code)),
           title = trim(p_title),
