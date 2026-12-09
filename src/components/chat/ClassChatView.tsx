@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { dbStore } from '../../lib/db/store';
+import {
+  createChatSession,
+  createTeacherDirective,
+  deleteTeacherDirective,
+  loadChatWorkspace,
+  loadSessionMessages,
+  sendClassChatMessage,
+  setChatSessionActive,
+  subscribeChatWorkspace,
+} from '../../lib/chat/repository';
 import { UserProfile, TeacherDirective, TeacherChatSession, ClassChatMessage } from '../../types';
 import { 
   formatBengaliDateTime, 
@@ -34,12 +43,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [activeTab, setActiveTab] = useState<'live-sessions' | 'teacher-directives'>('live-sessions');
 
   // Teacher-managed discussion sessions
-  const [sessions, setSessions] = useState<TeacherChatSession[]>(() => dbStore.getChatSessions());
-  const [selectedSessionId, setSelectedSessionId] = useState<string>(() => {
-    const list = dbStore.getChatSessions();
-    const active = list.find((s) => s.is_active);
-    return active ? active.id : (list[0]?.id || '');
-  });
+  const [sessions, setSessions] = useState<TeacherChatSession[]>([]);
+  const [selectedSessionId, setSelectedSessionId] = useState<string>('');
 
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [sessionForm, setSessionForm] = useState({
@@ -49,7 +54,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   });
 
   // Directives state
-  const [directives, setDirectives] = useState<TeacherDirective[]>(() => dbStore.getTeacherDirectives());
+  const [directives, setDirectives] = useState<TeacherDirective[]>([]);
   const [showDirectiveModal, setShowDirectiveModal] = useState(false);
   const [directiveForm, setDirectiveForm] = useState({
     title: '',
@@ -65,26 +70,60 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
   const [notification, setNotification] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // Subscribe to DB updates
+  const refreshWorkspace = async () => {
+    const workspace = await loadChatWorkspace();
+    setSessions(workspace.sessions);
+    setDirectives(workspace.directives);
+    setSelectedSessionId((current) => (
+      current && workspace.sessions.some((session) => session.id === current)
+        ? current
+        : (workspace.sessions.find((session) => session.is_active)?.id || workspace.sessions[0]?.id || '')
+    ));
+  };
+
+  // Load server-backed sessions and directives; listen for cross-user updates.
   useEffect(() => {
-    const unsubscribe = dbStore.subscribe(() => {
-      const updatedSessions = dbStore.getChatSessions();
-      setSessions(updatedSessions);
-      setDirectives(dbStore.getTeacherDirectives());
-      if (selectedSessionId) {
-        setSessionMessages(dbStore.getChatMessages(selectedSessionId));
+    let mounted = true;
+    const refresh = async () => {
+      try {
+        const workspace = await loadChatWorkspace();
+        if (!mounted) return;
+        setSessions(workspace.sessions);
+        setDirectives(workspace.directives);
+        setSelectedSessionId((current) => (
+          current && workspace.sessions.some((session) => session.id === current)
+            ? current
+            : (workspace.sessions.find((session) => session.is_active)?.id || workspace.sessions[0]?.id || '')
+        ));
+        if (selectedSessionId) {
+          const messages = await loadSessionMessages(selectedSessionId);
+          if (mounted) setSessionMessages(messages);
+        }
+      } catch (error) {
+        if (mounted) showFeedback(error instanceof Error ? error.message : 'Chat তথ্য লোড করা যায়নি।', 'error');
       }
-    });
-    return () => unsubscribe();
+    };
+    void refresh();
+    const unsubscribe = subscribeChatWorkspace(() => { void refresh(); });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, [selectedSessionId]);
 
-  // Load messages when selected session changes
+  // Load messages whenever the selected session changes.
   useEffect(() => {
-    if (selectedSessionId) {
-      setSessionMessages(dbStore.getChatMessages(selectedSessionId));
-    } else {
+    let mounted = true;
+    if (!selectedSessionId) {
       setSessionMessages([]);
+      return () => { mounted = false; };
     }
+    loadSessionMessages(selectedSessionId)
+      .then((messages) => { if (mounted) setSessionMessages(messages); })
+      .catch((error) => {
+        if (mounted) showFeedback(error instanceof Error ? error.message : 'বার্তা লোড করা যায়নি।', 'error');
+      });
+    return () => { mounted = false; };
   }, [selectedSessionId]);
 
   useEffect(() => {
@@ -100,82 +139,84 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
   const selectedSession = sessions.find((s) => s.id === selectedSessionId);
 
-  // Teacher opens new discussion session
-  const handleCreateSession = (e: React.FormEvent) => {
+  // Create a discussion session in Supabase.
+  const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sessionForm.title.trim()) {
       showFeedback('সেশনের শিরোনাম আবশ্যক।', 'error');
       return;
     }
-
-    const res = dbStore.createChatSession(sessionForm);
-    if (res.success && res.session) {
-      showFeedback(res.message, 'success');
-      setSelectedSessionId(res.session.id);
+    try {
+      const session = await createChatSession(sessionForm, currentUser!);
+      await refreshWorkspace();
+      setSelectedSessionId(session.id);
       setShowNewSessionModal(false);
       setSessionForm({ title: '', topic: '', semester: 'সকল সেমিস্টার' });
-    } else {
-      showFeedback(res.message, 'error');
+      showFeedback('শিক্ষক-পরিচালিত নতুন আলোচনা সেশন সফলভাবে খোলা হয়েছে।', 'success');
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'সেশন তৈরি করা যায়নি।', 'error');
     }
   };
 
-  // Teacher toggles live chat session active status
-  const handleToggleSession = (sessionId: string) => {
-    const res = dbStore.toggleChatSessionStatus(sessionId);
-    if (res.success) {
-      showFeedback(res.message, 'success');
-    } else {
-      showFeedback(res.message, 'error');
+  // Open or close a session through database policies and triggers.
+  const handleToggleSession = async (sessionId: string) => {
+    try {
+      const nextActive = !Boolean(sessions.find((session) => session.id === sessionId)?.is_active);
+      await setChatSessionActive(sessionId, nextActive);
+      await refreshWorkspace();
+      showFeedback(nextActive ? 'আলোচনা সেশন পুনরায় সক্রিয় করা হয়েছে।' : 'আলোচনা সেশনটি বন্ধ করা হয়েছে।', 'success');
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'সেশনের অবস্থা পরিবর্তন করা যায়নি।', 'error');
     }
   };
 
-  // Send message inside active session
-  const handleSendMessage = (e: React.FormEvent) => {
+  // Send a message; sender identity is derived by the database trigger.
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!messageInput.trim()) return;
-
     if (!selectedSession) {
       showFeedback('অনুগ্রহ করে একটি আলোচনা সেশন নির্বাচন করুন।', 'error');
       return;
     }
-
-    // Strict validation: Students can only send when live chat session is enabled
     if (isStudent && !selectedSession.is_active) {
-      showFeedback('এই সেশনটি বর্তমানে শিক্ষক কর্তৃক বন্ধ রয়েছে। শিক্ষক লাইভ সেশন সক্রিয় করলেই বার্তা পাঠানো যাবে।', 'error');
+      showFeedback('এই সেশনটি বর্তমানে শিক্ষক কর্তৃক বন্ধ রয়েছে।', 'error');
       return;
     }
-
-    const res = dbStore.sendChatMessage(messageInput.trim(), selectedSessionId);
-    if (res.success) {
+    try {
+      await sendClassChatMessage(messageInput.trim(), selectedSessionId, currentUser!);
       setMessageInput('');
-      setSessionMessages(dbStore.getChatMessages(selectedSessionId));
-    } else {
-      showFeedback(res.error || 'বার্তা পাঠাতে ব্যর্থ হয়েছে।', 'error');
+      setSessionMessages(await loadSessionMessages(selectedSessionId));
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'বার্তা পাঠাতে ব্যর্থ হয়েছে।', 'error');
     }
   };
 
-  // Teacher Directive handlers
-  const handleCreateDirective = (e: React.FormEvent) => {
+  // Publish and remove teacher directives in Supabase.
+  const handleCreateDirective = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!directiveForm.title.trim() || !directiveForm.body.trim()) {
       showFeedback('বার্তার শিরোনাম ও বিষয়বস্তু পূরণ করুন।', 'error');
       return;
     }
-
-    const res = dbStore.saveTeacherDirective(directiveForm);
-    if (res.success) {
+    try {
+      await createTeacherDirective(directiveForm, currentUser!);
+      await refreshWorkspace();
       showFeedback('শিক্ষকের প্রাতিষ্ঠানিক বার্তা প্রকাশ করা হয়েছে।', 'success');
       setShowDirectiveModal(false);
       setDirectiveForm({ title: '', body: '', semester: 'সকল সেমিস্টার', is_urgent: false });
-    } else {
-      showFeedback(res.message, 'error');
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'শিক্ষকের বার্তা প্রকাশ করা যায়নি।', 'error');
     }
   };
 
-  const handleDeleteDirective = (id: string) => {
-    if (window.confirm('আপনি কি এই বার্তাটি মুছে ফেলতে চান?')) {
-      dbStore.deleteTeacherDirective(id);
+  const handleDeleteDirective = async (id: string) => {
+    if (!window.confirm('আপনি কি এই বার্তাটি মুছে ফেলতে চান?')) return;
+    try {
+      await deleteTeacherDirective(id);
+      await refreshWorkspace();
       showFeedback('বার্তাটি মুছে ফেলা হয়েছে।', 'success');
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'বার্তাটি মুছতে ব্যর্থ হয়েছে।', 'error');
     }
   };
 
