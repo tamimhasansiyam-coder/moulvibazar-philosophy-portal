@@ -90,7 +90,7 @@ BEGIN
     UPDATE public.profiles SET status = 'inactive' WHERE id = developer_id;
   EXCEPTION WHEN OTHERS THEN
     rejection_message := SQLERRM;
-    blocked := rejection_message LIKE '%Only the designated Developer account can change privileged administrator status%';
+    blocked := rejection_message LIKE '%designated Developer account cannot be changed or deactivated%';
   END;
   IF NOT blocked THEN
     RAISE EXCEPTION 'FAIL: Department Admin was able to deactivate Developer. Error: %', rejection_message;
