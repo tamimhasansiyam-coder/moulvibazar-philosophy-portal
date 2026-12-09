@@ -45,7 +45,15 @@ BEGIN
 END $$;
 
 DROP POLICY IF EXISTS "Admins can manage courses" ON public.courses;
+DROP POLICY IF EXISTS "Anyone can view courses" ON public.courses;
+DROP POLICY IF EXISTS "Anyone can view active courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
+
+CREATE POLICY "Anyone can view active courses"
+ON public.courses
+FOR SELECT
+TO anon, authenticated
+USING (is_active = true);
 
 REVOKE INSERT, UPDATE, DELETE ON public.courses FROM PUBLIC, anon, authenticated;
 
