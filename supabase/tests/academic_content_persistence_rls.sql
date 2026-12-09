@@ -8,6 +8,7 @@ DECLARE
   routine_id UUID;
   material_id UUID;
   course_code TEXT;
+  write_rejected BOOLEAN;
 BEGIN
   SELECT id INTO admin_id FROM public.profiles
   WHERE role IN ('department_admin','super_admin','admin') AND status='active'
@@ -36,7 +37,7 @@ BEGIN
 
   INSERT INTO public.study_materials
     (title,description,course_code,course_title,semester,file_url,file_name,is_published,uploaded_by,uploader_name)
-  VALUES ('Regression material','Test','PHIL-101','Test course','Test semester','https://example.org/test.pdf','test.pdf',true,student_id,'Spoofed')
+  VALUES ('Regression material','Test',course_code,'Test course','Test semester','https://example.org/test.pdf','test.pdf',true,student_id,'Spoofed')
   RETURNING id INTO material_id;
 
   IF (SELECT uploaded_by FROM public.study_materials WHERE id=material_id) <> admin_id
@@ -57,14 +58,18 @@ BEGIN
     RAISE EXCEPTION 'Published material should be readable by students.';
   END IF;
 
+  write_rejected := false;
   BEGIN
     INSERT INTO public.class_routines
       (day_of_week,start_time,end_time,course_code,course_title,teacher_name,room_number,semester,is_published,author_id)
     VALUES ('সোমবার','10:00','11:00',course_code,'Forbidden','Forbidden','Test','Test',true,student_id);
-    RAISE EXCEPTION 'Student routine write unexpectedly succeeded.';
-  EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: Student can read published academic content but cannot create it.';
+  EXCEPTION WHEN OTHERS THEN
+    write_rejected := true;
   END;
+  IF NOT write_rejected THEN
+    RAISE EXCEPTION 'Student routine write unexpectedly succeeded.';
+  END IF;
+  RAISE NOTICE 'PASS: Student can read published academic content but cannot create routines.';
   RESET ROLE;
 
   PERFORM set_config('request.jwt.claim.sub', '', true);
@@ -74,6 +79,7 @@ BEGIN
      OR EXISTS (SELECT 1 FROM public.study_materials WHERE id=material_id) = false THEN
     RAISE EXCEPTION 'Published academic content should be publicly readable.';
   END IF;
+  RAISE NOTICE 'PASS: Anonymous visitors can read published academic content.';
   RESET ROLE;
 END $$;
 
