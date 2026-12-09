@@ -121,8 +121,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
 
   // Form states
-  const todayStr = new Date().toISOString().split('T')[0];
-  const [classDate, setClassDate] = useState(todayStr);
+  const [classDate, setClassDate] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('');
@@ -319,6 +318,14 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             type="button"
             onClick={() => {
               setEditingSessionId(null);
+              setClassDate('');
+              setSelectedCourseId('');
+              setCourseTitle('');
+              setSelectedSemester('');
+              setStartTime('');
+              setSearchQuery('');
+              setAttendanceMap(Object.fromEntries(allStudents.map((student) => [student.id, { status: 'unmarked' as const, note: '' }])));
+              setMessage(null);
               setMode('create');
             }}
             className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
