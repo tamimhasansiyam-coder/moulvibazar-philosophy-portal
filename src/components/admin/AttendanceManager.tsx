@@ -107,7 +107,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
       setAllStudents(activeStudents);
       setAttendanceMap((previous) => {
-        const next: Record<string, { status: AttendanceStatus; note: string }> = {};
+        const next: Record<string, { status: AttendanceStatus | 'unmarked'; note: string }> = {};
         activeStudents.forEach((student) => {
           next[student.id] = previous[student.id] || { status: 'unmarked', note: '' };
         });
