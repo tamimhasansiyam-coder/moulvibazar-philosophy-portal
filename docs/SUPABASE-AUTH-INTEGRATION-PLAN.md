@@ -21,7 +21,7 @@ The migration in this branch therefore performs verification only. It does not r
 
 `003_auth_security_baseline.sql` verifies that the existing Auth trigger, profile role/status guard, and authenticated-only comment read policy are present. It deliberately makes no schema or policy changes.
 
-CI tests that the verification migration preserves the existing trigger functions and that the profile guard blocks self-promotion in an isolated PostgreSQL database.
+CI tests that the verification migration preserves the expected trigger-to-function bindings and exercises a simplified guard fixture in isolated PostgreSQL. The fixture is a regression harness, not an execution of the production function; production behavior still requires staging tests against the actual Supabase project.
 
 This migration is **not applied to production** by this PR.
 
