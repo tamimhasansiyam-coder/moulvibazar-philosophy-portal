@@ -13,7 +13,7 @@ RETURNS uuid LANGUAGE sql STABLE
 AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 CREATE FUNCTION auth.role()
 RETURNS text LANGUAGE sql STABLE
-AS $ SELECT COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), current_user) $;
+AS $fn$ SELECT COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), current_user) $fn$;
 GRANT USAGE ON SCHEMA auth TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
 
@@ -89,13 +89,13 @@ END $$;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub',
   '30000000-0000-0000-0000-000000000001', false);
-DO $
+DO $block$
 BEGIN
   IF auth.uid() IS DISTINCT FROM '30000000-0000-0000-0000-000000000001'::uuid THEN
     RAISE EXCEPTION 'Test JWT subject was not set correctly';
   END IF;
 END $;
-DO $
+DO $block$
 BEGIN
   BEGIN
     UPDATE public.profiles SET role='admin'
