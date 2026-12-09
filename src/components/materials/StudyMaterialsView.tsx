@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { loadAcademicWorkspace, saveStudyMaterial, deleteStudyMaterial } from '../../lib/academic/repository';
 import { StudyMaterial, UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { 
   formatBengaliDate, 
   toBengaliNumber 
@@ -46,7 +47,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
   useEffect(() => { void refreshWorkspace(); }, []);
 
   const [search, setSearch] = useState('');
-  const [selectedSemester, setSelectedSemester] = useState('সকল সেমিস্টার');
+  const [selectedSemester, setSelectedSemester] = useState('সকল সেশন');
 
   // Admin Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -62,10 +63,9 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     file_size: '',
   });
 
-  const availableSemesters = Array.from(new Set(materials.map((m) => m.semester).filter(Boolean)));
 
   const filteredMaterials = materials.filter((m) => {
-    if (selectedSemester !== 'সকল সেমিস্টার' && m.semester !== selectedSemester) return false;
+    if (selectedSemester !== 'সকল সেশন' && m.semester !== selectedSemester) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchTitle = m.title.toLowerCase().includes(q);
@@ -120,7 +120,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.course_code.trim() || !formData.course_title.trim() || !formData.semester.trim() || !formData.file_name.trim() || !formData.file_url.trim()) {
-      setLoadError('শিরোনাম, কোর্স নির্বাচন, কোর্সের নাম, শিক্ষাবর্ষ / সেমিস্টার ও ফাইলের তথ্য পূরণ করুন।');
+      setLoadError('শিরোনাম, কোর্স নির্বাচন, কোর্সের নাম, শিক্ষাবর্ষ / সেশন ও ফাইলের তথ্য পূরণ করুন।');
       return;
     }
     try {
@@ -179,17 +179,8 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
         </div>
 
         <div className="flex items-center gap-2 text-xs self-start sm:self-auto">
-          <span className="text-stone-500 font-medium">সেমিস্টার:</span>
-          <select
-            value={selectedSemester}
-            onChange={(e) => setSelectedSemester(e.target.value)}
-            className="px-3 py-1.5 border border-stone-300 rounded-lg bg-white"
-          >
-            <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
-            {availableSemesters.map((sem) => (
-              <option key={sem} value={sem}>{sem}</option>
-            ))}
-          </select>
+          <span className="text-stone-500 font-medium">সেশন:</span>
+          <AcademicSessionSelect value={selectedSemester === 'সকল সেশন' ? '' : selectedSemester} onChange={(value) => setSelectedSemester(value || 'সকল সেশন')} includeAll className="px-3 py-1.5 border border-stone-300 rounded-lg bg-white" />
         </div>
       </div>
 
@@ -346,14 +337,8 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                 </div>
 
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.semester}
-                    onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
-                  />
+                  <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
+                  <AcademicSessionSelect required value={formData.semester} onChange={(value) => setFormData({ ...formData, semester: value })} />
                 </div>
 
                 <div>
