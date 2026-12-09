@@ -289,39 +289,52 @@ $teacher_visibility_tests$;
 RESET ROLE;
 
 
--- Exercise anonymous Visitor access. Where anon has no table SELECT grant,
--- PostgreSQL itself denies access; where a grant exists, RLS must hide the rows.
+-- Capture anonymous grants before switching role: anon may not inspect protected tables.
+SELECT set_config('test.anon_profiles_select',
+  has_table_privilege('anon', 'public.profiles', 'SELECT')::TEXT, TRUE);
+SELECT set_config('test.anon_applications_select',
+  has_table_privilege('anon', 'public.teacher_applications', 'SELECT')::TEXT, TRUE);
+SELECT set_config('test.anon_teachers_select',
+  has_table_privilege('anon', 'public.teachers', 'SELECT')::TEXT, TRUE);
+SELECT set_config('test.anon_developer_rpc',
+  has_function_privilege('anon', 'public.is_designated_developer()', 'EXECUTE')::TEXT, TRUE);
+SELECT set_config('test.anon_super_admin_rpc',
+  has_function_privilege('anon', 'public.is_super_admin()', 'EXECUTE')::TEXT, TRUE);
+
+-- Exercise anonymous Visitor access. PostgreSQL denies any table without a grant;
+-- where a grant exists, RLS must hide the protected rows.
 SELECT set_config('request.jwt.claim.sub', '', TRUE);
 SELECT set_config('request.jwt.claim.role', 'anon', TRUE);
 SET LOCAL ROLE anon;
 
 DO $visitor_visibility_tests$
 BEGIN
-  IF has_table_privilege('anon', 'public.profiles', 'SELECT')
-     AND EXISTS (SELECT 1 FROM public.profiles WHERE role = 'super_admin') THEN
-    RAISE EXCEPTION 'FAIL: Visitor can read the Super Admin profile.';
-  END IF;
-
-  IF has_table_privilege('anon', 'public.teacher_applications', 'SELECT')
-     AND EXISTS (SELECT 1 FROM public.teacher_applications WHERE is_private = TRUE) THEN
-    RAISE EXCEPTION 'FAIL: Visitor can read a private Developer teacher application.';
-  END IF;
-
-  IF has_table_privilege('anon', 'public.teachers', 'SELECT')
-     AND EXISTS (SELECT 1 FROM public.teachers WHERE is_private = TRUE) THEN
-    RAISE EXCEPTION 'FAIL: Visitor can read a private Developer teacher-directory row.';
-  END IF;
-
-  IF has_function_privilege('anon', 'public.is_designated_developer()', 'EXECUTE') THEN
-    IF public.is_designated_developer() THEN
-      RAISE EXCEPTION 'FAIL: Visitor can pass the Developer identity check.';
+  IF current_setting('test.anon_profiles_select')::BOOLEAN THEN
+    IF EXISTS (SELECT 1 FROM public.profiles WHERE role = 'super_admin') THEN
+      RAISE EXCEPTION 'FAIL: Visitor can read the Super Admin profile.';
     END IF;
   END IF;
 
-  IF has_function_privilege('anon', 'public.is_super_admin()', 'EXECUTE') THEN
-    IF public.is_super_admin() THEN
-      RAISE EXCEPTION 'FAIL: Visitor can pass the Super Admin identity check.';
+  IF current_setting('test.anon_applications_select')::BOOLEAN THEN
+    IF EXISTS (SELECT 1 FROM public.teacher_applications WHERE is_private = TRUE) THEN
+      RAISE EXCEPTION 'FAIL: Visitor can read a private Developer teacher application.';
     END IF;
+  END IF;
+
+  IF current_setting('test.anon_teachers_select')::BOOLEAN THEN
+    IF EXISTS (SELECT 1 FROM public.teachers WHERE is_private = TRUE) THEN
+      RAISE EXCEPTION 'FAIL: Visitor can read a private Developer teacher-directory row.';
+    END IF;
+  END IF;
+
+  IF current_setting('test.anon_developer_rpc')::BOOLEAN
+     AND public.is_designated_developer() THEN
+    RAISE EXCEPTION 'FAIL: Visitor can pass the Developer identity check.';
+  END IF;
+
+  IF current_setting('test.anon_super_admin_rpc')::BOOLEAN
+     AND public.is_super_admin() THEN
+    RAISE EXCEPTION 'FAIL: Visitor can pass the Super Admin identity check.';
   END IF;
 
   RAISE NOTICE 'PASS: Visitor cannot read protected Developer records or pass Developer/Super Admin identity checks.';
