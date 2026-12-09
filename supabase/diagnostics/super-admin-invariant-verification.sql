@@ -88,3 +88,13 @@ SELECT
       AND polname = 'Hide private Developer teacher application'
       AND NOT polpermissive
   ) AS private_teacher_application_policy_exists;
+
+SELECT
+  EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.super_admin_bootstrap_state'::regclass
+      AND tgname = 'super_admin_bootstrap_state_immutable'
+      AND NOT tgisinternal
+  ) AS bootstrap_binding_immutable_trigger_exists,
+  has_table_privilege('service_role', 'public.super_admin_bootstrap_state', 'SELECT') AS service_role_can_select_bootstrap,
+  has_table_privilege('service_role', 'public.super_admin_bootstrap_state', 'UPDATE') AS service_role_can_update_bootstrap;
