@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
 
-      - name: Inspect Realtime and Vault metadata only
+      - name: Inspect database security metadata (read-only)
         shell: bash
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -69,6 +69,22 @@ jobs:
             echo "=== Public table RLS policies ==="
             run_sql "SELECT schemaname || '.' || tablename || ' | policy=' || policyname || ' | command=' || cmd || ' | roles=' || array_to_string(roles, ',') || ' | using=' || COALESCE(qual, '-') || ' | with_check=' || COALESCE(with_check, '-') FROM pg_policies WHERE schemaname='public' ORDER BY tablename, policyname;"
 
+            echo
+            echo "=== Auth and profile triggers ==="
+            run_sql "SELECT n.nspname || '.' || c.relname || ' | trigger=' || t.tgname || ' | function=' || pn.nspname || '.' || p.proname || ' | enabled=' || t.tgenabled || ' | definition=' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid JOIN pg_namespace pn ON pn.oid=p.pronamespace WHERE NOT t.tgisinternal AND ((n.nspname='auth' AND c.relname='users') OR (n.nspname='public' AND c.relname='profiles')) ORDER BY n.nspname,c.relname,t.tgname;"
+            echo
+            echo "=== Relevant security function definitions ==="
+            run_sql "SELECT n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' || E'\\n' || pg_get_functiondef(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('is_admin','is_active_admin','is_super_admin','is_department_admin','is_active_teacher_or_admin','current_user_role','handle_new_auth_user','handle_new_user','prevent_self_role_status_change') ORDER BY p.proname;"
+            echo
+            echo "=== Public table-level grants ==="
+            run_sql "SELECT table_name || ' | grantee=' || grantee || ' | privilege=' || privilege_type || ' | grantable=' || is_grantable FROM information_schema.role_table_grants WHERE table_schema='public' AND grantee IN ('anon','authenticated','service_role','PUBLIC') ORDER BY table_name,grantee,privilege_type;"
+            echo
+            echo "=== Public column-level grants ==="
+            run_sql "SELECT table_name || '.' || column_name || ' | grantee=' || grantee || ' | privilege=' || privilege_type || ' | grantable=' || is_grantable FROM information_schema.column_privileges WHERE table_schema='public' AND grantee IN ('anon','authenticated','service_role','PUBLIC') ORDER BY table_name,column_name,grantee,privilege_type;"
+            echo
+            echo "=== Auth user profile foreign-key and trigger count ==="
+            run_sql "SELECT 'auth.users triggers=' || count(*) FROM pg_trigger WHERE tgrelid='auth.users'::regclass AND NOT tgisinternal;"
+            echo
             echo "=== Vault extension and schema ==="
             run_sql "SELECT COALESCE((SELECT extversion FROM pg_extension WHERE extname='supabase_vault'),'NOT INSTALLED');"
             run_sql "SELECT CASE WHEN to_regnamespace('vault') IS NULL THEN 'vault schema: NOT FOUND' ELSE 'vault schema: PRESENT' END;"
@@ -80,7 +96,7 @@ jobs:
             fi
             echo
             echo "=== Safety boundary ==="
-            echo "This audit reads PostgreSQL metadata and RLS policy definitions only. It does not read secret values, alter publications, modify Vault, or change project settings."
+            echo "This audit reads PostgreSQL metadata, trigger/function definitions, grants and RLS policy definitions only. It does not read secret values, alter publications, modify Vault, or change project settings."
             echo "A database dump alone does not prove that Supabase-managed Vault encryption keys or hosted Realtime service configuration can be recovered."
           } | tee "$report"
 
