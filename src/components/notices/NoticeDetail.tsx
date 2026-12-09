@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
 import { 
   formatBengaliDate, 
@@ -32,11 +32,40 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
   onBack,
   onOpenLogin,
 }) => {
-  const notice = dbStore.getNoticeById(noticeId);
-  const comments = dbStore.getComments(noticeId);
-
+  const [notice, setNotice] = useState<import('../../types').Notice | null>(null);
+  const [comments, setComments] = useState<import('../../types').NoticeComment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!supabase) {
+        setErrorMsg('ডেটাবেজ সংযোগ প্রস্তুত নয়।');
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(true);
+      const [noticeResult, commentsResult] = await Promise.all([
+        supabase.from('notices').select('*').eq('id', noticeId).maybeSingle(),
+        supabase.from('notice_comments').select('*').eq('notice_id', noticeId).order('created_at', { ascending: true }),
+      ]);
+      if (!active) return;
+      if (noticeResult.error) setErrorMsg('নোটিশ লোড করা যায়নি: ' + noticeResult.error.message);
+      else setNotice((noticeResult.data || null) as import('../../types').Notice | null);
+      if (commentsResult.error) setErrorMsg((previous) => previous || ('মন্তব্য লোড করা যায়নি: ' + commentsResult.error.message));
+      else setComments((commentsResult.data || []) as import('../../types').NoticeComment[]);
+      setIsLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, [noticeId]);
+
+  if (isLoading) {
+    return <div className="max-w-3xl mx-auto px-4 py-16 text-center text-stone-500 text-sm">নোটিশ লোড হচ্ছে...</div>;
+  }
 
   if (!notice) {
     return (
@@ -54,7 +83,7 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
     );
   }
 
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -68,18 +97,29 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
       return;
     }
 
-    const res = dbStore.addComment(noticeId, newComment.trim());
-    if (res.success) {
-      setNewComment('');
+    if (!supabase || !currentUser) return;
+    setIsSubmitting(true);
+    const { data, error } = await supabase.from('notice_comments').insert({
+      notice_id: noticeId,
+      author_id: currentUser.id,
+      author_name: currentUser.full_name,
+      author_role: currentUser.role === 'department_admin' || currentUser.role === 'super_admin' || currentUser.role === 'admin' ? 'admin' : currentUser.role,
+      comment_body: newComment.trim(),
+    }).select('*').single();
+    setIsSubmitting(false);
+    if (error || !data) {
+      setErrorMsg('মন্তব্য যোগ করা যায়নি: ' + (error?.message || 'অজানা সমস্যা'));
     } else {
-      setErrorMsg('মন্তব্য যোগ করতে সমস্যা হয়েছে।');
+      setComments((current) => [...current, data as import('../../types').NoticeComment]);
+      setNewComment('');
     }
   };
 
-  const handleDeleteComment = (commentId: string) => {
-    if (confirm('আপনি কি এই মন্তব্যটি মুছে ফেলতে চান?')) {
-      dbStore.deleteComment(commentId);
-    }
+  const handleDeleteComment = async (commentId: string) => {
+    if (!supabase || !confirm('আপনি কি এই মন্তব্যটি মুছে ফেলতে চান?')) return;
+    const { error } = await supabase.from('notice_comments').delete().eq('id', commentId);
+    if (error) setErrorMsg('মন্তব্য মুছে ফেলা যায়নি: ' + error.message);
+    else setComments((current) => current.filter((comment) => comment.id !== commentId));
   };
 
   return (
@@ -190,12 +230,12 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-stone-900">{comm.author_name}</span>
-                      {comm.author_role === 'admin' ? (
+                      {['admin', 'department_admin', 'super_admin'].includes(comm.author_role) ? (
                         <span className="inline-flex items-center gap-0.5 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-semibold border border-emerald-200">
                           <ShieldCheck className="w-3 h-3" /> বিভাগীয় প্রধান
                         </span>
                       ) : (
-                        <span className="text-stone-500 text-[11px]">শিক্ষার্থী</span>
+                        <span className="text-stone-500 text-[11px]">{comm.author_role === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'}</span>
                       )}
                       <span aria-hidden="true" className="text-stone-300">·</span>
                       <span className="text-stone-400 text-[11px]">
@@ -251,10 +291,11 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="py-2 px-5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                disabled={isSubmitting}
+                className="py-2 px-5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>মন্তব্য প্রকাশ করুন</span>
+                <span>{isSubmitting ? 'প্রকাশ হচ্ছে...' : 'মন্তব্য প্রকাশ করুন'}</span>
               </button>
             </div>
           </form>
