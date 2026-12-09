@@ -279,6 +279,7 @@ SET search_path = public, pg_temp
 AS $function$
 DECLARE
   developer_id UUID;
+  developer_email TEXT;
 BEGIN
   IF auth.uid() IS NULL THEN
     IF COALESCE(auth.role(), '') = 'anon' THEN
@@ -296,8 +297,13 @@ BEGIN
   WHERE singleton = TRUE
     AND completed_at IS NOT NULL;
 
+  SELECT email INTO developer_email
+  FROM public.profiles
+  WHERE id = developer_id;
+
   IF TG_OP = 'DELETE' THEN
-    IF OLD.is_private OR OLD.profile_id = developer_id THEN
+    IF OLD.is_private OR OLD.profile_id = developer_id
+       OR lower(COALESCE(OLD.email, '')) = lower(COALESCE(developer_email, '')) THEN
       IF auth.uid() IS DISTINCT FROM developer_id THEN
         RAISE EXCEPTION 'The private Developer directory record cannot be changed by other accounts.';
       END IF;
@@ -306,7 +312,8 @@ BEGIN
   END IF;
 
   IF TG_OP = 'INSERT' THEN
-    IF (NEW.is_private OR NEW.profile_id = developer_id)
+    IF (NEW.is_private OR NEW.profile_id = developer_id
+        OR lower(COALESCE(NEW.email, '')) = lower(COALESCE(developer_email, '')))
        AND auth.uid() IS DISTINCT FROM developer_id THEN
       RAISE EXCEPTION 'Only the Developer account may create its private directory record.';
     END IF;
@@ -314,7 +321,9 @@ BEGIN
   END IF;
 
   IF OLD.is_private OR OLD.profile_id = developer_id
-     OR NEW.is_private OR NEW.profile_id = developer_id THEN
+     OR lower(COALESCE(OLD.email, '')) = lower(COALESCE(developer_email, ''))
+     OR NEW.is_private OR NEW.profile_id = developer_id
+     OR lower(COALESCE(NEW.email, '')) = lower(COALESCE(developer_email, '')) THEN
     IF auth.uid() IS DISTINCT FROM developer_id THEN
       RAISE EXCEPTION 'The private Developer directory record cannot be changed by other accounts.';
     END IF;
@@ -367,9 +376,16 @@ UPDATE public.teachers
 SET is_private = TRUE,
     is_active = FALSE
 WHERE profile_id = (
-  SELECT completed_user_id
-  FROM public.super_admin_bootstrap_state
-  WHERE singleton = TRUE
-);
+    SELECT completed_user_id
+    FROM public.super_admin_bootstrap_state
+    WHERE singleton = TRUE
+  )
+  OR lower(COALESCE(email, '')) = lower((
+    SELECT profile.email
+    FROM public.profiles profile
+    JOIN public.super_admin_bootstrap_state state
+      ON state.completed_user_id = profile.id
+    WHERE state.singleton = TRUE
+  ));
 
 REVOKE ALL ON FUNCTION public.guard_private_developer_teacher_row() FROM PUBLIC, anon, authenticated;
