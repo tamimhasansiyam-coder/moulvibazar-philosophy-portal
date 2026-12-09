@@ -9,6 +9,7 @@ DECLARE
   developer_id UUID;
   department_admin_id UUID;
   student_id UUID;
+  teacher_id UUID;
   blocked BOOLEAN;
   rejection_message TEXT;
   signup_definition TEXT;
@@ -31,8 +32,14 @@ BEGIN
     AND status = 'active'
   LIMIT 1;
 
-  IF developer_id IS NULL OR department_admin_id IS NULL OR student_id IS NULL THEN
-    RAISE EXCEPTION 'Test prerequisites missing: Developer, active Department Admin and active Student are required.';
+  SELECT id INTO teacher_id
+  FROM public.profiles
+  WHERE role = 'teacher'
+    AND status = 'active'
+  LIMIT 1;
+
+  IF developer_id IS NULL OR department_admin_id IS NULL OR student_id IS NULL OR teacher_id IS NULL THEN
+    RAISE EXCEPTION 'Test prerequisites missing: Developer, active Department Admin, active Teacher and active Student are required.';
   END IF;
 
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
@@ -246,6 +253,80 @@ BEGIN
   RAISE NOTICE 'PASS: Student cannot read the Developer profile, private teacher application or private teacher-directory row, and is not recognized as Developer/Super Admin.';
 END
 $student_visibility_tests$;
+
+RESET ROLE;
+
+
+-- Exercise the restrictive SELECT policies in a real authenticated Teacher session.
+SELECT set_config('request.jwt.claim.sub',
+  (SELECT id::TEXT FROM public.profiles WHERE role = 'teacher' AND status = 'active' LIMIT 1),
+  TRUE);
+SELECT set_config('request.jwt.claim.role', 'authenticated', TRUE);
+SET LOCAL ROLE authenticated;
+
+DO $teacher_visibility_tests$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE role = 'super_admin') THEN
+    RAISE EXCEPTION 'FAIL: Teacher can read the Super Admin profile.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.teacher_applications WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Teacher can read a private Developer teacher application.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.teachers WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Teacher can read a private Developer teacher-directory row.';
+  END IF;
+
+  IF public.is_designated_developer() OR public.is_super_admin() THEN
+    RAISE EXCEPTION 'FAIL: Teacher can pass the Developer/Super Admin identity checks.';
+  END IF;
+
+  RAISE NOTICE 'PASS: Teacher cannot read the Developer profile, private teacher application or private teacher-directory row, and is not recognized as Developer/Super Admin.';
+END
+$teacher_visibility_tests$;
+
+RESET ROLE;
+
+
+-- Exercise anonymous Visitor access. Where anon has no table SELECT grant,
+-- PostgreSQL itself denies access; where a grant exists, RLS must hide the rows.
+SELECT set_config('request.jwt.claim.sub', '', TRUE);
+SELECT set_config('request.jwt.claim.role', 'anon', TRUE);
+SET LOCAL ROLE anon;
+
+DO $visitor_visibility_tests$
+BEGIN
+  IF has_table_privilege('anon', 'public.profiles', 'SELECT')
+     AND EXISTS (SELECT 1 FROM public.profiles WHERE role = 'super_admin') THEN
+    RAISE EXCEPTION 'FAIL: Visitor can read the Super Admin profile.';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.teacher_applications', 'SELECT')
+     AND EXISTS (SELECT 1 FROM public.teacher_applications WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Visitor can read a private Developer teacher application.';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.teachers', 'SELECT')
+     AND EXISTS (SELECT 1 FROM public.teachers WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Visitor can read a private Developer teacher-directory row.';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.is_designated_developer()', 'EXECUTE') THEN
+    IF public.is_designated_developer() THEN
+      RAISE EXCEPTION 'FAIL: Visitor can pass the Developer identity check.';
+    END IF;
+  END IF;
+
+  IF has_function_privilege('anon', 'public.is_super_admin()', 'EXECUTE') THEN
+    IF public.is_super_admin() THEN
+      RAISE EXCEPTION 'FAIL: Visitor can pass the Super Admin identity check.';
+    END IF;
+  END IF;
+
+  RAISE NOTICE 'PASS: Visitor cannot read protected Developer records or pass Developer/Super Admin identity checks.';
+END
+$visitor_visibility_tests$;
 
 RESET ROLE;
 
