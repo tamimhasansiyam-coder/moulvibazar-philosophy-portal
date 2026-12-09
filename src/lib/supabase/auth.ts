@@ -46,7 +46,15 @@ async function profileFor(user: User): Promise<AuthResult> {
   if (error) return { success: false, message: 'প্রোফাইল লোড করা যায়নি: ' + error.message };
   if (!data) return { success: false, message: 'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু প্রোফাইল পাওয়া যায়নি। বিভাগীয় প্রশাসকের সাথে যোগাযোগ করুন।' };
 
-  const profile = mapProfile(data as Record<string, unknown>);
+  const rawProfile = data as Record<string, unknown>;
+  if (rawProfile.role === 'super_admin') {
+    const { data: isDeveloper, error: developerCheckError } = await supabase.rpc('is_designated_developer');
+    if (developerCheckError || isDeveloper !== true) {
+      return { success: false, message: 'এই Super Admin পরিচয়টি অনুমোদিত Developer account নয়। নিরাপত্তার কারণে প্রবেশ বন্ধ করা হয়েছে।' };
+    }
+  }
+
+  const profile = mapProfile(rawProfile);
   profile.email_verified = Boolean(user.email_confirmed_at);
   profile.phone_verified = Boolean(user.phone_confirmed_at);
   profile.is_verified = profile.email_verified || profile.phone_verified;
