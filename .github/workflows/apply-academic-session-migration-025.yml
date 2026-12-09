@@ -54,7 +54,7 @@ jobs:
           {
             echo "Supabase Academic Session Management Migration 025"
             run_psql -c "DO \$preflight\$ BEGIN
-              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_by')
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='is_active')
                 OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_at')
                 OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='semester')
                 THEN RAISE EXCEPTION 'Migration 024 must be applied first and courses session columns must exist.'; END IF;
