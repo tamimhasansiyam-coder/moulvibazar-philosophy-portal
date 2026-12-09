@@ -107,9 +107,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
       setAllStudents(activeStudents);
       setAttendanceMap((previous) => {
-        const next: Record<string, { status: AttendanceStatus; note: string }> = {};
+        const next: Record<string, { status: AttendanceStatus | 'unmarked'; note: string }> = {};
         activeStudents.forEach((student) => {
-          next[student.id] = previous[student.id] || { status: 'present', note: '' };
+          next[student.id] = previous[student.id] || { status: 'unmarked', note: '' };
         });
         return next;
       });
@@ -133,10 +133,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [searchQuery, setSearchQuery] = useState('');
 
   // Attendance states for each student
-  const [attendanceMap, setAttendanceMap] = useState<Record<string, { status: AttendanceStatus; note: string }>>(() => {
-    const map: Record<string, { status: AttendanceStatus; note: string }> = {};
+  const [attendanceMap, setAttendanceMap] = useState<Record<string, { status: AttendanceStatus | 'unmarked'; note: string }>>(() => {
+    const map: Record<string, { status: AttendanceStatus | 'unmarked'; note: string }> = {};
     allStudents.forEach((s) => {
-      map[s.id] = { status: 'present', note: '' };
+      map[s.id] = { status: 'unmarked', note: '' };
     });
     return map;
   });
@@ -144,20 +144,21 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Filter eligible students by semester
-  const eligibleStudents = allStudents.filter((student) => {
-    const matchesSemester = !selectedSemester || student.semester === selectedSemester || selectedSemester.includes(student.semester || '');
-    const matchesSearch = !searchQuery.trim() || 
-      student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      (student.roll_number && student.roll_number.includes(searchQuery));
-    return matchesSemester && matchesSearch;
-  });
+  // Keep the complete semester roster separate from the search-filtered display.
+  const semesterStudents = allStudents.filter((student) =>
+    !selectedSemester || student.semester === selectedSemester || selectedSemester.includes(student.semester || '')
+  );
+  const eligibleStudents = semesterStudents.filter((student) =>
+    !searchQuery.trim() ||
+    student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    Boolean(student.roll_number && student.roll_number.includes(searchQuery))
+  );
 
   // Bulk action: Mark All Present
   const handleMarkAllPresent = () => {
     setAttendanceMap((prev) => {
       const updated = { ...prev };
-      eligibleStudents.forEach((s) => {
+      semesterStudents.forEach((s) => {
         updated[s.id] = { status: 'present', note: '' };
       });
       return updated;
@@ -179,7 +180,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setAttendanceMap((prev) => ({
       ...prev,
       [studentId]: {
-        status: prev[studentId]?.status || 'present',
+        status: prev[studentId]?.status || 'unmarked',
         note,
       },
     }));
@@ -206,10 +207,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setSelectedSemester(sess.semester);
     setStartTime(sess.start_time);
 
-    const map: Record<string, { status: AttendanceStatus; note: string }> = {};
+    const map: Record<string, { status: AttendanceStatus | 'unmarked'; note: string }> = {};
     // initialize all students
     allStudents.forEach((s) => {
-      map[s.id] = { status: 'absent', note: '' };
+      map[s.id] = { status: 'unmarked', note: '' };
     });
     // apply recorded statuses
     records.forEach((r) => {
@@ -235,9 +236,17 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       return;
     }
 
-    const recordsToSave = eligibleStudents.map((s) => ({
+    const unmarkedStudents = semesterStudents.filter((student) =>
+      !attendanceMap[student.id] || attendanceMap[student.id].status === 'unmarked'
+    );
+    if (unmarkedStudents.length > 0) {
+      setMessage({ text: `এখনো ${toBengaliNumber(unmarkedStudents.length)} জন শিক্ষার্থীর উপস্থিতি নির্ধারণ করা হয়নি। সবাইকে উপস্থিত/দেরি/অনুপস্থিত হিসেবে চিহ্নিত করুন অথবা “সকলকে উপস্থিত করুন” চাপুন।`, type: 'error' });
+      return;
+    }
+
+    const recordsToSave = semesterStudents.map((s) => ({
       studentId: s.id,
-      status: attendanceMap[s.id]?.status || 'present',
+      status: attendanceMap[s.id].status as AttendanceStatus,
       note: attendanceMap[s.id]?.note || '',
     }));
 
@@ -429,7 +438,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   শিক্ষার্থী তালিকা ({toBengaliNumber(eligibleStudents.length)} জন শিক্ষার্থী)
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  নিচের বাটনে চাপ দিয়ে যেকোনো শিক্ষার্থীর উপস্থিতি স্থিতি নির্ধারণ করুন
+                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত সেমিস্টারের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
                 </p>
               </div>
 
@@ -467,7 +476,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             ) : (
               <div className="divide-y divide-stone-200">
                 {eligibleStudents.map((student) => {
-                  const curr = attendanceMap[student.id] || { status: 'present', note: '' };
+                  const curr = attendanceMap[student.id] || { status: 'unmarked' as const, note: '' };
                   return (
                     <div
                       key={student.id}
