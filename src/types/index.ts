@@ -33,6 +33,7 @@ export interface Course {
   title: string;
   semester: string;
   credits: number;
+  is_active?: boolean;
 }
 
 export interface AttendanceSettings {
