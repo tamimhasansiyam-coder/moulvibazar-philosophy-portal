@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { loadAcademicWorkspace, saveStudyMaterial, deleteStudyMaterial } from '../../lib/academic/repository';
 import { StudyMaterial, UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { 
   formatBengaliDate, 
   toBengaliNumber 
@@ -62,7 +63,6 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     file_size: '',
   });
 
-  const availableSemesters = Array.from(new Set(materials.map((m) => m.semester).filter(Boolean)));
 
   const filteredMaterials = materials.filter((m) => {
     if (selectedSemester !== 'সকল সেশন' && m.semester !== selectedSemester) return false;
@@ -180,16 +180,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
 
         <div className="flex items-center gap-2 text-xs self-start sm:self-auto">
           <span className="text-stone-500 font-medium">সেশন:</span>
-          <select
-            value={selectedSemester}
-            onChange={(e) => setSelectedSemester(e.target.value)}
-            className="px-3 py-1.5 border border-stone-300 rounded-lg bg-white"
-          >
-            <option value="সকল সেশন">সকল সেশন</option>
-            {availableSemesters.map((sem) => (
-              <option key={sem} value={sem}>{sem}</option>
-            ))}
-          </select>
+          <AcademicSessionSelect value={selectedSemester === 'সকল সেশন' ? '' : selectedSemester} onChange={(value) => setSelectedSemester(value || 'সকল সেশন')} includeAll className="px-3 py-1.5 border border-stone-300 rounded-lg bg-white" />
         </div>
       </div>
 
@@ -347,13 +338,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
 
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.semester}
-                    onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
-                  />
+                  <AcademicSessionSelect required value={formData.semester} onChange={(value) => setFormData({ ...formData, semester: value })} />
                 </div>
 
                 <div>
