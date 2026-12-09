@@ -57,3 +57,19 @@ The precise argument names and required metadata for `public.handle_new_auth_use
 - The checked-in `002_rls_policies.sql` also contains older policies that do not represent the full live RLS policy set.
 - Consequently, do not apply old migrations to production as a way to "sync" the schema. First produce a read-only schema contract from the live database, reconcile migration history, and test changes against a separate staging project.
 - Frontend role normalization must explicitly account for the actual live role values (including teacher and department/super-admin roles where applicable) rather than mapping every non-student user to admin.
+
+
+## Progress checkpoint (2026-12-09)
+
+- [x] Create isolated implementation branch.
+- [x] Inventory current local authentication and all confirmed `dbStore` consumers.
+- [x] Record the mismatch between checked-in initial migrations and the newer live schema.
+- [x] Add a guarded Supabase Auth session service for password sign-in, session restoration, sign-out, password-reset request, and auth-state subscription.
+- [x] Profile loading uses an explicit column allowlist and rejects unknown role/status values; inactive/pending accounts are signed out and denied app access.
+- [ ] Verify exact live signup metadata contract and confirmation settings.
+- [ ] Implement student/teacher signup without changing the existing production trigger.
+- [ ] Wire the new session service into the app and migrate feature data away from localStorage.
+- [ ] Add and pass automated tests for profile mapping, role/status denial, Auth lifecycle, and RLS.
+- [ ] Request review/approval before merge or production cutover.
+
+The new service is groundwork only and is not yet connected to the live UI. Existing login/register behavior remains unchanged on main and in the deployed portal.
