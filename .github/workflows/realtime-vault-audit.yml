@@ -62,6 +62,13 @@ jobs:
             echo "=== Tables included in publications ==="
             run_sql "SELECT schemaname || '.' || tablename || ' | publication=' || pubname FROM pg_publication_tables ORDER BY pubname, schemaname, tablename;"
             echo
+            echo
+            echo "=== Public table Row Level Security status ==="
+            run_sql "SELECT schemaname || '.' || tablename || ' | rls_enabled=' || rowsecurity || ' | force_rls=' || relforcerowsecurity FROM pg_tables t JOIN pg_class c ON c.relname=t.tablename JOIN pg_namespace n ON n.oid=c.relnamespace AND n.nspname=t.schemaname WHERE t.schemaname='public' ORDER BY t.tablename;"
+            echo
+            echo "=== Public table RLS policies ==="
+            run_sql "SELECT schemaname || '.' || tablename || ' | policy=' || policyname || ' | command=' || cmd || ' | roles=' || array_to_string(roles, ',') || ' | using=' || COALESCE(qual, '-') || ' | with_check=' || COALESCE(with_check, '-') FROM pg_policies WHERE schemaname='public' ORDER BY tablename, policyname;"
+
             echo "=== Vault extension and schema ==="
             run_sql "SELECT COALESCE((SELECT extversion FROM pg_extension WHERE extname='supabase_vault'),'NOT INSTALLED');"
             run_sql "SELECT CASE WHEN to_regnamespace('vault') IS NULL THEN 'vault schema: NOT FOUND' ELSE 'vault schema: PRESENT' END;"
@@ -73,7 +80,7 @@ jobs:
             fi
             echo
             echo "=== Safety boundary ==="
-            echo "This audit reads PostgreSQL metadata only. It does not read secret values, alter publications, modify Vault, or change project settings."
+            echo "This audit reads PostgreSQL metadata and RLS policy definitions only. It does not read secret values, alter publications, modify Vault, or change project settings."
             echo "A database dump alone does not prove that Supabase-managed Vault encryption keys or hosted Realtime service configuration can be recovered."
           } | tee "$report"
 
