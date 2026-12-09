@@ -1,139 +1,46 @@
--- Phase 1 security baseline for Supabase Auth-backed accounts.
+-- Verify the existing Supabase Auth security baseline without replacing it.
+-- The live project already has an Auth-to-profile trigger and a profile guard.
+-- Replacing either would overwrite the student/teacher registration workflow.
 BEGIN;
--- This migration is additive and is NOT applied to production by this PR.
--- Review live triggers/policies and test on a staging project before deployment.
 
--- Do not replace public.is_admin() here: the live database may support
--- additional administrative roles. Its exact definition must be audited first.
-
--- New Auth users are always students and start pending.
--- Never accept role/status from user-editable auth metadata.
-CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
+DO $verify$
 BEGIN
-  INSERT INTO public.profiles (
-    id,
-    full_name,
-    email,
-    department,
-    role,
-    status
-  )
-  VALUES (
-    NEW.id,
-    COALESCE(
-      NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'full_name'), ''),
-      NULLIF(SPLIT_PART(COALESCE(NEW.email, ''), '@', 1), ''),
-      'New student'
-    ),
-    NEW.email,
-    'দর্শন বিভাগ',
-    'student',
-    'pending'
-  )
-  ON CONFLICT (id) DO NOTHING;
+  IF to_regprocedure('public.handle_new_auth_user()') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_trigger
+       WHERE tgrelid = 'auth.users'::regclass
+         AND tgname = 'on_auth_user_created'
+         AND NOT tgisinternal
+         AND tgenabled <> 'D'
+     ) THEN
+    RAISE EXCEPTION
+      'Expected active auth.users trigger on_auth_user_created was not found; inspect the live Auth registration flow before proceeding.';
+  END IF;
 
-  RETURN NEW;
-END;
-$$;
+  IF to_regprocedure('public.guard_profile_role_and_status_changes()') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_trigger
+       WHERE tgrelid = 'public.profiles'::regclass
+         AND tgname = 'profiles_guard_role_status'
+         AND NOT tgisinternal
+         AND tgenabled <> 'D'
+     ) THEN
+    RAISE EXCEPTION
+      'Expected active profiles_guard_role_status trigger was not found; inspect profile role/status protections before proceeding.';
+  END IF;
 
-REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM anon;
-REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM authenticated;
-
--- Fail closed if another user-defined AFTER INSERT trigger already exists
--- on auth.users. It may already create profiles; blindly adding another can
--- create duplicate/conflicting profile paths. Inspect and reconcile first.
-DO $block$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM pg_trigger
-    WHERE tgrelid = 'auth.users'::regclass
-      AND NOT tgisinternal
-      AND tgname <> 'on_auth_user_created_profile'
-      AND (tgtype & 4) = 4
-      AND (tgtype & 2) = 0
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'notice_comments'
+      AND policyname = 'Authenticated users can read comments on accessible notices'
+      AND cmd = 'SELECT'
+      AND 'authenticated' = ANY (roles)
   ) THEN
     RAISE EXCEPTION
-      'A user-defined AFTER INSERT trigger already exists on auth.users. Review it before installing the department portal profile trigger.';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_trigger
-    WHERE tgrelid = 'auth.users'::regclass
-      AND tgname = 'on_auth_user_created_profile'
-      AND NOT tgisinternal
-  ) THEN
-    CREATE TRIGGER on_auth_user_created_profile
-      AFTER INSERT ON auth.users
-      FOR EACH ROW
-      EXECUTE FUNCTION public.handle_new_auth_user();
+      'Expected authenticated-only notice_comments SELECT policy was not found.';
   END IF;
 END;
-$block$;
-
--- Defense in depth: a user cannot promote their own account or reactivate it.
-CREATE OR REPLACE FUNCTION public.prevent_self_role_status_change()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = ''
-AS $$
-BEGIN
-  IF auth.uid() = OLD.id
-     AND (
-       NEW.role IS DISTINCT FROM OLD.role
-       OR NEW.status IS DISTINCT FROM OLD.status
-     ) THEN
-    RAISE EXCEPTION 'Users cannot change their own role or account status'
-      USING ERRCODE = '42501';
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
-
-DO $block$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgrelid = 'public.profiles'::regclass
-      AND tgname = 'protect_profile_role_status'
-      AND NOT tgisinternal
-  ) THEN
-    CREATE TRIGGER protect_profile_role_status
-      BEFORE UPDATE ON public.profiles
-      FOR EACH ROW
-      EXECUTE FUNCTION public.prevent_self_role_status_change();
-  END IF;
-END;
-$block$;
-
--- Comments are intended for signed-in users, not anonymous visitors.
-DROP POLICY IF EXISTS "Authenticated users can read comments on accessible notices"
-  ON public.notice_comments;
-
-CREATE POLICY "Authenticated users can read comments on accessible notices"
-  ON public.notice_comments
-  FOR SELECT
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1
-      FROM public.notices AS n
-      WHERE n.id = notice_comments.notice_id
-        AND (n.publication_status = 'published' OR public.is_admin())
-    )
-  );
-
-COMMENT ON FUNCTION public.handle_new_auth_user() IS
-  'Creates a least-privilege pending student profile for each new Supabase Auth user.';
-COMMENT ON FUNCTION public.prevent_self_role_status_change() IS
-  'Prevents users from changing their own role or account status.';
+$verify$;
 
 COMMIT;
