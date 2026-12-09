@@ -120,13 +120,29 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   };
 
   const handleCourseChange = (code: string) => {
-    setFormData((prev) => ({ ...prev, course_code: code }));
+    const course = courses.find((item) => item.code === code);
+    setFormData((prev) => ({ ...prev, course_code: code, course_title: course?.title || '' }));
+  };
+
+  const handleSessionChange = (session: string) => {
+    setFormData((prev) => {
+      const course = courses.find((item) => item.code === prev.course_code);
+      if (prev.semester !== session && (!course || course.semester !== session)) {
+        return { ...prev, semester: session, course_code: '', course_title: '' };
+      }
+      return { ...prev, semester: session };
+    });
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.day_of_week || !formData.course_code.trim() || !formData.course_title.trim() || !formData.teacher_name.trim() || !formData.start_time.trim() || !formData.end_time.trim() || !formData.room_number.trim() || !formData.semester.trim()) {
       setLoadError('সংরক্ষণের আগে দিন, কোর্স, কোর্সের নাম, শিক্ষক, সময়, স্থান ও শিক্ষাবর্ষ / সেশন পূরণ করুন।');
+      return;
+    }
+    const selectedCourse = courses.find((course) => course.code === formData.course_code);
+    if ((!selectedCourse && !editingRoutine) || (selectedCourse && selectedCourse.semester !== formData.semester)) {
+      setLoadError('নির্বাচিত কোর্সটি এই সেশনের নয়। সঠিক সেশনের কোর্স নির্বাচন করুন।');
       return;
     }
     try {
@@ -326,7 +342,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
                     <option value="">কোর্স নির্বাচন করুন</option>
-                    {courses.map((crs) => (
+                    {formData.course_code && !courses.some((crs) => crs.code === formData.course_code) && <option value={formData.course_code}>{formData.course_code} - {formData.course_title} (পুরোনো কোর্স)</option>}
+                    {courses.filter((crs) => !formData.semester || crs.semester === formData.semester).map((crs) => (
                       <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
                     ))}
                   </select>
@@ -362,8 +379,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     type="text"
                     required
                     value={formData.course_title}
-                    onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                    readOnly
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-stone-50"
                   />
                 </div>
 
@@ -396,7 +413,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
                 <div className="col-span-2">
                   <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
-                  <AcademicSessionSelect required value={formData.semester} onChange={(value) => setFormData({ ...formData, semester: value })} />
+                  <AcademicSessionSelect required value={formData.semester} onChange={handleSessionChange} />
                 </div>
               </div>
 
