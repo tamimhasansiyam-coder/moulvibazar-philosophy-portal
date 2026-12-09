@@ -10,6 +10,20 @@ import {
   subscribeChatWorkspace,
 } from '../../lib/chat/repository';
 import { UserProfile, TeacherDirective, TeacherChatSession, ClassChatMessage } from '../../types';
+
+function getChatErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (error && typeof error === 'object') {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+    const message = typeof value.message === 'string' ? value.message : '';
+    const details = typeof value.details === 'string' ? value.details : '';
+    const hint = typeof value.hint === 'string' ? value.hint : '';
+    const code = typeof value.code === 'string' ? value.code : '';
+    const diagnostic = [message, details, hint, code ? `[কোড: ${code}]` : ''].filter(Boolean).join(' — ');
+    if (diagnostic) return diagnostic;
+  }
+  return fallback;
+}
 import { 
   formatBengaliDateTime, 
   toBengaliNumber 
@@ -100,7 +114,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           if (mounted) setSessionMessages(messages);
         }
       } catch (error) {
-        if (mounted) showFeedback(error instanceof Error ? error.message : 'Chat তথ্য লোড করা যায়নি।', 'error');
+        if (mounted) showFeedback(getChatErrorMessage(error, 'Chat তথ্য লোড করা যায়নি।'), 'error');
       }
     };
     void refresh();
@@ -121,7 +135,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
     loadSessionMessages(selectedSessionId)
       .then((messages) => { if (mounted) setSessionMessages(messages); })
       .catch((error) => {
-        if (mounted) showFeedback(error instanceof Error ? error.message : 'বার্তা লোড করা যায়নি।', 'error');
+        if (mounted) showFeedback(getChatErrorMessage(error, 'বার্তা লোড করা যায়নি।'), 'error');
       });
     return () => { mounted = false; };
   }, [selectedSessionId]);
@@ -154,7 +168,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       setSessionForm({ title: '', topic: '', semester: 'সকল সেমিস্টার' });
       showFeedback('শিক্ষক-পরিচালিত নতুন আলোচনা সেশন সফলভাবে খোলা হয়েছে।', 'success');
     } catch (error) {
-      showFeedback(error instanceof Error ? error.message : 'সেশন তৈরি করা যায়নি।', 'error');
+      showFeedback(getChatErrorMessage(error, 'সেশন তৈরি করা যায়নি।'), 'error');
     }
   };
 
@@ -166,7 +180,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       await refreshWorkspace();
       showFeedback(nextActive ? 'আলোচনা সেশন পুনরায় সক্রিয় করা হয়েছে।' : 'আলোচনা সেশনটি বন্ধ করা হয়েছে।', 'success');
     } catch (error) {
-      showFeedback(error instanceof Error ? error.message : 'সেশনের অবস্থা পরিবর্তন করা যায়নি।', 'error');
+      showFeedback(getChatErrorMessage(error, 'সেশনের অবস্থা পরিবর্তন করা যায়নি।'), 'error');
     }
   };
 
@@ -187,7 +201,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       setMessageInput('');
       setSessionMessages(await loadSessionMessages(selectedSessionId));
     } catch (error) {
-      showFeedback(error instanceof Error ? error.message : 'বার্তা পাঠাতে ব্যর্থ হয়েছে।', 'error');
+      showFeedback(getChatErrorMessage(error, 'বার্তা পাঠাতে ব্যর্থ হয়েছে।'), 'error');
     }
   };
 
@@ -205,7 +219,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       setShowDirectiveModal(false);
       setDirectiveForm({ title: '', body: '', semester: 'সকল সেমিস্টার', is_urgent: false });
     } catch (error) {
-      showFeedback(error instanceof Error ? error.message : 'শিক্ষকের বার্তা প্রকাশ করা যায়নি।', 'error');
+      showFeedback(getChatErrorMessage(error, 'শিক্ষকের বার্তা প্রকাশ করা যায়নি।'), 'error');
     }
   };
 
@@ -216,7 +230,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       await refreshWorkspace();
       showFeedback('বার্তাটি মুছে ফেলা হয়েছে।', 'success');
     } catch (error) {
-      showFeedback(error instanceof Error ? error.message : 'বার্তাটি মুছতে ব্যর্থ হয়েছে।', 'error');
+      showFeedback(getChatErrorMessage(error, 'বার্তাটি মুছতে ব্যর্থ হয়েছে।'), 'error');
     }
   };
 
