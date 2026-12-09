@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { signUpStudent } from '../../lib/supabase/auth';
 import { UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { UserPlus, AlertCircle, CheckCircle2, X, GraduationCap, Eye, EyeOff } from 'lucide-react';
 
 interface RegisterFormProps {
@@ -170,15 +171,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
               <label className="block text-xs font-medium text-stone-700 mb-1">
                 শিক্ষাবর্ষ <span className="text-rose-600">*</span>
               </label>
-              <input
-                type="text"
-                name="session"
-                required
-                value={formData.session}
-                onChange={handleChange}
-                placeholder="যেমন: ২০২৫-২০২৬"
-                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white"
-              />
+              <AcademicSessionSelect required value={formData.session} onChange={(value) => setFormData((prev) => ({ ...prev, session: value }))} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white" />
             </div>
 
             {/* Batch */}
@@ -200,24 +193,12 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
             {/* Semester / Year */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-stone-700 mb-1">
-                বর্ষ ও সেমিস্টার <span className="text-rose-600">*</span>
+                বর্ষ <span className="text-rose-600">*</span>
               </label>
-              <select
-                name="semester"
-                required
-                value={formData.semester}
-                onChange={handleChange}
-                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white"
-              >
-                <option value="">বর্ষ ও সেমিস্টার নির্বাচন করুন</option>
-                <option value="১ম বর্ষ / ১ম সেমিস্টার">১ম বর্ষ / ১ম সেমিস্টার</option>
-                <option value="১ম বর্ষ / ২য় সেমিস্টার">১ম বর্ষ / ২য় সেমিস্টার</option>
-                <option value="২য় বর্ষ / ৩য় সেমিস্টার">২য় বর্ষ / ৩য় সেমিস্টার</option>
-                <option value="২য় বর্ষ / ৪র্থ সেমিস্টার">২য় বর্ষ / ৪র্থ সেমিস্টার</option>
-                <option value="৩য় বর্ষ / ৫ম সেমিস্টার">৩য় বর্ষ / ৫ম সেমিস্টার</option>
-                <option value="৩য় বর্ষ / ৬ষ্ঠ সেমিস্টার">৩য় বর্ষ / ৬ষ্ঠ সেমিস্টার</option>
-                <option value="৪র্থ বর্ষ / ৭ম সেমিস্টার">৪র্থ বর্ষ / ৭ম সেমিস্টার</option>
-                <option value="৪র্থ বর্ষ / ৮ম সেমিস্টার">৪র্থ বর্ষ / ৮ম সেমিস্টার</option>
+              <select name="semester" required value={formData.semester} onChange={handleChange}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white">
+                <option value="">বর্ষ নির্বাচন করুন</option>
+                {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
               </select>
             </div>
 
