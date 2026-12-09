@@ -140,10 +140,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Keep the complete semester roster separate from the search-filtered display.
-  const semesterStudents = allStudents.filter((student) =>
-    !selectedSemester || student.semester === selectedSemester || selectedSemester.includes(student.semester || '')
-  );
+  // Match attendance roster by both National University year and the selected course's admission session.
+  const selectedCourse = courses.find((course) => course.id === selectedCourseId);
+  const semesterStudents = allStudents.filter((student) => {
+    const matchesYear = !selectedSemester || student.semester === selectedSemester;
+    const matchesSession = !selectedCourse || student.session === selectedCourse.semester;
+    return matchesYear && matchesSession;
+  });
   const eligibleStudents = semesterStudents.filter((student) =>
     !searchQuery.trim() ||
     student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -185,7 +188,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   // Handle course change
   const handleCourseChange = (courseId: string) => {
     setSelectedCourseId(courseId);
-    // Course title and academic year are entered independently by the responsible teacher.
+    const selectedCourse = courses.find((course) => course.id === courseId);
+    setCourseTitle(selectedCourse?.title || '');
   };
 
   // Start editing past session
@@ -228,7 +232,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       return;
     }
     if (!selectedSemester.trim()) {
-      setMessage({ text: 'দয়া করে শিক্ষাবর্ষ / সেমিস্টার লিখুন।', type: 'error' });
+      setMessage({ text: 'দয়া করে বর্ষ নির্বাচন করুন।', type: 'error' });
       return;
     }
 
@@ -253,7 +257,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     }));
 
     if (recordsToSave.length === 0) {
-      setMessage({ text: 'এই সেমিস্টারে কোনো যোগ্য শিক্ষার্থী পাওয়া যায়নি।', type: 'error' });
+      setMessage({ text: 'এই বর্ষে কোনো যোগ্য শিক্ষার্থী পাওয়া যায়নি।', type: 'error' });
       return;
     }
 
@@ -416,21 +420,18 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               {/* Course title */}
               <div>
                 <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম <span className="text-rose-600">*</span></label>
-                <input type="text" required value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="দায়িত্বপ্রাপ্ত শিক্ষক কোর্সের নাম লিখবেন" className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white" />
+                <input type="text" required readOnly value={courseTitle} placeholder="কোর্স নির্বাচন করলে নাম দেখাবে" className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50" />
               </div>
 
               {/* Semester */}
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  শিক্ষাবর্ষ / সেমিস্টার <span className="text-rose-600">*</span>
+                  বর্ষ <span className="text-rose-600">*</span>
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={selectedSemester}
-                  onChange={(e) => setSelectedSemester(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
-                />
+                <select required value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden">
+                  <option value="">বর্ষ নির্বাচন করুন</option>
+                  {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
               </div>
 
               {/* Start Time */}
@@ -457,7 +458,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   শিক্ষার্থী তালিকা ({toBengaliNumber(eligibleStudents.length)} জন শিক্ষার্থী)
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত সেমিস্টারের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
+                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত বর্ষের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
                 </p>
               </div>
 
@@ -490,7 +491,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               <div className="p-12 text-center text-stone-500 text-xs">অনুমোদিত শিক্ষার্থীদের তালিকা লোড হচ্ছে...</div>
             ) : eligibleStudents.length === 0 ? (
               <div className="p-12 text-center text-stone-500 text-xs">
-                নির্বাচিত সেমিস্টারে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর সেমিস্টার ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
+                নির্বাচিত বর্ষে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর বর্ষ ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
               </div>
             ) : (
               <div className="divide-y divide-stone-200">
