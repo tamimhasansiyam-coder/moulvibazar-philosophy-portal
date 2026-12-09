@@ -14,7 +14,7 @@ on:
       - 'index.html'
       - 'vite.config.ts'
       - 'tsconfig.json'
-      - '.github/workflows/build.yml'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
