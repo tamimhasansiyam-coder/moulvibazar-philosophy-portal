@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Archive, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
-import { UserProfile } from '../../types';
 
 type AcademicSession = { id: string; session_name: string; is_active: boolean };
-interface Props { currentUser: UserProfile | null; }
-
-export const AcademicSessionManagement: React.FC<Props> = ({ currentUser }) => {
+export const AcademicSessionManagement: React.FC = () => {
   const [sessions, setSessions] = useState<AcademicSession[]>([]);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
