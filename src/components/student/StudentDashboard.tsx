@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { UserProfile, AttendanceSettings, AttendanceSession, AttendanceRecord, StudentAttendanceStats } from '../../types';
-import { dbStore } from '../../lib/db/store';
 import { supabase } from '../../lib/supabase/client';
 import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
 import { 
@@ -139,7 +138,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         guardian_phone: updates.guardian_phone || undefined,
         updated_at: updates.updated_at,
       };
-      dbStore.setCurrentUser(updatedUser);
       onProfileUpdated?.(updatedUser);
       setProfileMsg('আপনার প্রোফাইল সফলভাবে Supabase-এ সংরক্ষিত হয়েছে।');
       window.setTimeout(() => {
