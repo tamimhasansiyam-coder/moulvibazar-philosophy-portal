@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
-import { dbStore } from '../../lib/db/store';
+import { loadAcademicWorkspace, saveClassRoutine, deleteClassRoutine } from '../../lib/academic/repository';
 import { ClassRoutine, DayOfWeek, UserProfile } from '../../types';
 import { toBengaliNumber } from '../../lib/utils/bengali';
 import { 
@@ -24,8 +24,25 @@ const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ�
 
 export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
-  const routines = dbStore.getRoutines();
-  const courses = dbStore.getCourses();
+  const [routines, setRoutines] = useState<ClassRoutine[]>([]);
+  const [courses, setCourses] = useState<{ id: string; code: string; title: string; semester: string; credits: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const refreshWorkspace = async () => {
+    try {
+      const data = await loadAcademicWorkspace();
+      setRoutines(data.routines);
+      setCourses(data.courses);
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'ক্লাস রুটিন লোড করা যায়নি।');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void refreshWorkspace(); }, []);
   const [teachers, setTeachers] = useState<{id:string;full_name:string;designation:string}[]>([]);
   useEffect(() => {
     if (!supabase) return;
@@ -91,9 +108,14 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('আপনি কি এই রুটিন এন্ট্রিটি মুছে ফেলতে চান?')) {
-      dbStore.deleteRoutine(id);
+  const handleDelete = async (id: string) => {
+    if (!confirm('আপনি কি এই রুটিন এন্ট্রিটি মুছে ফেলতে চান?')) return;
+    try {
+      await deleteClassRoutine(id);
+      setRoutines((items) => items.filter((item) => item.id !== id));
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'রুটিন মুছতে ব্যর্থ হয়েছে।');
     }
   };
 
@@ -109,14 +131,19 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    dbStore.saveRoutine({
-      id: editingRoutine?.id,
-      ...formData,
-      is_published: true,
-    });
-    setIsModalOpen(false);
+    try {
+      await saveClassRoutine({
+        ...formData,
+        teacher_id: formData.teacher_id || null,
+        is_published: true,
+      } as Omit<ClassRoutine, 'id' | 'author_id' | 'created_at' | 'updated_at'>, editingRoutine?.id);
+      await refreshWorkspace();
+      setIsModalOpen(false);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'রুটিন সংরক্ষণ করা যায়নি।');
+    }
   };
 
   return (
@@ -144,6 +171,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
           </button>
         )}
       </div>
+
+      {loadError && <div role="alert" className="p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs">{loadError}</div>}
 
       {/* Filter Tabs by Day */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
@@ -193,7 +222,9 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       </div>
 
       {/* Routine Grid */}
-      {filteredRoutines.length === 0 ? (
+      {loading ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">ক্লাস রুটিন লোড হচ্ছে...</div>
+      ) : filteredRoutines.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
           নির্বাচিত দিন বা সেমিস্টারের জন্য কোনো ক্লাস পাওয়া যায়নি
         </div>
