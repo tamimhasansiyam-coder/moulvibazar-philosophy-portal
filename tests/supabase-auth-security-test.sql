@@ -36,6 +36,7 @@ CREATE TABLE public.notice_comments (
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notice_comments ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT ON public.notices TO anon, authenticated;
 GRANT SELECT ON public.notice_comments TO anon, authenticated;
 
 CREATE POLICY "self profile update" ON public.profiles
