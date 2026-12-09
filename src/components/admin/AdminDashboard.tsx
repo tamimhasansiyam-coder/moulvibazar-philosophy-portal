@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
-import { dbStore } from '../../lib/db/store';
 import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
-import { AttendanceSession } from '../../types';
-import { UserProfile } from '../../types';
+import { AttendanceSession, AttendanceSettings, AuditLog, UserProfile } from '../../types';
 import { 
   toBengaliNumber, 
   formatBengaliPercent, 
@@ -42,44 +40,72 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onOpenProfileEdit,
   onOpenChangePassword,
 }) => {
-  const students = dbStore.getStudents();
-  const activeStudents = students.filter((s) => s.status === 'active');
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<Awaited<ReturnType<typeof loadAttendanceWorkspace>>['records']>([]);
   const [overallAvgAttendance, setOverallAvgAttendance] = useState(0);
-  const courses = dbStore.getCourses();
-  const notices = dbStore.getNotices();
-  const materials = dbStore.getStudyMaterials();
-  const routines = dbStore.getRoutines();
-  const settings = dbStore.getSettings();
-  const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
-  const [registeredStudentCount, setRegisteredStudentCount] = useState(students.filter((student) => student.status === 'active').length);
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
-      .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
-    supabase.from('profiles').select('id,email')
-      .eq('role', 'student').eq('status', 'active')
-      .then(({ data, error }) => {
-        if (error || !data) return;
-        const registeredEmails = new Set((data as Array<{ id: string; email: string }>).map((row) => row.email.toLowerCase()));
-        dbStore.getStudents().filter((student) => student.status === 'active').forEach((student) => {
-          registeredEmails.add(student.email.toLowerCase());
-        });
-        setRegisteredStudentCount(registeredEmails.size);
-      });
-  }, []);
-  const auditLogs = dbStore.getAuditLogs().slice(0, 5);
+  const [settings, setSettings] = useState<AttendanceSettings | null>(null);
+  const [headOfDepartment, setHeadOfDepartment] = useState('');
+  const [registeredStudentCount, setRegisteredStudentCount] = useState(0);
+  const [noticeCount, setNoticeCount] = useState(0);
+  const [materialCount, setMaterialCount] = useState(0);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [dataError, setDataError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    const loadAttendanceSummary = async () => {
-      if (!supabase) return;
-      const [workspace, profileResult] = await Promise.all([
+    const loadDashboard = async () => {
+      if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+      const [
+        workspace,
+        studentCountResult,
+        profileResult,
+        noticeResult,
+        materialResult,
+        auditResult,
+        settingsResult,
+      ] = await Promise.all([
         loadAttendanceWorkspace(),
-        supabase.from('profiles').select('id,semester').eq('role', 'student').eq('status', 'active'),
+        supabase.from('profiles').select('id', { count: 'exact', head: true })
+          .eq('role', 'student').eq('status', 'active'),
+        supabase.from('profiles').select('id,semester')
+          .eq('role', 'student').eq('status', 'active'),
+        supabase.from('notices').select('id', { count: 'exact', head: true }),
+        supabase.from('study_materials').select('id', { count: 'exact', head: true }),
+        supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(5),
+        supabase.from('attendance_settings')
+          .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
+          .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
       ]);
-      if (cancelled || profileResult.error) return;
+      const failure = studentCountResult.error || profileResult.error || noticeResult.error ||
+        materialResult.error || auditResult.error || settingsResult.error;
+      if (failure) throw failure;
+      if (cancelled) return;
+
+      const policy: AttendanceSettings | null = settingsResult.data ? {
+        id: String(settingsResult.data.id),
+        late_credit_weight: Number(settingsResult.data.late_credit_weight),
+        min_attendance_threshold: Number(settingsResult.data.min_attendance_threshold),
+        department_name: String(settingsResult.data.department_name || ''),
+        head_of_department: String(settingsResult.data.head_of_department || ''),
+        contact_email: String(settingsResult.data.contact_email || ''),
+        contact_phone: String(settingsResult.data.contact_phone || ''),
+        updated_by: settingsResult.data.updated_by ? String(settingsResult.data.updated_by) : undefined,
+        updated_at: String(settingsResult.data.updated_at),
+      } : null;
+
       setSessions(workspace.sessions);
+      setAttendanceRecords(workspace.records);
+      setSettings(policy);
+      setHeadOfDepartment(policy?.head_of_department || '');
+      setRegisteredStudentCount(studentCountResult.count || 0);
+      setNoticeCount(noticeResult.count || 0);
+      setMaterialCount(materialResult.count || 0);
+      setAuditLogs((auditResult.data || []) as AuditLog[]);
+
+      if (!policy) {
+        setOverallAvgAttendance(0);
+        return;
+      }
       let totalClasses = 0;
       let totalCredits = 0;
       for (const student of profileResult.data || []) {
@@ -91,12 +117,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           const record = workspace.records.find((item) => item.session_id === session.id && item.student_id === student.id);
           totalClasses++;
           if (record?.status === 'present') totalCredits++;
-          else if (record?.status === 'late') totalCredits += workspace.settings.late_credit_weight;
+          else if (record?.status === 'late') totalCredits += policy.late_credit_weight;
         }
       }
       setOverallAvgAttendance(totalClasses ? totalCredits / totalClasses * 100 : 0);
     };
-    loadAttendanceSummary().catch(() => undefined);
+    loadDashboard().catch((error: unknown) => {
+      if (!cancelled) setDataError(error instanceof Error ? error.message : 'ড্যাশবোর্ডের তথ্য লোড করা যায়নি।');
+    });
     return () => { cancelled = true; };
   }, []);
 
@@ -164,6 +192,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       </div>
 
+      {dataError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">ড্যাশবোর্ডের লাইভ তথ্য লোড হয়নি: {dataError}</div>}
+
       {/* Primary Statistics Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Students */}
@@ -204,7 +234,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {formatBengaliPercent(overallAvgAttendance)}
           </div>
           <div className="text-[11px] text-stone-500">
-            ন্যূনতম মানদণ্ড: {toBengaliNumber(settings.min_attendance_threshold)}%
+            ন্যূনতম মানদণ্ড: {settings ? toBengaliNumber(settings.min_attendance_threshold) : '—'}%
           </div>
         </div>
 
@@ -215,10 +245,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <Bell className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
-            {toBengaliNumber(notices.length + materials.length)} <span className="text-xs font-normal text-stone-500">টি</span>
+            {toBengaliNumber(noticeCount + materialCount)} <span className="text-xs font-normal text-stone-500">টি</span>
           </div>
           <div className="text-[11px] text-stone-500">
-            নোটিশ: {toBengaliNumber(notices.length)} · লেকচার: {toBengaliNumber(materials.length)}
+            নোটিশ: {toBengaliNumber(noticeCount)} · লেকচার: {toBengaliNumber(materialCount)}
           </div>
         </div>
       </div>
@@ -250,7 +280,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ) : (
               <div className="space-y-3">
                 {sessions.slice(0, 3).map((sess) => {
-                  const records = dbStore.getRecordsBySession(sess.id);
+                  const records = attendanceRecords.filter((record) => record.session_id === sess.id);
                   const presentCount = records.filter((r) => r.status === 'present').length;
                   const lateCount = records.filter((r) => r.status === 'late').length;
                   const absentCount = records.filter((r) => r.status === 'absent').length;
@@ -419,18 +449,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="flex justify-between">
                 <span>দেরিতে উপস্থিতি ক্রেডিট:</span>
                 <span className="font-semibold text-stone-900">
-                  {toBengaliNumber(Math.round(settings.late_credit_weight * 100))}% ক্রেডিট
+                  {settings ? `${toBengaliNumber(Math.round(settings.late_credit_weight * 100))}% ক্রেডিট` : '—'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>আবশ্যকীয় ন্যূনতম উপস্থিতি:</span>
                 <span className="font-semibold text-stone-900">
-                  {toBengaliNumber(settings.min_attendance_threshold)}%
+                  {settings ? toBengaliNumber(settings.min_attendance_threshold) : '—'}%
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>বিভাগীয় প্রধান:</span>
-                <span className="font-semibold text-stone-900">{headOfDepartment}</span>
+                <span className="font-semibold text-stone-900">{headOfDepartment || 'তথ্য নেই'}</span>
               </div>
             </div>
           </div>
