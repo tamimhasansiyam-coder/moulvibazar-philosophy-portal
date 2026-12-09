@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, security-auth-migration]
+    branches: [main, security-auth-migration, auth-reconciliation-main-2026-12-09]
     paths:
       - 'package.json'
       - 'src/**'
