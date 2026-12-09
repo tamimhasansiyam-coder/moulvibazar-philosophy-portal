@@ -140,10 +140,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Keep the complete semester roster separate from the search-filtered display.
-  const semesterStudents = allStudents.filter((student) =>
-    !selectedSemester || student.semester === selectedSemester || selectedSemester.includes(student.semester || '')
-  );
+  // Match attendance roster by both National University year and the selected course's admission session.
+  const selectedCourse = courses.find((course) => course.id === selectedCourseId);
+  const semesterStudents = allStudents.filter((student) => {
+    const matchesYear = !selectedSemester || student.semester === selectedSemester;
+    const matchesSession = !selectedCourse || student.session === selectedCourse.semester;
+    return matchesYear && matchesSession;
+  });
   const eligibleStudents = semesterStudents.filter((student) =>
     !searchQuery.trim() ||
     student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -185,7 +188,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   // Handle course change
   const handleCourseChange = (courseId: string) => {
     setSelectedCourseId(courseId);
-    // Course title and academic year are entered independently by the responsible teacher.
+    const selectedCourse = courses.find((course) => course.id === courseId);
+    setCourseTitle(selectedCourse?.title || '');
   };
 
   // Start editing past session
@@ -416,7 +420,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               {/* Course title */}
               <div>
                 <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম <span className="text-rose-600">*</span></label>
-                <input type="text" required value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="দায়িত্বপ্রাপ্ত শিক্ষক কোর্সের নাম লিখবেন" className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white" />
+                <input type="text" required readOnly value={courseTitle} placeholder="কোর্স নির্বাচন করলে নাম দেখাবে" className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50" />
               </div>
 
               {/* Semester */}
