@@ -128,7 +128,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const todayStr = new Date().toISOString().split('T')[0];
   const [classDate, setClassDate] = useState(todayStr);
   const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id || '');
-  const [selectedSemester, setSelectedSemester] = useState(courses[0]?.semester || '২য় বর্ষ / ৩য় সেমিস্টার');
+  const [selectedSemester, setSelectedSemester] = useState('');
   const [startTime, setStartTime] = useState('১০:০০');
   const [searchQuery, setSearchQuery] = useState('');
 
