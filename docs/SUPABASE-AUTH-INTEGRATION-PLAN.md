@@ -1,46 +1,52 @@
-# Supabase Auth integration — staged migration
+# Supabase Auth integration — staged verification
 
 ## Current-state finding
 
-The current React application still uses `src/lib/db/store.ts` as a browser-local demo database. Login, registration, profile state, and feature data are not yet backed by Supabase Auth/Database. A Supabase client exists, but the current auth forms do not use it.
+The React application still uses `src/lib/db/store.ts` as a browser-local demo database. Login, registration, profile state, and feature data are not yet backed by Supabase Auth/Database. A Supabase client exists, but the current auth forms do not use it.
 
-The repository's two SQL migrations define only the original 11-table schema. The live database audit reports additional tables, so the checked-in migrations are not a complete representation of production.
+The repository's checked-in SQL migrations describe only the original 11-table schema. The live database audit reports 18 public tables, so the migration history is incomplete relative to production.
+
+## Live Auth/security findings (read-only audit)
+
+The live project already has an active Auth profile-creation path:
+
+- `auth.users` trigger `on_auth_user_created` calls `public.handle_new_auth_user()`.
+- That function implements the existing student/teacher registration flow and creates teacher application records where applicable. It must not be overwritten with a generic student-only handler.
+- `public.profiles` has an active `profiles_guard_role_status` trigger calling `public.guard_profile_role_and_status_changes()`.
+- `notice_comments` already has a SELECT policy targeted to `authenticated`.
+
+The migration in this branch therefore performs verification only. It does not replace existing functions, triggers, or policies. It fails closed if the expected live security objects are missing.
 
 ## Phase 1 in this branch
 
-`003_auth_security_baseline.sql` prepares a conservative database-side foundation:
+`003_auth_security_baseline.sql` verifies that the existing Auth trigger, profile role/status guard, and authenticated-only comment read policy are present. It deliberately makes no schema or policy changes.
 
-- Leaves the existing `public.is_admin()` implementation untouched until the live role model is audited, avoiding accidental removal of super-admin or department-admin permissions.
-- Creates a trigger function that creates new Auth profiles as `student` + `pending`; it never accepts role/status from user metadata.
-- Installs the Auth trigger only if a trigger with the chosen name does not already exist.
-- Adds a trigger preventing a user from changing their own role or status.
-- Restricts notice-comment reads to authenticated users while preserving published-notice visibility rules.
+CI tests that the verification migration preserves the existing trigger functions and that the profile guard blocks self-promotion in an isolated PostgreSQL database.
 
 This migration is **not applied to production** by this PR.
 
 ## Mandatory pre-deployment checks
 
-1. Compare the live definitions of `public.is_admin()`, all triggers on `auth.users` and `public.profiles`, and the current `notice_comments` policies.
-2. Confirm whether an existing Auth-to-profile trigger already creates profiles. If it does, reconcile its behavior rather than installing a second profile-creation path.
-3. Test signup with email confirmation enabled and disabled on a staging Supabase project.
-4. Verify that a newly registered account is pending and cannot access student/admin-only features until approved.
-5. Verify that a student cannot change `role` or `status` through the REST API, even by bypassing the UI.
-6. Verify that anonymous users cannot read comments, while authenticated users can read comments only on published notices (admins may read all).
-7. Run the existing build/type checks and end-to-end auth tests.
+1. Inspect the full definitions of `handle_new_auth_user()`, `guard_profile_role_and_status_changes()`, and the teacher-application synchronization triggers.
+2. Test student and teacher registration on a staging Supabase project, including email confirmation enabled/disabled.
+3. Verify newly registered accounts remain pending and cannot access privileged functions until approved.
+4. Verify self-service profile updates cannot change role/status, including direct REST API attempts.
+5. Verify anonymous users cannot read comments and authenticated users see only comments on published notices (unless authorized admin).
+6. Reconcile the 18-table live schema into versioned migrations before any future schema changes.
 
-## Phase 2 — frontend cutover (not included in this database-only change)
+## Phase 2 — frontend cutover (not included)
 
-The app cannot safely switch only the login form to Supabase while its feature modules continue to use localStorage. That would create mixed identities and misleading persistence. The complete cutover must migrate the data layer as one coordinated change:
+The app cannot safely switch only the login form to Supabase while feature modules continue using localStorage. That would create mixed identities and misleading persistence. The complete cutover must migrate the data layer as one coordinated change:
 
 - Replace local demo authentication with Supabase Auth `signInWithPassword`, `signUp`, `signOut`, and `onAuthStateChange`.
-- Load the profile from `public.profiles`; never trust a role supplied by browser storage or user metadata.
+- Load profiles from `public.profiles`; never trust a role supplied by browser storage or user metadata.
 - Remove bundled demo passwords and password fields from browser-side profile objects.
-- Replace localStorage persistence for each feature with Supabase queries, honoring RLS.
-- Reconcile live-only tables (teacher directives, inquiries, teacher chat sessions, and any other audited tables) into versioned migrations before using them from the client.
-- Add Realtime subscriptions only after the relevant table schema, RLS, grants, and UI lifecycle are verified. Do not publish profiles, attendance records, audit logs, or other private records.
+- Replace localStorage persistence feature-by-feature with Supabase queries that honor RLS.
+- Reconcile live-only tables into versioned migrations before using them from the client.
+- Add Realtime subscriptions only after table schema, RLS, grants, and UI lifecycle are verified. Never publish sensitive profile, attendance, or audit records.
 
 ## Data safety
 
 - No production database, Auth users, Storage objects, or deployment settings are changed by this branch.
-- Do not apply the migration until the pre-deployment checks pass and a fresh encrypted backup is verified.
+- Do not apply the migration until staging checks pass and a fresh encrypted backup is verified.
 - The local demo dataset is not production data and must not be silently imported into Supabase.
