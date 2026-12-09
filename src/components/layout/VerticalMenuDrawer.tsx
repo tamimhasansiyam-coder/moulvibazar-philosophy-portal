@@ -155,9 +155,9 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
     {
       id: 'session-management',
       label: 'সেশন ব্যবস্থাপনা',
-      desc: 'শিক্ষাবর্ষ/সেশন যোগ, সম্পাদনা, Archive ও Delete',
+      desc: 'সেশন যোগ, সম্পাদনা, Archive ও Delete',
       icon: Calendar,
-      show: isAdmin || isTeacher,
+      show: ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
     {
       id: 'admin-attendance',
