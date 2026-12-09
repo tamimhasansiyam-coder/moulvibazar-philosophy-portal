@@ -58,10 +58,24 @@ REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM anon;
 REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM authenticated;
 
--- Install the trigger only if no trigger with this name already exists.
--- A pre-existing custom Auth trigger must be reviewed before deployment.
-DO $$
+-- Fail closed if another user-defined AFTER INSERT trigger already exists
+-- on auth.users. It may already create profiles; blindly adding another can
+-- create duplicate/conflicting profile paths. Inspect and reconcile first.
+DO $
 BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'auth.users'::regclass
+      AND NOT tgisinternal
+      AND tgname <> 'on_auth_user_created_profile'
+      AND (tgtype & 4) = 4
+      AND (tgtype & 2) = 0
+  ) THEN
+    RAISE EXCEPTION
+      'A user-defined AFTER INSERT trigger already exists on auth.users. Review it before installing the OpenAI portal profile trigger.';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1
     FROM pg_trigger
@@ -75,7 +89,7 @@ BEGIN
       EXECUTE FUNCTION public.handle_new_auth_user();
   END IF;
 END;
-$$;
+$;
 
 -- Defense in depth: a user cannot promote their own account or reactivate it.
 CREATE OR REPLACE FUNCTION public.prevent_self_role_status_change()
@@ -97,11 +111,21 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS protect_profile_role_status ON public.profiles;
-CREATE TRIGGER protect_profile_role_status
-  BEFORE UPDATE ON public.profiles
-  FOR EACH ROW
-  EXECUTE FUNCTION public.prevent_self_role_status_change();
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.profiles'::regclass
+      AND tgname = 'protect_profile_role_status'
+      AND NOT tgisinternal
+  ) THEN
+    CREATE TRIGGER protect_profile_role_status
+      BEFORE UPDATE ON public.profiles
+      FOR EACH ROW
+      EXECUTE FUNCTION public.prevent_self_role_status_change();
+  END IF;
+END;
+$;
 
 -- Comments are intended for signed-in users, not anonymous visitors.
 DROP POLICY IF EXISTS "Authenticated users can read comments on accessible notices"
