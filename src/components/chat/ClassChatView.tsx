@@ -829,7 +829,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  নির্দিষ্ট বর্ষ / বর্ষ:
+                  নির্দিষ্ট বর্ষ:
                 </label>
                 <select
                   value={sessionForm.semester}
@@ -912,7 +912,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  নির্দিষ্ট বর্ষ / বর্ষ:
+                  নির্দিষ্ট বর্ষ:
                 </label>
                 <select
                   value={directiveForm.semester}
