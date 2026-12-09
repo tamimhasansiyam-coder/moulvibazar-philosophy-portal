@@ -13,6 +13,7 @@ const StudentDashboard = lazy(() => import('./components/student/StudentDashboar
 const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard').then((module) => ({ default: module.TeacherDashboard })));
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
 const DeveloperDashboard = lazy(() => import('./components/developer/DeveloperDashboard').then((module) => ({ default: module.DeveloperDashboard })));
+const CourseManagement = lazy(() => import('./components/admin/CourseManagement').then((module) => ({ default: module.CourseManagement })));
 const AttendanceManager = lazy(() => import('./components/admin/AttendanceManager').then((module) => ({ default: module.AttendanceManager })));
 const AttendanceReports = lazy(() => import('./components/admin/AttendanceReports').then((module) => ({ default: module.AttendanceReports })));
 const StudentManagement = lazy(() => import('./components/admin/StudentManagement').then((module) => ({ default: module.StudentManagement })));
@@ -140,7 +141,7 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
-    if (['chat', 'notices', 'routine', 'materials'].includes(view) && !currentUser) {
+    if (['chat', 'notices', 'routine', 'materials', 'course-management'].includes(view) && !currentUser) {
       setShowLoginModal(true);
       return;
     }
@@ -247,7 +248,7 @@ export default function App() {
           />
         )}
 
-        {currentView === 'routine' && (
+        {currentView === 'course-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (\n          <CourseManagement currentUser={currentUser} />\n        )}\n\n        {currentView === 'routine' && (
           <ClassRoutineView currentUser={currentUser} />
         )}
 
