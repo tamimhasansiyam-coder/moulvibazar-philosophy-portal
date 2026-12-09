@@ -83,6 +83,9 @@ AS $function$
 DECLARE
   actor_role TEXT;
   saved_id UUID;
+  old_course_id UUID;
+  old_session_id UUID;
+  old_year SMALLINT;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'A signed-in account is required.'; END IF;
 
@@ -94,7 +97,7 @@ BEGIN
   END IF;
 
   IF p_action = 'save' THEN
-    IF p_course_id IS NULL OR p_academic_session_id IS NULL OR p_year NOT BETWEEN 1 AND 4 THEN
+    IF p_course_id IS NULL OR p_academic_session_id IS NULL OR p_year IS NULL OR p_year NOT BETWEEN 1 AND 4 THEN
       RAISE EXCEPTION 'Course, academic session, and a valid year (1-4) are required.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.courses WHERE id = p_course_id AND is_active = true) THEN
@@ -109,12 +112,24 @@ BEGIN
       VALUES (p_course_id, p_academic_session_id, p_year)
       RETURNING id INTO saved_id;
     ELSE
+      SELECT course_id, academic_session_id, year
+      INTO old_course_id, old_session_id, old_year
+      FROM public.course_offerings WHERE id = p_offering_id FOR UPDATE;
+      IF old_course_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
+      IF (old_course_id, old_session_id, old_year)
+           IS DISTINCT FROM (p_course_id, p_academic_session_id, p_year)
+         AND (
+           EXISTS (SELECT 1 FROM public.attendance_sessions WHERE course_offering_id = p_offering_id)
+           OR EXISTS (SELECT 1 FROM public.class_routines WHERE course_offering_id = p_offering_id)
+           OR EXISTS (SELECT 1 FROM public.study_materials WHERE course_offering_id = p_offering_id)
+         ) THEN
+        RAISE EXCEPTION 'This offering has linked academic records. Archive it and create a new offering instead.';
+      END IF;
       UPDATE public.course_offerings
       SET course_id = p_course_id, academic_session_id = p_academic_session_id,
           year = p_year, updated_at = now()
       WHERE id = p_offering_id
       RETURNING id INTO saved_id;
-      IF saved_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
     END IF;
   ELSIF p_action IN ('archive', 'restore') THEN
     UPDATE public.course_offerings
@@ -133,6 +148,13 @@ BEGIN
   ELSE
     RAISE EXCEPTION 'Unsupported course offering action.';
   END IF;
+
+  INSERT INTO public.audit_logs(actor_id, actor_name, action, resource_type, resource_id, details)
+  SELECT auth.uid(), p.full_name, p_action, 'course_offering', saved_id::text,
+    jsonb_build_object('course_id', COALESCE(p_course_id, old_course_id),
+      'academic_session_id', COALESCE(p_academic_session_id, old_session_id),
+      'year', COALESCE(p_year, old_year))::text
+  FROM public.profiles p WHERE p.id = auth.uid();
 
   RETURN saved_id;
 END;
