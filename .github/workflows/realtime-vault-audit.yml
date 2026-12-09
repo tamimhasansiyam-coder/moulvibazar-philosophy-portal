@@ -71,7 +71,7 @@ jobs:
 
             echo
             echo "=== Auth and profile triggers ==="
-            run_sql "SELECT n.nspname || '.' || c.relname || ' | trigger=' || t.tgname || ' | function=' || pn.nspname || '.' || p.proname || ' | enabled=' || t.tgenabled || ' | definition=' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid JOIN pg_namespace pn ON pn.oid=p.pronamespace WHERE NOT t.tgisinternal AND ((n.nspname='auth' AND c.relname='users') OR (n.nspname='public' AND c.relname='profiles')) ORDER BY n.nspname,c.relname,t.tgname;"
+            run_sql "SELECT n.nspname || '.' || c.relname || ' | trigger=' || t.tgname || ' | function=' || pn.nspname || '.' || p.proname || ' | enabled=' || t.tgenabled::text || ' | definition=' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid JOIN pg_namespace pn ON pn.oid=p.pronamespace WHERE NOT t.tgisinternal AND ((n.nspname='auth' AND c.relname='users') OR (n.nspname='public' AND c.relname='profiles')) ORDER BY n.nspname,c.relname,t.tgname;"
             echo
             echo "=== Relevant security function definitions ==="
             run_sql "SELECT n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' || E'\\n' || pg_get_functiondef(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('is_admin','is_active_admin','is_super_admin','is_department_admin','is_active_teacher_or_admin','current_user_role','handle_new_auth_user','handle_new_user','prevent_self_role_status_change') ORDER BY p.proname;"
