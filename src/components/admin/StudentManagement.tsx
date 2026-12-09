@@ -89,7 +89,7 @@ export const StudentManagement: React.FC = () => {
 
       const threshold = Number(settingsResult.data.min_attendance_threshold);
       const lateWeight = Number(settingsResult.data.late_credit_weight);
-      const courseSessionById = new Map<string, string>((coursesResult.data || []).map((course: any) => [String(course.id), String(course.semester || '')]));
+      const courseSessionById = new Map<string, string>((coursesResult.data || []).map((course: any): [string, string] => [String(course.id), String(course.semester || '')]));
       const sessions = (sessionsResult.data || []).map((session: any) => ({
         ...session,
         academic_session: courseSessionById.get(String(session.course_id)) || '',
