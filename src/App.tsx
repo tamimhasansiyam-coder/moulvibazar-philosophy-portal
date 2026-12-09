@@ -252,6 +252,10 @@ export default function App() {
           <StudentDashboard
             currentUser={currentUser}
             onNavigate={handleNavigate}
+            onProfileUpdated={(updatedUser) => {
+              setCurrentUser(updatedUser);
+              dbStore.setCurrentUser(updatedUser);
+            }}
           />
         )}
 
