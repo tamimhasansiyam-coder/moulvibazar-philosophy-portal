@@ -198,4 +198,6 @@ REVOKE ALL ON FUNCTION public.manage_course_catalog(TEXT, UUID, TEXT, TEXT, TEXT
 GRANT EXECUTE ON FUNCTION public.manage_course_catalog(TEXT, UUID, TEXT, TEXT, TEXT, NUMERIC)
   TO authenticated;
 
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
