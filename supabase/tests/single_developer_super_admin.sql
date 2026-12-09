@@ -103,6 +103,15 @@ BEGIN
     RAISE EXCEPTION 'FAIL: Signup trigger appears to trust client-supplied role metadata.';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM public.teachers
+    WHERE profile_id = developer_id
+      AND (is_private IS DISTINCT FROM TRUE OR is_active IS DISTINCT FROM FALSE)
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Developer teacher-directory row is not private and inactive.';
+  END IF;
+
   RAISE NOTICE 'PASS: single Developer identity, no second Super Admin, no self-demotion, no Developer deactivation, no client role-metadata escalation.';
 END
 $developer_invariant_tests$;
