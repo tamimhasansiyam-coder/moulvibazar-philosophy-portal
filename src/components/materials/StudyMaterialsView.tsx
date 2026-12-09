@@ -322,7 +322,6 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                     value={formData.course_code}
                     onChange={(e) => {
                       const code = e.target.value;
-                      const crs = courses.find((c) => c.code === code);
                       setFormData({ ...formData, course_code: code });
                     }}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
@@ -332,6 +331,18 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                       <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম <span className="text-rose-600">*</span>:</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.course_title}
+                    onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
+                    placeholder="দায়িত্বপ্রাপ্ত শিক্ষক কোর্সের নাম লিখবেন"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
                 </div>
 
                 <div>
@@ -353,6 +364,18 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                     value={formData.file_name}
                     onChange={(e) => setFormData({ ...formData, file_name: e.target.value })}
                     placeholder="lecture_notes_ethics.pdf"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block font-medium text-stone-700 mb-1">ফাইলের URL <span className="text-rose-600">*</span>:</label>
+                  <input
+                    type="url"
+                    required
+                    value={formData.file_url}
+                    onChange={(e) => setFormData({ ...formData, file_url: e.target.value })}
+                    placeholder="https://..."
                     className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
                   />
                 </div>
