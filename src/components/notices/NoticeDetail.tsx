@@ -188,14 +188,19 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => alert(`ডাউনলোড শুরু হচ্ছে: ${notice.attachment_name}`)}
-              className="py-1.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>ডাউনলোড করুন</span>
-            </button>
+            {notice.attachment_url ? (
+              <a
+                href={notice.attachment_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-1.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>ডাউনলোড করুন</span>
+              </a>
+            ) : (
+              <span className="text-[11px] text-stone-500 shrink-0">ফাইলটি এখনো আপলোড করা হয়নি</span>
+            )}
           </div>
         )}
       </article>
