@@ -70,7 +70,7 @@ jobs:
           }
           trap cleanup EXIT
 
-          docker exec restore-test-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          docker exec -i restore-test-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           CREATE SCHEMA IF NOT EXISTS auth;
           DO $
           BEGIN
