@@ -53,13 +53,12 @@ export const HomePage: React.FC<HomePageProps> = ({
     let mounted = true;
 
     const refreshHomeData = async () => {
-      const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult, settingsResult, teachersResult] = await Promise.all([
+      const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult, teachersResult] = await Promise.all([
         supabase!.rpc('get_public_portal_stats'),
         supabase!.from('notices').select('*').eq('publication_status', 'published').order('created_at', { ascending: false }).limit(3),
         supabase!.from('notices').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
         supabase!.from('class_routines').select('*').eq('is_published', true).order('day_of_week').order('start_time').limit(4),
         supabase!.from('study_materials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
-        supabase!.from('attendance_settings').select('head_of_department,min_attendance_threshold').limit(1).maybeSingle(),
         supabase!.from('teachers').select('id,full_name').eq('is_active', true),
       ]);
       if (!mounted) return;
@@ -82,10 +81,6 @@ export const HomePage: React.FC<HomePageProps> = ({
       if (!noticeCountResult.error) setNoticeCount(noticeCountResult.count || 0);
       if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
       if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
-      if (!settingsResult.error && settingsResult.data) {
-        if (settingsResult.data.head_of_department) setHeadOfDepartment(settingsResult.data.head_of_department);
-        if (typeof settingsResult.data.min_attendance_threshold === 'number') setMinAttendanceThreshold(settingsResult.data.min_attendance_threshold);
-      }
       if (!teachersResult.error) setTeacherDirectory(teachersResult.data || []);
     };
 
