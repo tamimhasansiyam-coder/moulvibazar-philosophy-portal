@@ -37,6 +37,15 @@ DECLARE
   profile_name TEXT;
   profile_role TEXT;
 BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.author_id IS DISTINCT FROM OLD.author_id
+       OR NEW.author_name IS DISTINCT FROM OLD.author_name
+       OR NEW.author_role IS DISTINCT FROM OLD.author_role THEN
+      RAISE EXCEPTION 'Comment author identity is immutable.';
+    END IF;
+    RETURN NEW;
+  END IF;
+
   SELECT full_name, role
     INTO profile_name, profile_role
   FROM public.profiles
