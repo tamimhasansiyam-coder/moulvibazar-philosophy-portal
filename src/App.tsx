@@ -82,7 +82,7 @@ export default function App() {
         return;
       }
 
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
         // Defer Supabase queries until the auth-state callback has completed.
         recoveryTimer = setTimeout(() => {
           void restoreSession(eventVersion);
