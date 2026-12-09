@@ -1,0 +1,51 @@
+import React from 'react';
+import type { UserProfile } from '../../types';
+import { ShieldCheck, Users, GraduationCap, Settings, KeyRound } from 'lucide-react';
+
+interface DeveloperDashboardProps {
+  currentUser: UserProfile;
+  onNavigate: (view: string) => void;
+}
+
+export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentUser, onNavigate }) => (
+  <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="rounded-2xl bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+          <ShieldCheck className="w-6 h-6 text-emerald-200" />
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-widest text-emerald-200">Private developer area</p>
+          <h1 className="text-2xl font-bold">Developer Console</h1>
+        </div>
+      </div>
+      <p className="text-sm text-slate-200">এই নিয়ন্ত্রণকেন্দ্রটি শুধুমাত্র সক্রিয় Developer account-এর জন্য। সাধারণ ব্যবহারকারী ও বিভাগীয় প্রধানের অ্যাকাউন্ট তালিকায় আপনার পরিচয় প্রকাশ করা হয় না।</p>
+    </div>
+
+    <section className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
+      <h2 className="font-bold text-stone-900 flex items-center gap-2"><KeyRound className="w-4 h-4 text-emerald-800" /> Developer account</h2>
+      <div className="grid sm:grid-cols-2 gap-3 text-sm">
+        <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">নাম</p><p className="font-semibold break-words">{currentUser.full_name}</p></div>
+        <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">ইমেইল</p><p className="font-semibold break-all">{currentUser.email}</p></div>
+        <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাকাউন্ট অবস্থা</p><p className="font-semibold">সক্রিয়</p></div>
+        <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাক্সেস স্তর</p><p className="font-semibold">Developer-only</p></div>
+      </div>
+    </section>
+
+    <section className="space-y-3">
+      <h2 className="font-bold text-stone-900">বিভাগ পরিচালনা</h2>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <button onClick={() => onNavigate('admin-accounts')} className="text-left bg-white border border-stone-200 hover:border-emerald-700 rounded-xl p-4 flex items-center gap-3">
+          <Users className="w-5 h-5 text-emerald-800" /><span><strong className="block text-sm">অ্যাকাউন্ট ও ভূমিকা</strong><span className="text-xs text-stone-500">বিভাগীয় প্রধান নিয়োগ ও সাধারণ অ্যাকাউন্ট পরিচালনা</span></span>
+        </button>
+        <button onClick={() => onNavigate('admin-teachers')} className="text-left bg-white border border-stone-200 hover:border-emerald-700 rounded-xl p-4 flex items-center gap-3">
+          <GraduationCap className="w-5 h-5 text-emerald-800" /><span><strong className="block text-sm">শিক্ষক ব্যবস্থাপনা</strong><span className="text-xs text-stone-500">শিক্ষক তালিকা ও পরিচিতি</span></span>
+        </button>
+        <button onClick={() => onNavigate('admin-settings')} className="text-left bg-white border border-stone-200 hover:border-emerald-700 rounded-xl p-4 flex items-center gap-3">
+          <Settings className="w-5 h-5 text-emerald-800" /><span><strong className="block text-sm">বিভাগীয় সেটিংস</strong><span className="text-xs text-stone-500">পোর্টালের বিভাগীয় কনফিগারেশন</span></span>
+        </button>
+      </div>
+    </section>
+    <p className="text-xs text-stone-500">নিরাপত্তা: এই পেজের রুট-গার্ড UI স্তরের অতিরিক্ত সুরক্ষা। প্রকৃত অনুমতি Supabase Auth, database trigger এবং Row Level Security দ্বারা নিয়ন্ত্রিত হয়।</p>
+  </div>
+);

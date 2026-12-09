@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ShieldCheck,
   KeyRound,
-  AlertTriangle,
 } from 'lucide-react';
 
 interface VerticalMenuDrawerProps {
@@ -50,8 +49,9 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
   onOpenChangePassword,
   onOpenVerification,
 }) => {
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const isStudent = currentUser?.role === 'student';
+  const isTeacher = currentUser?.role === 'teacher';
 
   // Handle ESC key to close drawer
   useEffect(() => {
@@ -132,11 +132,18 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
 
   const adminMenuItems = [
     {
+      id: 'developer-console',
+      label: 'Developer Console',
+      desc: 'গোপন ডেভেলপার নিয়ন্ত্রণকেন্দ্র',
+      icon: ShieldCheck,
+      show: currentUser?.role === 'super_admin',
+    },
+    {
       id: 'admin-dashboard',
       label: 'প্রশাসনিক ড্যাশবোর্ড',
       desc: 'বিভাগের সামগ্রিক পরিসংখ্যান ও প্রধান কার্যক্রম',
       icon: Users,
-      show: isAdmin,
+      show: isAdmin && currentUser?.role !== 'super_admin',
     },
     {
       id: 'admin-attendance',
@@ -221,71 +228,19 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       <p className="text-[11px] text-stone-500">
                         {isAdmin ? (
                           <span className="text-emerald-700 font-medium flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3" /> বিভাগীয় প্রধান / শিক্ষক
+                            <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'Developer' : 'বিভাগীয় প্রধান'}
                           </span>
+                        ) : isTeacher ? (
+                          <span className="text-emerald-700 font-medium">শিক্ষক অ্যাকাউন্ট</span>
                         ) : (
                           <span>রোল: {toBengaliNumber(currentUser.roll_number)} · {currentUser.semester || 'শিক্ষার্থী'}</span>
                         )}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onNavigate(isAdmin ? 'admin-dashboard' : 'student-dashboard');
-                      }}
-                      className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors cursor-pointer"
-                    >
-                      ড্যাশবোর্ড
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenProfileEdit();
-                      }}
-                      className="px-2 py-1 text-[11px] font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-                      title="নাম ও তথ্য পরিবর্তন করুন"
-                    >
-                      <Edit3 className="w-3 h-3" />
-                      <span>নাম</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenChangePassword();
-                      }}
-                      className="px-2 py-1 text-[11px] font-medium text-emerald-800 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-                      title="পাসওয়ার্ড পরিবর্তন করুন"
-                    >
-                      <KeyRound className="w-3 h-3 text-emerald-700" />
-                      <span>পাসওয়ার্ড</span>
-                    </button>
-                  </div>
+                  
                 </div>
 
-                {/* Verification Notice Banner if not verified */}
-                {!currentUser.is_verified && (
-                  <div className="p-2 bg-amber-50 border border-amber-300 rounded-lg flex items-center justify-between text-[11px] text-amber-900">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span>ইমেইল ও মোবাইল ভেরিফিকেশন বাকি</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenVerification();
-                      }}
-                      className="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded text-[10px] cursor-pointer"
-                    >
-                      ভেরিফাই করুন
-                    </button>
-                  </div>
-                )}
               </div>
             ) : (
               <div className="flex items-center justify-between">
@@ -464,6 +419,17 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
               </div>
             )}
 
+            {/* Teacher Specific */}
+            {isTeacher && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2">শিক্ষক কর্নার</div>
+                <button type="button" onClick={() => handleItemClick('teacher-dashboard')} className="w-full flex items-center justify-between p-2.5 rounded-xl text-left text-stone-700 hover:bg-stone-50 border border-transparent">
+                  <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center"><GraduationCap className="w-4 h-4" /></div><div><div className="text-xs sm:text-sm font-medium">শিক্ষক ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500">শিক্ষক কার্যক্রম ও বিভাগীয় সেবা</div></div></div>
+                  <ChevronRight className="w-4 h-4 text-stone-300" />
+                </button>
+              </div>
+            )}
+
             {/* Admin Specific */}
             {isAdmin && (
               <div>
@@ -527,6 +493,34 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                     type="button"
                     onClick={() => {
                       onClose();
+                      onNavigate(currentUser.role === 'super_admin' ? 'developer-console' : isAdmin ? 'admin-dashboard' : isTeacher ? 'teacher-dashboard' : 'student-dashboard');
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0"><GraduationCap className="w-4 h-4" /></div>
+                      <div><div className="text-xs sm:text-sm font-medium">ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500">নিজস্ব পোর্টালে ফিরে যান</div></div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-stone-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenProfileEdit();
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0"><Edit3 className="w-4 h-4" /></div>
+                      <div><div className="text-xs sm:text-sm font-medium">প্রোফাইল এডিট</div><div className="text-[11px] text-stone-500">নাম, ইমেইল, মোবাইল ও ঠিকানা হালনাগাদ করুন</div></div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-stone-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
                       onOpenChangePassword();
                     }}
                     className="w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent cursor-pointer"
@@ -557,21 +551,21 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        currentUser.is_verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        (currentUser.email_verified || currentUser.phone_verified) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                       }`}>
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
-                          <span>ইমেইল ও মোবাইল ভেরিফিকেশন</span>
-                          {currentUser.is_verified ? (
+                          <span>অ্যাকাউন্ট যাচাই</span>
+                          {(currentUser.email_verified || currentUser.phone_verified) ? (
                             <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-semibold">ভেরিফাইড ✓</span>
                           ) : (
                             <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full font-semibold">অসম্পূর্ণ !</span>
                           )}
                         </div>
                         <div className="text-[11px] text-stone-500 line-clamp-1">
-                          {currentUser.is_verified ? 'অ্যাকাউন্টটি সফলভাবে যাচাইকৃত' : '৬ ডিজিট কোড দিয়ে অ্যাকাউন্ট ভেরিফাই করুন'}
+                          {(currentUser.email_verified || currentUser.phone_verified) ? 'অন্তত একটি মাধ্যম যাচাইকৃত' : 'ইমেইল বা মোবাইল যাচাই করুন'}
                         </div>
                       </div>
                     </div>

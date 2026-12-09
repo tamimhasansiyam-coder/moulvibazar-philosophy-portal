@@ -1,71 +1,95 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Mail, Phone, MapPin, Building, GraduationCap, ShieldCheck } from 'lucide-react';
+import { supabase } from '../../lib/supabase/client';
+
+type PublicInfo = {
+  department_title: string;
+  institution_description: string;
+  portal_tagline: string;
+  contact_address: string;
+  office_phone: string;
+  public_email: string;
+  college_code: string;
+  academic_policy: string;
+  office_hours: string;
+  copyright_text: string;
+  privacy_label: string;
+  privacy_url: string;
+  terms_label: string;
+  terms_url: string;
+  help_label: string;
+  help_url: string;
+};
+
+const defaults: PublicInfo = {
+  department_title: 'দর্শন বিভাগ',
+  institution_description: 'মৌলভীবাজার সরকারি কলেজ, কুসুমবাগ, মৌলভীবাজার - ৩২০০, সিলেট বিভাগ, বাংলাদেশ। জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত ঐতিহ্যবাহী সর্বোচ্চ বিদ্যাপীঠ।',
+  portal_tagline: 'ডিজিটাল অ্যাকাডেমিক উপস্থিতি ও ব্যবস্থাপনা পোর্টাল',
+  contact_address: 'দর্শন ভবন (কক্ষ ২০৪), মৌলভীবাজার সরকারি কলেজ',
+  office_phone: '+৮৮০ ১৭১২৩ ৪৫৬৭৮ (অফিস)',
+  public_email: 'philosophy.mgc@gmail.com',
+  college_code: '৩২০১ · জাতীয় বিশ্ববিদ্যালয়',
+  academic_policy: 'জাতীয় বিশ্ববিদ্যালয়ের নিয়ম অনুযায়ী পরীক্ষায় অংশগ্রহণের জন্য ন্যূনতম ৭৫% ক্লাসে উপস্থিতি বাধ্যতামূলক। কোনো কারণে উপস্থিতি ৬০% এর নিচে নামলে নন-কলেজিয়েট বা ডিস-কলেজিয়েট হিসেবে গণ্য হবে।',
+  office_hours: 'রবিবার থেকে বৃহস্পতিবার, সকাল ৯:০০ টা হতে বিকাল ৪:০০ টা পর্যন্ত।',
+  copyright_text: 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ। সর্বস্বত্ব সংরক্ষিত।',
+  privacy_label: 'গোপনীয়তা নীতি', privacy_url: '',
+  terms_label: 'ব্যবহারবিধি', terms_url: '',
+  help_label: 'সহায়তা ডেস্ক', help_url: '',
+};
 
 export const Footer: React.FC = () => {
+  const [info, setInfo] = useState<PublicInfo>(defaults);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('site_public_info').select('*').eq('id', 1).maybeSingle()
+      .then(({ data }) => { if (data) setInfo({ ...defaults, ...data }); });
+  }, []);
+
+  const renderLink = (label: string, url: string) => url.trim()
+    ? <a href={url} target="_blank" rel="noreferrer" className="hover:text-white transition-colors">{label}</a>
+    : <span>{label}</span>;
+
   return (
     <footer className="bg-stone-900 text-stone-300 mt-16 border-t border-stone-800 text-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Institutional Identity */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5 text-white font-bold text-lg font-serif-bn">
               <GraduationCap className="w-6 h-6 text-emerald-400" />
-              <span>দর্শন বিভাগ</span>
+              <span>{info.department_title}</span>
             </div>
-            <p className="text-stone-400 text-xs sm:text-sm leading-relaxed">
-              মৌলভীবাজার সরকারি কলেজ, কুসুমবাগ, মৌলভীবাজার - ৩২০০, সিলেট বিভাগ, বাংলাদেশ। জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত ঐতিহ্যবাহী সর্বোচ্চ বিদ্যাপীঠ।
-            </p>
+            <p className="text-stone-400 text-xs sm:text-sm leading-relaxed">{info.institution_description}</p>
             <div className="pt-2 text-xs text-stone-400 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
-              <span>ডিজিটাল অ্যাকাডেমিক উপস্থিতি ও ব্যবস্থাপনা পোর্টাল</span>
+              <span>{info.portal_tagline}</span>
             </div>
           </div>
-
-          {/* Contact Details */}
           <div className="space-y-3">
             <h4 className="text-stone-100 font-semibold font-serif-bn text-base">যোগাযোগ ও তথ্য</h4>
             <ul className="space-y-2 text-xs sm:text-sm text-stone-400">
-              <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>দর্শন ভবন (কক্ষ ২০৪), মৌলভীবাজার সরকারি কলেজ</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>+৮৮০ ১৭১২৩ ৪৫৬৭৮ (অফিস)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>philosophy.mgc@gmail.com</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Building className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>কলেজ কোড: ৩২০১ · জাতীয় বিশ্ববিদ্যালয়</span>
-              </li>
+              <li className="flex items-start gap-2.5"><MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /><span>{info.contact_address}</span></li>
+              <li className="flex items-center gap-2.5"><Phone className="w-4 h-4 text-emerald-400 shrink-0" /><span>{info.office_phone}</span></li>
+              <li className="flex items-center gap-2.5"><Mail className="w-4 h-4 text-emerald-400 shrink-0" /><span>{info.public_email}</span></li>
+              <li className="flex items-center gap-2.5"><Building className="w-4 h-4 text-emerald-400 shrink-0" /><span>কলেজ কোড: {info.college_code}</span></li>
             </ul>
           </div>
-
-          {/* Academic Policy & Hours */}
           <div className="space-y-3">
             <h4 className="text-stone-100 font-semibold font-serif-bn text-base">অ্যাকাডেমিক নীতিমালা</h4>
-            <p className="text-xs text-stone-400 leading-relaxed">
-              জাতীয় বিশ্ববিদ্যালয়ের নিয়ম অনুযায়ী পরীক্ষায় অংশগ্রহণের জন্য ন্যূনতম ৭৫% ক্লাসে উপস্থিতি বাধ্যতামূলক। কোনো কারণে উপস্থিতি ৬০% এর নিচে নামলে নন-কলেজিয়েট বা ডিস-কলেজিয়েট হিসেবে গণ্য হবে।
-            </p>
+            <p className="text-xs text-stone-400 leading-relaxed">{info.academic_policy}</p>
             <div className="pt-2 text-xs text-emerald-400 bg-stone-800/80 p-2.5 rounded-lg border border-stone-700/60">
-              অফিস সময়: রবিবার থেকে বৃহস্পতিবার, সকাল ৯:০০ টা হতে বিকাল ৪:০০ টা পর্যন্ত।
+              অফিস সময়: {info.office_hours}
             </div>
           </div>
         </div>
-
         <div className="mt-8 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-3">
-          <div>
-            © {new Date().getFullYear()} দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ। সর্বস্বত্ব সংরক্ষিত।
-          </div>
+          <div>© {new Date().getFullYear()} {info.copyright_text}</div>
           <div className="flex items-center gap-4 text-stone-400">
-            <span>গোপনীয়তা নীতি</span>
+            {renderLink(info.privacy_label, info.privacy_url)}
             <span aria-hidden="true">·</span>
-            <span>ব্যবহারবিধি</span>
+            {renderLink(info.terms_label, info.terms_url)}
             <span aria-hidden="true">·</span>
-            <span>সহায়তা ডেস্ক</span>
+            {renderLink(info.help_label, info.help_url)}
           </div>
         </div>
       </div>

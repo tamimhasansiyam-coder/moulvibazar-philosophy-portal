@@ -24,8 +24,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
   onOpenVerticalMenu 
 }) => {
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const isStudent = currentUser?.role === 'student';
+  const isTeacher = currentUser?.role === 'teacher';
 
   const primaryItems = [
     { id: 'home', label: 'প্রধান পাতা', icon: Home, show: true },
@@ -34,6 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'materials', label: 'স্টাডি ম্যাটেরিয়াল', icon: BookOpen, show: true },
     { id: 'chat', label: isAdmin ? 'শিক্ষকের বার্তা' : 'শিক্ষকের বার্তা', icon: MessageSquare, show: Boolean(currentUser) },
     { id: 'student-dashboard', label: 'শিক্ষার্থী পোর্টাল', icon: UserCheck, show: isStudent },
+    { id: 'teacher-dashboard', label: 'শিক্ষক ড্যাশবোর্ড', icon: UserCheck, show: isTeacher },
     { id: 'admin-dashboard', label: 'প্রশাসনিক ড্যাশবোর্ড', icon: Users, show: isAdmin },
   ];
 

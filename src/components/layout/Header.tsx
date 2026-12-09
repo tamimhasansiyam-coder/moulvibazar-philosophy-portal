@@ -1,8 +1,9 @@
 import React from 'react';
 import { UserProfile } from '../../types';
 import { 
-  GraduationCap, 
-  MoreVertical
+  GraduationCap,
+  MoreVertical,
+  ArrowLeft
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -14,18 +15,35 @@ interface HeaderProps {
   onOpenProfileEdit: () => void;
   onOpenVerticalMenu: () => void;
   currentView: string;
+  canGoBack: boolean;
+  onBack: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
   onNavigate,
   onOpenVerticalMenu,
+  canGoBack,
+  onBack,
 }) => {
   return (
     <header className="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
-        {/* Prominent Institutional Brand: College Name (h1) & Department Name (h2) */}
-        <div 
+        {/* Back navigation and institutional brand */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {canGoBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-stone-300 bg-stone-50 hover:bg-emerald-50 hover:border-emerald-300 text-stone-700 hover:text-emerald-900 transition-colors"
+              aria-label="আগের পৃষ্ঠায় ফিরে যান"
+              title="ফিরে যান"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span className="hidden sm:inline text-xs font-semibold">ফিরে যান</span>
+            </button>
+          )}
+          <div 
           onClick={() => onNavigate('home')} 
           className="flex items-center gap-3 sm:gap-4 cursor-pointer group select-none min-w-0"
           title="প্রধান পাতায় ফিরে যান"
@@ -40,6 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
             <h2 className="text-sm sm:text-base md:text-lg font-bold font-serif-bn text-emerald-800 leading-snug">
               দর্শন বিভাগ
             </h2>
+          </div>
           </div>
         </div>
 

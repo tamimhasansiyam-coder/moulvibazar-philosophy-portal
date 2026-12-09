@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
 import { ClassRoutine, DayOfWeek, UserProfile } from '../../types';
 import { toBengaliNumber } from '../../lib/utils/bengali';
@@ -22,9 +23,15 @@ interface ClassRoutineViewProps {
 const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শনিবার'];
 
 export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const routines = dbStore.getRoutines();
   const courses = dbStore.getCourses();
+  const [teachers, setTeachers] = useState<{id:string;full_name:string;designation:string}[]>([]);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('teachers').select('id,full_name,designation').eq('is_active', true).order('display_order').order('full_name')
+      .then(({data}) => setTeachers(data || []));
+  }, []);
 
   const [selectedDay, setSelectedDay] = useState<string>('সকল দিন');
   const [selectedSemester, setSelectedSemester] = useState<string>('সকল সেমিস্টার');
@@ -39,6 +46,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     course_code: 'PHIL-101',
     course_title: 'দর্শনের ভূমিকা',
     teacher_name: '',
+    teacher_id: '',
     room_number: 'কক্ষ ২০৪ (কলা ভবন)',
     semester: '১ম বর্ষ / ১ম সেমিস্টার',
   });
@@ -59,7 +67,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       end_time: '১১:০০',
       course_code: courses[0]?.code || 'PHIL-101',
       course_title: courses[0]?.title || 'দর্শনের ভূমিকা',
-      teacher_name: 'প্রভাষক, দর্শন বিভাগ',
+      teacher_name: teachers[0]?.full_name || '',
+      teacher_id: teachers[0]?.id || '',
       room_number: 'কক্ষ ২০৪ (কলা ভবন)',
       semester: '১ম বর্ষ / ১ম সেমিস্টার',
     });
@@ -75,6 +84,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       course_code: routine.course_code,
       course_title: routine.course_title,
       teacher_name: routine.teacher_name,
+      teacher_id: routine.teacher_id || '',
       room_number: routine.room_number,
       semester: routine.semester,
     });
@@ -222,7 +232,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
                 <div className="flex items-center gap-2">
                   <User className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span>শিক্ষক: {routine.teacher_name}</span>
+                  <span>শিক্ষক: {teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
@@ -336,15 +346,18 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
 
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">শিক্ষকের নাম:</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.teacher_name}
-                    onChange={(e) => setFormData({ ...formData, teacher_name: e.target.value })}
-                    placeholder="সহকারী অধ্যাপক..."
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
-                  />
+                  <label className="block font-medium text-stone-700 mb-1">শিক্ষক নির্বাচন:</label>
+                  {teachers.length > 0 ? (
+                    <select required value={formData.teacher_id || ''} onChange={(e) => {
+                      const teacher = teachers.find((item) => item.id === e.target.value);
+                      setFormData({ ...formData, teacher_id: e.target.value, teacher_name: teacher?.full_name || '' });
+                    }} className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-white">
+                      <option value="">শিক্ষক নির্বাচন করুন</option>
+                      {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.full_name} — {teacher.designation}</option>)}
+                    </select>
+                  ) : (
+                    <input type="text" required value={formData.teacher_name} onChange={(e) => setFormData({ ...formData, teacher_name: e.target.value, teacher_id: '' })} placeholder="প্রথমে শিক্ষক তালিকা যোগ করুন" className="w-full px-3 py-1.5 border border-stone-300 rounded-lg" />
+                  )}
                 </div>
 
                 <div>

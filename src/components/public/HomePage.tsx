@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
+import { UserProfile } from '../../types';
 import { 
   formatBengaliDate, 
   toBengaliNumber, 
@@ -20,6 +22,7 @@ import {
 } from 'lucide-react';
 
 interface HomePageProps {
+  currentUser: UserProfile | null;
   onNavigate: (view: string) => void;
   onOpenLogin: () => void;
   onOpenRegister: () => void;
@@ -27,12 +30,36 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
+  currentUser,
   onNavigate,
   onOpenLogin,
   onOpenRegister,
   onSelectNotice,
 }) => {
   const settings = dbStore.getSettings();
+  const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
+  const [registeredStudentCount, setRegisteredStudentCount] = useState(
+    dbStore.getStudents().filter((student) => student.status === 'active').length
+  );
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
+      .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
+    supabase.from('teachers').select('id,full_name').eq('is_active', true)
+      .then(({ data }) => setTeacherDirectory(data || []));
+    supabase.from('profiles').select('id,email')
+      .eq('role', 'student').eq('status', 'active')
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        const registeredEmails = new Set(
+          (data as Array<{ id: string; email: string | null }>).map((row) => row.email?.toLowerCase()).filter(Boolean) as string[]
+        );
+        dbStore.getStudents().filter((student) => student.status === 'active')
+          .forEach((student) => registeredEmails.add(student.email.toLowerCase()));
+        setRegisteredStudentCount(registeredEmails.size);
+      });
+  }, []);
   const notices = dbStore.getNotices().slice(0, 3);
   const routines = dbStore.getRoutines().slice(0, 4);
   const materials = dbStore.getStudyMaterials().slice(0, 3);
@@ -61,8 +88,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের শিক্ষার্থীদের দৈনন্দিন উপস্থিতি ট্র্যাকিং, সেমিস্টার রুটিন, পরীক্ষার নোটিশ এবং লেকচার শিট সমন্বয়ের প্রাতিষ্ঠানিক ডিজিটাল মাধ্যম।
               </p>
 
-              {/* Action buttons */}
-              <div className="pt-2 flex flex-wrap gap-3">
+              {/* Registration and login actions are only for signed-out visitors. */}
+              {!currentUser && <div className="pt-2 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={onOpenRegister}
@@ -79,7 +106,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span>লগইন করুন</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* Quick Department Facts Card */}
@@ -92,12 +119,12 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">বিভাগীয় প্রধান:</span>
-                  <span className="font-medium text-white">{settings.head_of_department}</span>
+                  <span className="font-medium text-white">{headOfDepartment}</span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">নিবন্ধিত শিক্ষার্থী:</span>
                   <span className="font-semibold text-emerald-400 text-sm">
-                    {toBengaliNumber(students.length)} জন
+                    {toBengaliNumber(registeredStudentCount)} জন
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
@@ -124,8 +151,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Main Grid: Notices & Routines */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      {/* Academic notices, routines and materials are available after login. */}
+      {currentUser && <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Recent Notices (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
@@ -233,7 +260,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span>{routine.room_number}</span>
                     </div>
                     <div className="text-stone-600 text-[11px]">
-                      শিক্ষক: {routine.teacher_name} ({routine.semester})
+                      শিক্ষক: {teacherDirectory.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name} ({routine.semester})
                     </div>
                   </div>
                 ))}
@@ -282,7 +309,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* About Department Section */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -320,13 +347,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 প্রতিদিনের ক্লাসে নিজের উপস্থিতির হার পর্যবেক্ষণ করুন ও অভিভাবককে অবহিত রাখুন।
               </p>
             </div>
-            <button
+            {!currentUser && <button
               type="button"
               onClick={onOpenRegister}
               className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               নিবন্ধন করুন
-            </button>
+            </button>}
           </div>
         </div>
       </section>

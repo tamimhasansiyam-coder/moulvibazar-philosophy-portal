@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
 import { UserProfile } from '../../types';
 import { 
@@ -47,6 +48,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const materials = dbStore.getStudyMaterials();
   const routines = dbStore.getRoutines();
   const settings = dbStore.getSettings();
+  const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  const [registeredStudentCount, setRegisteredStudentCount] = useState(students.filter((student) => student.status === 'active').length);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
+      .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
+    supabase.from('profiles').select('id,email')
+      .eq('role', 'student').eq('status', 'active')
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        const registeredEmails = new Set((data as Array<{ id: string; email: string }>).map((row) => row.email.toLowerCase()));
+        dbStore.getStudents().filter((student) => student.status === 'active').forEach((student) => {
+          registeredEmails.add(student.email.toLowerCase());
+        });
+        setRegisteredStudentCount(registeredEmails.size);
+      });
+  }, []);
   const auditLogs = dbStore.getAuditLogs().slice(0, 5);
 
   // Overall attendance calculation across all students
@@ -134,10 +152,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <Users className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
-            {toBengaliNumber(students.length)} <span className="text-xs font-normal text-stone-500">জন</span>
+            {toBengaliNumber(registeredStudentCount)} <span className="text-xs font-normal text-stone-500">জন</span>
           </div>
           <div className="text-[11px] text-emerald-700 font-medium">
-            সক্রিয় অ্যাকাউন্ট: {toBengaliNumber(activeStudents.length)} জন
+            সক্রিয় অ্যাকাউন্ট: {toBengaliNumber(registeredStudentCount)} জন
           </div>
         </div>
 
@@ -335,6 +353,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <button
                 type="button"
+                onClick={() => onNavigate('admin-accounts')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-800" />
+                  <span>অ্যাকাউন্ট ও ভূমিকা ব্যবস্থাপনা</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('admin-teachers')}
+                className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-emerald-800" />
+                  <span>শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => onNavigate('admin-settings')}
                 className="w-full p-3 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-between transition-colors cursor-pointer text-stone-800 font-medium"
               >
@@ -367,7 +409,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div className="flex justify-between">
                 <span>বিভাগীয় প্রধান:</span>
-                <span className="font-semibold text-stone-900">{settings.head_of_department}</span>
+                <span className="font-semibold text-stone-900">{headOfDepartment}</span>
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'admin';
+export type UserRole = 'student' | 'teacher' | 'department_admin' | 'super_admin' | 'admin';
 export type UserStatus = 'active' | 'pending' | 'inactive';
 export type AttendanceStatus = 'present' | 'late' | 'absent';
 export type PublicationStatus = 'published' | 'draft';
@@ -15,8 +15,11 @@ export interface UserProfile {
   email: string;
   phone?: string;
   guardian_phone?: string;
+  address?: string;
   password?: string;
   is_verified?: boolean;
+  email_verified?: boolean;
+  phone_verified?: boolean;
   verification_code?: string;
   role: UserRole;
   status: UserStatus;
@@ -120,6 +123,7 @@ export interface ClassRoutine {
   course_code: string;
   course_title: string;
   teacher_name: string;
+  teacher_id?: string;
   room_number: string;
   semester: string;
   is_published: boolean;
