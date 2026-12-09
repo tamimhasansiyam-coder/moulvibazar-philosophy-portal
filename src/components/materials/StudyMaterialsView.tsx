@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import React, { useEffect, useState } from 'react';
+import { loadAcademicWorkspace, saveStudyMaterial, deleteStudyMaterial } from '../../lib/academic/repository';
 import { StudyMaterial, UserProfile } from '../../types';
 import { 
   formatBengaliDate, 
@@ -25,8 +25,25 @@ interface StudyMaterialsViewProps {
 
 export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
-  const materials = dbStore.getStudyMaterials();
-  const courses = dbStore.getCourses();
+  const [materials, setMaterials] = useState<StudyMaterial[]>([]);
+  const [courses, setCourses] = useState<{ id: string; code: string; title: string; semester: string; credits: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const refreshWorkspace = async () => {
+    try {
+      const data = await loadAcademicWorkspace();
+      setMaterials(data.materials);
+      setCourses(data.courses);
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'স্টাডি ম্যাটেরিয়াল লোড করা যায়নি।');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void refreshWorkspace(); }, []);
 
   const [search, setSearch] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('সকল সেমিস্টার');
@@ -89,22 +106,32 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('আপনি কি এই স্টাডি ম্যাটেরিয়ালটি মুছে ফেলতে চান?')) {
-      dbStore.deleteStudyMaterial(id);
+  const handleDelete = async (id: string) => {
+    if (!confirm('আপনি কি এই স্টাডি ম্যাটেরিয়ালটি মুছে ফেলতে চান?')) return;
+    try {
+      await deleteStudyMaterial(id);
+      setMaterials((items) => items.filter((item) => item.id !== id));
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'ম্যাটেরিয়াল মুছতে ব্যর্থ হয়েছে।');
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title.trim() || !formData.file_name.trim()) return;
-
-    dbStore.saveStudyMaterial({
-      id: editingMaterial?.id,
-      ...formData,
-      is_published: true,
-    });
-    setIsModalOpen(false);
+    if (!formData.title.trim() || !formData.file_name.trim() || !formData.file_url.trim()) return;
+    try {
+      await saveStudyMaterial({
+        ...formData,
+        description: formData.description.trim(),
+        file_type: 'application/pdf',
+        is_published: true,
+      }, editingMaterial?.id);
+      await refreshWorkspace();
+      setIsModalOpen(false);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'ম্যাটেরিয়াল সংরক্ষণ করা যায়নি।');
+    }
   };
 
   return (
@@ -132,6 +159,8 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
           </button>
         )}
       </div>
+
+      {loadError && <div role="alert" className="p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs">{loadError}</div>}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-stone-200 shadow-2xs">
@@ -162,7 +191,9 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       </div>
 
       {/* Materials Grid */}
-      {filteredMaterials.length === 0 ? (
+      {loading ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">স্টাডি ম্যাটেরিয়াল লোড হচ্ছে...</div>
+      ) : filteredMaterials.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
           কোনো স্টাডি ম্যাটেরিয়াল পাওয়া যায়নি
         </div>
@@ -201,7 +232,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                 <div className="flex items-center justify-between pt-1">
                   <button
                     type="button"
-                    onClick={() => alert(`ডাউনলোড শুরু হচ্ছে: ${item.file_name}`)}
+                    onClick={() => window.open(item.file_url, '_blank', 'noopener,noreferrer')}
                     className="py-1.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Download className="w-3.5 h-3.5" />
