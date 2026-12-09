@@ -103,6 +103,39 @@ BEGIN
     RAISE EXCEPTION 'FAIL: Signup trigger appears to trust client-supplied role metadata.';
   END IF;
 
+  -- A backend service-role JWT must not be able to create a second Super Admin.
+  PERFORM set_config('request.jwt.claim.sub', '', TRUE);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', TRUE);
+  blocked := FALSE;
+  rejection_message := NULL;
+  BEGIN
+    UPDATE public.profiles SET role = 'super_admin' WHERE id = student_id;
+  EXCEPTION WHEN OTHERS THEN
+    rejection_message := SQLERRM;
+    blocked := rejection_message LIKE '%Only the designated Developer account may hold the Super Admin role%';
+  END;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'FAIL: service_role could promote a second Super Admin. Error: %', rejection_message;
+  END IF;
+
+  -- The service role must not be able to rewrite the private binding.
+  blocked := FALSE;
+  rejection_message := NULL;
+  BEGIN
+    UPDATE public.super_admin_bootstrap_state
+    SET completed_user_id = department_admin_id
+    WHERE singleton = TRUE;
+  EXCEPTION WHEN OTHERS THEN
+    rejection_message := SQLERRM;
+    blocked := rejection_message LIKE '%Developer bootstrap binding is immutable%';
+  END;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'FAIL: service_role could rewrite the Developer bootstrap binding. Error: %', rejection_message;
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub', department_admin_id::TEXT, TRUE);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
+
   IF EXISTS (
     SELECT 1
     FROM public.teacher_applications
