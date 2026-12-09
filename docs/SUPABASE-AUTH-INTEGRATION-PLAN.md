@@ -10,7 +10,7 @@ The repository's two SQL migrations define only the original 11-table schema. Th
 
 `003_auth_security_baseline.sql` prepares a conservative database-side foundation:
 
-- Recreates `public.is_admin()` with an empty search_path and fully qualified objects.
+- Leaves the existing `public.is_admin()` implementation untouched until the live role model is audited, avoiding accidental removal of super-admin or department-admin permissions.
 - Creates a trigger function that creates new Auth profiles as `student` + `pending`; it never accepts role/status from user metadata.
 - Installs the Auth trigger only if a trigger with the chosen name does not already exist.
 - Adds a trigger preventing a user from changing their own role or status.
