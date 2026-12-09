@@ -18,11 +18,17 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
   const [saving, setSaving] = useState(false);
 
   const refresh = async () => {
-    if (!supabase) { setError('Supabase সংযোগ পাওয়া যায়নি।'); setLoading(false); return; }
-    const { data, error: queryError } = await supabase.from('courses').select('*').order('code');
-    if (queryError) setError(queryError.message);
-    else setCourses((data || []) as Course[]);
-    setLoading(false);
+    try {
+      if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+      const { data, error: queryError } = await supabase.from('courses').select('*').order('code');
+      if (queryError) throw queryError;
+      setCourses((data || []) as Course[]);
+      setError('');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'কোর্স তালিকা লোড করা যায়নি।');
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => { void refresh(); }, []);
 
@@ -59,11 +65,15 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
       : 'কোর্সটি স্থায়ীভাবে মুছবেন? ব্যবহৃত কোর্স মুছতে দেওয়া হবে না।';
     if (!window.confirm(prompt)) return;
     setError('');
-    const { error: actionError } = await supabase.rpc('manage_course_catalog', {
-      p_action: kind, p_course_id: course.id,
-    });
-    if (actionError) setError(actionError.message);
-    else await refresh();
+    try {
+      const { error: actionError } = await supabase.rpc('manage_course_catalog', {
+        p_action: kind, p_course_id: course.id,
+      });
+      if (actionError) throw actionError;
+      await refresh();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'কোর্সের অবস্থা পরিবর্তন করা যায়নি।');
+    }
   };
 
   const visible = courses.filter((course) =>
