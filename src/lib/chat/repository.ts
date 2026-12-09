@@ -91,6 +91,19 @@ export async function sendClassChatMessage(
   return data as ClassChatMessage;
 }
 
+export async function updateClassChatMessage(id: string, body: string): Promise<ClassChatMessage> {
+  const cleanBody = body.trim();
+  if (!cleanBody || cleanBody.length > 1000) throw new Error('বার্তা খালি বা অতিরিক্ত দীর্ঘ।');
+  const { data, error } = await client().from('class_chat_messages').update({ body: cleanBody }).eq('id', id).select('*').single();
+  if (error) throw error;
+  return data as ClassChatMessage;
+}
+
+export async function deleteClassChatMessage(id: string): Promise<void> {
+  const { error } = await client().from('class_chat_messages').delete().eq('id', id).select('id').single();
+  if (error) throw error;
+}
+
 export async function createTeacherDirective(
   input: { title: string; body: string; semester: string; is_urgent: boolean },
   user: UserProfile,
