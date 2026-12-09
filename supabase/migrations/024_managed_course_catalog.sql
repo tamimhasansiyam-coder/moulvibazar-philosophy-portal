@@ -9,6 +9,23 @@ ALTER TABLE public.courses
   ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS updated_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
 
+-- Course codes are referenced by routines and study materials; duplicates make those links ambiguous.
+DO $check_codes$
+BEGIN
+  IF EXISTS (
+    SELECT upper(trim(code))
+    FROM public.courses
+    GROUP BY upper(trim(code))
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Duplicate course codes exist. Resolve them before applying Migration 024.';
+  END IF;
+END;
+$check_codes$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS courses_normalized_code_uidx
+  ON public.courses (upper(trim(code)));
+
 -- Attendance history must survive course removal. Keep the nullable course reference.
 DO $$
 DECLARE fk_name text;
