@@ -1,0 +1,109 @@
+name: Weekly Encrypted Supabase Database Backup
+
+on:
+  schedule:
+    # Every Sunday at 03:00 UTC (09:00 Bangladesh time).
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Create and encrypt database backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_DB_PASSWORD" ]]; then
+            echo "::error::Repository secret SUPABASE_DB_PASSWORD is missing."
+            exit 1
+          fi
+          if [[ -z "$BACKUP_ENCRYPTION_KEY" || ${#BACKUP_ENCRYPTION_KEY} -lt 40 ]]; then
+            echo "::error::BACKUP_ENCRYPTION_KEY is missing or too short (minimum 40 characters)."
+            exit 1
+          fi
+
+      - name: Install encryption utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gnupg
+
+      - name: Create and verify PostgreSQL 17 custom-format dump
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pgpass.env"
+          dump_file="$RUNNER_TEMP/mgc-philosophy-portal.dump"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+
+          cleanup() {
+            rm -f "$env_file"
+          }
+          trap cleanup EXIT
+
+          docker run --rm --pull=always \
+            --env-file "$env_file" \
+            postgres:17-alpine \
+            pg_dump \
+              --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 \
+              --username=postgres.vhwoehyydvgkkooozzrt \
+              --dbname=postgres \
+              --format=custom \
+              --no-owner \
+              --no-acl \
+              --no-password \
+            > "$dump_file"
+
+          test -s "$dump_file"
+          docker run --rm \
+            --volume "$RUNNER_TEMP:/backup:ro" \
+            --entrypoint pg_restore \
+            postgres:17-alpine \
+            --list /backup/mgc-philosophy-portal.dump > /dev/null
+
+      - name: Encrypt backup before artifact upload
+        shell: bash
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          dump_file="$RUNNER_TEMP/mgc-philosophy-portal.dump"
+          encrypted_file="$RUNNER_TEMP/mgc-philosophy-portal.dump.gpg"
+
+          printf '%s' "$BACKUP_ENCRYPTION_KEY" | \
+            gpg --batch --yes --pinentry-mode loopback \
+              --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 \
+              --output "$encrypted_file" \
+              "$dump_file"
+
+          rm -f "$dump_file"
+          test -s "$encrypted_file"
+          sha256sum "$encrypted_file"
+
+      - name: Upload encrypted backup (90-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-db-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/mgc-philosophy-portal.dump.gpg
+          if-no-files-found: error
+          retention-days: 90
