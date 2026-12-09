@@ -269,6 +269,9 @@ GRANT EXECUTE ON FUNCTION public.current_user_role() TO anon, authenticated;
 -- A linked teacher-directory row must also remain invisible to Department Admins.
 -- The boolean marker avoids exposing the private Developer UUID through an RPC.
 ALTER TABLE public.teachers
+  ADD COLUMN IF NOT EXISTS profile_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE public.teachers
   ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE OR REPLACE FUNCTION public.guard_private_developer_teacher_row()
