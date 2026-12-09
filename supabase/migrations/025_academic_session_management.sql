@@ -14,8 +14,9 @@ CREATE TABLE IF NOT EXISTS public.academic_sessions (
 ALTER TABLE public.academic_sessions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Authenticated users can view active academic sessions" ON public.academic_sessions;
-CREATE POLICY "Authenticated users can view active academic sessions"
-ON public.academic_sessions FOR SELECT TO authenticated
+DROP POLICY IF EXISTS "Public and staff can view academic sessions" ON public.academic_sessions;
+CREATE POLICY "Public and staff can view academic sessions"
+ON public.academic_sessions FOR SELECT TO anon, authenticated
 USING (is_active = true OR EXISTS (
   SELECT 1 FROM public.profiles p
   WHERE p.id = auth.uid() AND p.status = 'active'
@@ -23,8 +24,8 @@ USING (is_active = true OR EXISTS (
 ));
 
 REVOKE ALL ON public.academic_sessions FROM PUBLIC, anon;
-GRANT SELECT ON public.academic_sessions TO authenticated;
-REVOKE INSERT, UPDATE, DELETE ON public.academic_sessions FROM authenticated;
+GRANT SELECT ON public.academic_sessions TO anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.academic_sessions FROM anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.manage_academic_session(
   p_action TEXT,
