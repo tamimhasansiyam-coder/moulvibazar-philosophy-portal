@@ -49,29 +49,52 @@ export default function App() {
   // Restore only a server-verified Supabase session.
   useEffect(() => {
     let mounted = true;
+    let authEventVersion = 0;
 
-    getCurrentAuthProfile().then((result) => {
-      if (!mounted) return;
+    const restoreSession = async (version: number) => {
+      const result = await getCurrentAuthProfile();
+      if (!mounted || version !== authEventVersion) return;
       if (result.success && result.user) {
         setCurrentUser(result.user);
       } else if (result.message?.includes('অনুমোদনের অপেক্ষায়')) {
         setPendingApprovalNotice(true);
         void signOut();
       }
-    });
+    };
+
+    void restoreSession(authEventVersion);
 
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
     const authListener = supabase?.auth.onAuthStateChange((event) => {
+      authEventVersion += 1;
+      const eventVersion = authEventVersion;
+
+      if (event === 'SIGNED_OUT') {
+        setCurrentUser(null);
+        setCurrentView('home');
+        setViewHistory([]);
+        setShowLoginModal(false);
+        setShowRegisterModal(false);
+        setShowTeacherRegisterModal(false);
+        setShowProfileModal(false);
+        setShowChangePasswordModal(false);
+        setIsPasswordRecovery(false);
+        return;
+      }
+
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        // Defer Supabase queries until the auth-state callback has completed.
+        recoveryTimer = setTimeout(() => {
+          void restoreSession(eventVersion);
+        }, 0);
+      }
+
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
         setShowChangePasswordModal(true);
         // Defer the profile query until Supabase finishes its auth-state callback.
         recoveryTimer = setTimeout(() => {
-          getCurrentAuthProfile().then((result) => {
-            if (mounted && result.success && result.user) {
-              setCurrentUser(result.user);
-            }
-          });
+          void restoreSession(eventVersion);
         }, 0);
       }
     });
