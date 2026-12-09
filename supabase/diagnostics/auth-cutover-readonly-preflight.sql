@@ -202,3 +202,47 @@ JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public'
   AND p.proname IN ('is_super_admin', 'is_department_admin', 'is_admin')
 ORDER BY p.proname;
+
+
+-- 13) Public views and materialized views that reference profiles.
+-- Owner-executed views can bypass underlying RLS unless configured as invoker views.
+SELECT
+  schemaname,
+  viewname,
+  viewowner,
+  definition,
+  has_table_privilege('anon', format('%I.%I', schemaname, viewname), 'SELECT') AS anon_can_select,
+  has_table_privilege('authenticated', format('%I.%I', schemaname, viewname), 'SELECT') AS authenticated_can_select
+FROM pg_views
+WHERE schemaname = 'public'
+  AND definition ILIKE '%profiles%'
+ORDER BY viewname;
+
+SELECT
+  schemaname,
+  matviewname,
+  matviewowner,
+  definition,
+  has_table_privilege('anon', format('%I.%I', schemaname, matviewname), 'SELECT') AS anon_can_select,
+  has_table_privilege('authenticated', format('%I.%I', schemaname, matviewname), 'SELECT') AS authenticated_can_select
+FROM pg_matviews
+WHERE schemaname = 'public'
+  AND definition ILIKE '%profiles%'
+ORDER BY matviewname;
+
+-- 14) Public SECURITY DEFINER functions that reference profiles.
+-- Review any client-executable function for profile data exposure outside RLS.
+SELECT
+  p.proname AS function_name,
+  pg_get_function_identity_arguments(p.oid) AS function_arguments,
+  p.prosecdef AS security_definer,
+  p.proconfig AS function_settings,
+  has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute,
+  pg_get_functiondef(p.oid) AS function_definition
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+  AND p.prosecdef
+  AND p.prosrc ILIKE '%profiles%'
+ORDER BY p.proname, pg_get_function_identity_arguments(p.oid);
