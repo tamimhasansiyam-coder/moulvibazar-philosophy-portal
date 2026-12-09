@@ -117,8 +117,11 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
     };
     void refresh();
     const unsubscribe = subscribeChatWorkspace(() => { void refresh(); });
+    // Keep the room current if a browser sleeps or its Realtime socket reconnects.
+    const fallbackRefresh = window.setInterval(() => { void refresh(); }, 8000);
     return () => {
       mounted = false;
+      window.clearInterval(fallbackRefresh);
       unsubscribe();
     };
   }, [selectedSessionId]);

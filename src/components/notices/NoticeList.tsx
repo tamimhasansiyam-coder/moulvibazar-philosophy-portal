@@ -101,11 +101,21 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!supabase || !confirm('আপনি কি নিশ্চিত যে এই নোটিশটি মুছে ফেলতে চান?')) return;
-    const { error } = await supabase.from('notices').delete().eq('id', id);
+    const { data, error } = await supabase
+      .from('notices')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
     if (error) {
       setLoadError('নোটিশ মুছে ফেলা যায়নি: ' + error.message);
       return;
     }
+    if (!data) {
+      setLoadError('নোটিশটি ডেটাবেজে মুছতে পারেনি। আপনার প্রশাসনিক অনুমতি যাচাই করুন; তালিকাটি অপরিবর্তিত রাখা হয়েছে।');
+      return;
+    }
+    setLoadError('');
     setNotices((current) => current.filter((notice) => notice.id !== id));
   };
 
