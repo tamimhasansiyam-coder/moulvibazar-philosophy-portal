@@ -266,6 +266,26 @@ GRANT EXECUTE ON FUNCTION public.is_active_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.current_user_role() TO anon, authenticated;
 
+-- Hide any historical teacher application for the Developer from Department Admins.
+ALTER TABLE public.teacher_applications
+  ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE;
+
+UPDATE public.teacher_applications
+SET is_private = TRUE
+WHERE user_id = (
+  SELECT completed_user_id
+  FROM public.super_admin_bootstrap_state
+  WHERE singleton = TRUE
+);
+
+DROP POLICY IF EXISTS "Hide private Developer teacher application" ON public.teacher_applications;
+CREATE POLICY "Hide private Developer teacher application"
+  ON public.teacher_applications
+  AS RESTRICTIVE
+  FOR SELECT
+  TO authenticated
+  USING (NOT is_private OR user_id = auth.uid());
+
 -- A linked teacher-directory row must also remain invisible to Department Admins.
 -- The boolean marker avoids exposing the private Developer UUID through an RPC.
 ALTER TABLE public.teachers
