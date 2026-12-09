@@ -51,7 +51,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   }, []);
 
   const [selectedDay, setSelectedDay] = useState<string>('সকল দিন');
-  const [selectedSemester, setSelectedSemester] = useState<string>('সকল সেমিস্টার');
+  const [selectedSemester, setSelectedSemester] = useState<string>('সকল সেশন');
 
   // Modal for admin
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,7 +72,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
   const filteredRoutines = routines.filter((r) => {
     if (selectedDay !== 'সকল দিন' && r.day_of_week !== selectedDay) return false;
-    if (selectedSemester !== 'সকল সেমিস্টার' && r.semester !== selectedSemester) return false;
+    if (selectedSemester !== 'সকল সেশন' && r.semester !== selectedSemester) return false;
     return true;
   });
 
@@ -126,7 +126,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.day_of_week || !formData.course_code.trim() || !formData.course_title.trim() || !formData.teacher_name.trim() || !formData.start_time.trim() || !formData.end_time.trim() || !formData.room_number.trim() || !formData.semester.trim()) {
-      setLoadError('সংরক্ষণের আগে দিন, কোর্স, কোর্সের নাম, শিক্ষক, সময়, স্থান ও শিক্ষাবর্ষ / সেমিস্টার পূরণ করুন।');
+      setLoadError('সংরক্ষণের আগে দিন, কোর্স, কোর্সের নাম, শিক্ষক, সময়, স্থান ও শিক্ষাবর্ষ / সেশন পূরণ করুন।');
       return;
     }
     try {
@@ -204,13 +204,13 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
       {/* Semester Filter */}
       <div className="flex items-center gap-2 text-xs">
-        <span className="text-stone-500 font-medium">সেমিস্টার ফিল্টার:</span>
+        <span className="text-stone-500 font-medium">সেশন ফিল্টার:</span>
         <select
           value={selectedSemester}
           onChange={(e) => setSelectedSemester(e.target.value)}
           className="px-2.5 py-1 border border-stone-300 rounded-md bg-white text-stone-700"
         >
-          <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
+          <option value="সকল সেশন">সকল সেশন</option>
           {availableSemesters.map((sem) => (
             <option key={sem} value={sem}>{sem}</option>
           ))}
@@ -222,7 +222,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">ক্লাস রুটিন লোড হচ্ছে...</div>
       ) : filteredRoutines.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
-          নির্বাচিত দিন বা সেমিস্টারের জন্য কোনো ক্লাস পাওয়া যায়নি
+          নির্বাচিত দিন বা সেশনের জন্য কোনো ক্লাস পাওয়া যায়নি
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -404,7 +404,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
 
                 <div className="col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
+                  <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
                   <input
                     type="text"
                     required
