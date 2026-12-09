@@ -1,0 +1,94 @@
+name: Apply Academic Session Management Migration 025
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-025 to authorize the academic session database migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-academic-sessions-025
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-025'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-025"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify session security
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-academic-sessions.env"
+          report="$RUNNER_TEMP/academic-session-migration-025-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase Academic Session Management Migration 025"
+            run_psql -c "DO \$preflight\$ BEGIN
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_by')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='semester')
+                THEN RAISE EXCEPTION 'Migration 024 must be applied first and courses session columns must exist.'; END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='session')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='class_routines' AND column_name='semester')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='class_routines' AND column_name='updated_at')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='study_materials' AND column_name='semester')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='study_materials' AND column_name='updated_at')
+                THEN RAISE EXCEPTION 'Required profile, routine, or study-material session/update columns are missing.'; END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_id')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_name')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='action')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='resource_type')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='resource_id')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details' AND data_type='text')
+                THEN RAISE EXCEPTION 'Required audit_logs columns or TEXT details field are missing.'; END IF;
+            END \$preflight\$"
+            run_psql --single-transaction -f /workspace/supabase/migrations/025_academic_session_management.sql
+            run_psql -c "DO \$verify\$ BEGIN
+              IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.academic_sessions'::regclass) THEN RAISE EXCEPTION 'Academic sessions RLS is disabled.'; END IF;
+              IF NOT has_function_privilege('authenticated','public.manage_academic_session(text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated RPC execution is missing.'; END IF;
+              IF has_function_privilege('anon','public.manage_academic_session(text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous RPC execution must be denied.'; END IF;
+              IF NOT has_table_privilege('authenticated','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Authenticated session reads are missing.'; END IF;
+              IF has_table_privilege('anon','public.academic_sessions','SELECT') THEN RAISE EXCEPTION 'Anonymous session reads must be denied.'; END IF;
+              IF has_table_privilege('authenticated','public.academic_sessions','INSERT') OR has_table_privilege('authenticated','public.academic_sessions','UPDATE') OR has_table_privilege('authenticated','public.academic_sessions','DELETE') THEN RAISE EXCEPTION 'Direct authenticated session writes must be denied.'; END IF;
+            END \$verify\$"
+            echo "RESULT: academic session schema, prerequisite columns, and role-bound RPC verified."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: academic-session-migration-025-${{ github.run_id }}
+          path: ${{ runner.temp }}/academic-session-migration-025-report.txt
+          if-no-files-found: error
+          retention-days: 14
