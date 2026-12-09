@@ -12,6 +12,7 @@ BEGIN
          AND tgname = 'on_auth_user_created'
          AND NOT tgisinternal
          AND tgenabled <> 'D'
+         AND tgfoid = to_regprocedure('public.handle_new_auth_user()')
      ) THEN
     RAISE EXCEPTION
       'Expected active auth.users trigger on_auth_user_created was not found; inspect the live Auth registration flow before proceeding.';
@@ -24,6 +25,7 @@ BEGIN
          AND tgname = 'profiles_guard_role_status'
          AND NOT tgisinternal
          AND tgenabled <> 'D'
+         AND tgfoid = to_regprocedure('public.guard_profile_role_and_status_changes()')
      ) THEN
     RAISE EXCEPTION
       'Expected active profiles_guard_role_status trigger was not found; inspect profile role/status protections before proceeding.';
