@@ -74,3 +74,17 @@ SELECT
       AND tgname = 'teachers_guard_private_developer_row'
       AND NOT tgisinternal
   ) AS private_teacher_guard_trigger_exists;
+
+SELECT
+  EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'teacher_applications'
+      AND column_name = 'is_private'
+  ) AS private_teacher_application_marker_exists,
+  EXISTS (
+    SELECT 1 FROM pg_policy
+    WHERE polrelid = 'public.teacher_applications'::regclass
+      AND polname = 'Hide private Developer teacher application'
+      AND NOT polpermissive
+  ) AS private_teacher_application_policy_exists;
