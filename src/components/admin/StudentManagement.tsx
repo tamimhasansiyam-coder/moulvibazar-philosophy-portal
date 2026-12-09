@@ -73,32 +73,40 @@ export const StudentManagement: React.FC = () => {
       }));
       setStudents(remoteStudents);
 
-      const [settingsResult, sessionsResult, recordsResult] = await Promise.all([
+      const [settingsResult, sessionsResult, recordsResult, coursesResult] = await Promise.all([
         supabase.from('attendance_settings')
           .select('min_attendance_threshold,late_credit_weight')
           .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('attendance_sessions').select('id,semester'),
+        supabase.from('attendance_sessions').select('id,semester,course_id'),
         supabase.from('attendance_records').select('session_id,student_id,status'),
+        supabase.from('courses').select('id,semester'),
       ]);
       if (cancelled) return;
-      if (settingsResult.error || sessionsResult.error || recordsResult.error || !settingsResult.data) {
+      if (settingsResult.error || sessionsResult.error || recordsResult.error || coursesResult.error || !settingsResult.data) {
         setAttendanceStats({});
         return;
       }
 
       const threshold = Number(settingsResult.data.min_attendance_threshold);
       const lateWeight = Number(settingsResult.data.late_credit_weight);
-      const sessions = sessionsResult.data || [];
+      const courseSessionById = new Map<string, string>((coursesResult.data || []).map((course: any) => [String(course.id), String(course.semester || '')]));
+      const sessions = (sessionsResult.data || []).map((session: any) => ({
+        ...session,
+        academic_session: courseSessionById.get(String(session.course_id)) || '',
+      }));
       const records = recordsResult.data || [];
       const summaries: Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }> = {};
 
       for (const student of remoteStudents) {
         const studentRecords = records.filter((record: any) => record.student_id === student.id);
         const recordedSessionIds = new Set(studentRecords.map((record: any) => String(record.session_id)));
-        const applicableSessions = sessions.filter((session: any) =>
-          recordedSessionIds.has(String(session.id)) ||
-          (student.semester ? String(session.semester || '').includes(student.semester) : false)
-        );
+        const applicableSessions = sessions.filter((session: any) => {
+          const hasRecord = recordedSessionIds.has(String(session.id));
+          const sameAdmissionSession = session.academic_session
+            ? session.academic_session === student.session
+            : hasRecord;
+          return sameAdmissionSession && (hasRecord || (student.semester ? String(session.semester || '').includes(student.semester) : false));
+        });
         let presentCount = 0;
         let lateCount = 0;
         let absentCount = 0;
