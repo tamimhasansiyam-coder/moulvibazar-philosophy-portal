@@ -1,0 +1,89 @@
+name: Apply Chat and Academic Communication Migration 019
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-019 to authorize the production communication migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-chat-academic-communication-migration-019
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-019'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-019" || { echo "::error::Confirmation phrase did not match."; exit 1; }
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Production migration can run only from main."; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - name: Apply migration and verify Chat and communication security
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-chat-migration.env"
+          report="$RUNNER_TEMP/chat-migration-019-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          cleanup() { rm -f "$env_file"; }
+          trap cleanup EXIT
+
+          run_psql() {
+            docker run --rm --env-file "$env_file" \
+              -v "$GITHUB_WORKSPACE:/workspace:ro" \
+              postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 \
+                --host=aws-0-ap-southeast-1.pooler.supabase.com \
+                --port=5432 \
+                --username=postgres.vhwoehyydvgkkooozzrt \
+                --dbname=postgres --no-password "$@"
+          }
+
+          {
+            echo "Supabase Chat and Academic Communication Migration 019"
+            echo "Generated UTC: $(date -u +%FT%TZ)"
+            echo "Repository ref: $GITHUB_REF"
+            echo
+            echo "=== APPLY MIGRATION 019 (SINGLE TRANSACTION) ==="
+            run_psql --single-transaction -f /workspace/supabase/migrations/019_chat_sessions_supabase_persistence.sql
+            echo
+            echo "=== RUN ROLLBACK-ONLY CHAT AND COMMUNICATION RLS TESTS ==="
+            run_psql -f /workspace/supabase/tests/chat_sessions_persistence_rls.sql
+            echo
+            echo "=== VERIFY RLS, GRANTS AND AUTHOR TRIGGERS ==="
+            run_psql -c "SELECT c.relname, c.relrowsecurity AS rls_enabled, has_table_privilege('authenticated', c.oid, 'SELECT') AS authenticated_select, has_table_privilege('anon', c.oid, 'SELECT') AS anon_select FROM pg_class c WHERE c.oid IN ('public.class_chat_messages'::regclass,'public.teacher_chat_sessions'::regclass,'public.student_inquiries'::regclass,'public.teacher_directives'::regclass) ORDER BY c.relname; SELECT tgrelid::regclass AS relation, tgname FROM pg_trigger WHERE tgrelid IN ('public.class_chat_messages'::regclass,'public.teacher_chat_sessions'::regclass,'public.student_inquiries'::regclass,'public.teacher_directives'::regclass) AND NOT tgisinternal AND tgname LIKE '%set_author%' ORDER BY 1,2;"
+            echo
+            echo "RESULT: Migration 019 and rollback-only communication checks completed."
+          } | tee "$report"
+          rm -f "$env_file"
+
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-migration-019-${{ github.run_id }}
+          path: ${{ runner.temp }}/chat-migration-019-report.txt
+          if-no-files-found: error
+          retention-days: 14
