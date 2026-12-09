@@ -42,7 +42,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<Awaited<ReturnType<typeof loadAttendanceWorkspace>>['records']>([]);
-  const [overallAvgAttendance, setOverallAvgAttendance] = useState(0);
+  const [overallAvgAttendance, setOverallAvgAttendance] = useState<number | null>(null);
   const [settings, setSettings] = useState<AttendanceSettings | null>(null);
   const [headOfDepartment, setHeadOfDepartment] = useState('');
   const [registeredStudentCount, setRegisteredStudentCount] = useState(0);
@@ -103,7 +103,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setAuditLogs((auditResult.data || []) as AuditLog[]);
 
       if (!policy) {
-        setOverallAvgAttendance(0);
+        setOverallAvgAttendance(null);
         return;
       }
       let totalClasses = 0;
@@ -120,7 +120,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           else if (record?.status === 'late') totalCredits += policy.late_credit_weight;
         }
       }
-      setOverallAvgAttendance(totalClasses ? totalCredits / totalClasses * 100 : 0);
+      setOverallAvgAttendance(totalClasses > 0 ? totalCredits / totalClasses * 100 : null);
     };
     loadDashboard().catch((error: unknown) => {
       if (!cancelled) setDataError(error instanceof Error ? error.message : 'ড্যাশবোর্ডের তথ্য লোড করা যায়নি।');
@@ -231,7 +231,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <TrendingUp className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="text-3xl font-extrabold text-emerald-800 font-serif-bn">
-            {formatBengaliPercent(overallAvgAttendance)}
+            {overallAvgAttendance === null ? 'তথ্য নেই' : formatBengaliPercent(overallAvgAttendance)}
           </div>
           <div className="text-[11px] text-stone-500">
             ন্যূনতম মানদণ্ড: {settings ? toBengaliNumber(settings.min_attendance_threshold) : '—'}%
