@@ -44,6 +44,18 @@ jobs:
           grep -q "TABLE DATA" "$RUNNER_TEMP/archive-list.txt"
           echo "Encrypted backup decrypted; PostgreSQL archive is readable."
 
+          echo "Supabase platform schema coverage in the database archive:"
+          for schema in auth public storage realtime vault; do
+            if grep -Eq "SCHEMA - ${schema}([[:space:]]|$)" "$RUNNER_TEMP/archive-list.txt"; then
+              echo "INCLUDED: ${schema}"
+            else
+              echo "NOT FOUND: ${schema}"
+            fi
+          done
+
+          echo "Storage metadata and Realtime/Vault database objects are inspected from the PostgreSQL archive."
+          echo "Storage file bytes in the external object store are not part of pg_dump."
+
       - name: Start isolated temporary PostgreSQL 17
         shell: bash
         run: |
