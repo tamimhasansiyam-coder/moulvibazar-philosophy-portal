@@ -53,6 +53,7 @@ export interface AttendanceSession {
   course_id: string;
   course_title: string;
   semester: string;
+  academic_session?: string;
   start_time: string;
   creator_id: string;
   late_credit_rule: number;
