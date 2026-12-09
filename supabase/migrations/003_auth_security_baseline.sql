@@ -61,7 +61,7 @@ REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM authenticated;
 -- Fail closed if another user-defined AFTER INSERT trigger already exists
 -- on auth.users. It may already create profiles; blindly adding another can
 -- create duplicate/conflicting profile paths. Inspect and reconcile first.
-DO $
+DO $block$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -89,7 +89,7 @@ BEGIN
       EXECUTE FUNCTION public.handle_new_auth_user();
   END IF;
 END;
-$;
+$block$;
 
 -- Defense in depth: a user cannot promote their own account or reactivate it.
 CREATE OR REPLACE FUNCTION public.prevent_self_role_status_change()
@@ -111,7 +111,7 @@ BEGIN
 END;
 $$;
 
-DO $
+DO $block$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
@@ -125,7 +125,7 @@ BEGIN
       EXECUTE FUNCTION public.prevent_self_role_status_change();
   END IF;
 END;
-$;
+$block$;
 
 -- Comments are intended for signed-in users, not anonymous visitors.
 DROP POLICY IF EXISTS "Authenticated users can read comments on accessible notices"
