@@ -146,6 +146,11 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
+    if (['course-management', 'session-management'].includes(view) &&
+        !['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+      setCurrentView('home');
+      return;
+    }
 
     if (view !== currentView) {
       window.history.pushState({ portalNavigation: true }, '');
