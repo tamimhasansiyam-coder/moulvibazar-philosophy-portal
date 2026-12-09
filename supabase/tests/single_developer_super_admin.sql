@@ -215,4 +215,38 @@ $developer_visibility_tests$;
 
 RESET ROLE;
 
+
+-- Exercise the same restrictive SELECT policies in a real authenticated Student session.
+-- The Student JWT subject is selected from an active fixture; no profile data is changed.
+SELECT set_config(
+  'request.jwt.claim.sub',
+  (SELECT id::TEXT FROM public.profiles WHERE role = 'student' AND status = 'active' LIMIT 1),
+  TRUE
+);
+SET LOCAL ROLE authenticated;
+
+DO $student_visibility_tests$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE role = 'super_admin') THEN
+    RAISE EXCEPTION 'FAIL: Student can read the Super Admin profile.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.teacher_applications WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Student can read a private Developer teacher application.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.teachers WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Student can read a private Developer teacher-directory row.';
+  END IF;
+
+  IF public.is_designated_developer() OR public.is_super_admin() THEN
+    RAISE EXCEPTION 'FAIL: Student can pass the Developer/Super Admin identity checks.';
+  END IF;
+
+  RAISE NOTICE 'PASS: Student cannot read the Developer profile, private teacher application or private teacher-directory row, and is not recognized as Developer/Super Admin.';
+END
+$student_visibility_tests$;
+
+RESET ROLE;
+
 ROLLBACK;
