@@ -1,0 +1,87 @@
+name: Supabase Realtime and Vault Configuration Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-realtime-vault-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Read-only Realtime and Vault audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - name: Inspect Realtime and Vault metadata only
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-audit.env"
+          report="$RUNNER_TEMP/realtime-vault-audit.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          cleanup() { rm -f "$env_file"; }
+          trap cleanup EXIT
+
+          run_sql() {
+            docker run --rm --env-file "$env_file" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 \
+                --host=aws-0-ap-southeast-1.pooler.supabase.com \
+                --port=5432 \
+                --username=postgres.vhwoehyydvgkkooozzrt \
+                --dbname=postgres --no-password -Atc "$1"
+          }
+
+          {
+            echo "Supabase Realtime and Vault metadata audit"
+            echo "Generated UTC: $(date -u +%FT%TZ)"
+            echo
+            echo "=== Realtime extension ==="
+            run_sql "SELECT COALESCE((SELECT extversion FROM pg_extension WHERE extname='realtime'),'NOT INSTALLED');"
+            echo
+            echo "=== Publications ==="
+            run_sql "SELECT pubname || ' | all_tables=' || puballtables || ' | insert=' || pubinsert || ' | update=' || pubupdate || ' | delete=' || pubdelete || ' | truncate=' || pubtruncate FROM pg_publication ORDER BY pubname;"
+            echo
+            echo "=== Tables included in publications ==="
+            run_sql "SELECT schemaname || '.' || tablename || ' | publication=' || pubname FROM pg_publication_tables ORDER BY pubname, schemaname, tablename;"
+            echo
+            echo "=== Vault extension and schema ==="
+            run_sql "SELECT COALESCE((SELECT extversion FROM pg_extension WHERE extname='supabase_vault'),'NOT INSTALLED');"
+            run_sql "SELECT CASE WHEN to_regnamespace('vault') IS NULL THEN 'vault schema: NOT FOUND' ELSE 'vault schema: PRESENT' END;"
+            if [[ "$(run_sql "SELECT CASE WHEN to_regclass('vault.secrets') IS NULL THEN 'no' ELSE 'yes' END;")" == "yes" ]]; then
+              echo "Vault secret row count (names and values intentionally not queried):"
+              run_sql "SELECT count(*) FROM vault.secrets;"
+            else
+              echo "vault.secrets relation: NOT FOUND"
+            fi
+            echo
+            echo "=== Safety boundary ==="
+            echo "This audit reads PostgreSQL metadata only. It does not read secret values, alter publications, modify Vault, or change project settings."
+            echo "A database dump alone does not prove that Supabase-managed Vault encryption keys or hosted Realtime service configuration can be recovered."
+          } | tee "$report"
+
+          rm -f "$env_file"
+
+      - name: Upload metadata-only audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: realtime-vault-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/realtime-vault-audit.txt
+          if-no-files-found: error
+          retention-days: 30
