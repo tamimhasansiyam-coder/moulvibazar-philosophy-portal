@@ -85,6 +85,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
 
     void refreshHomeData();
+    const statsChannel = supabase.channel('public:portal-stats')
+      .on('broadcast', { event: 'portal_stats_changed' }, () => { void refreshHomeData(); })
+      .subscribe();
+
     const channel = supabase.channel('public-homepage-live-data')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, () => { void refreshHomeData(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'class_routines' }, () => { void refreshHomeData(); })
@@ -102,6 +106,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       mounted = false;
       window.clearInterval(fallbackRefresh);
       void supabase!.removeChannel(channel);
+      void supabase!.removeChannel(statsChannel);
     };
   }, []);
 

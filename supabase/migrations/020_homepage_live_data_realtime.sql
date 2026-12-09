@@ -72,3 +72,49 @@ BEGIN
   END LOOP;
 END
 $publication$;
+
+-- Broadcast only a generic invalidation event for aggregate homepage metrics.
+-- The payload contains no profile, email, name, or account identifiers.
+CREATE OR REPLACE FUNCTION public.broadcast_public_portal_stats_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  PERFORM realtime.send(
+    jsonb_build_object('changed_at', clock_timestamp()),
+    'portal_stats_changed',
+    'public:portal-stats',
+    FALSE
+  );
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.broadcast_public_portal_stats_change()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS profiles_broadcast_portal_stats ON public.profiles;
+CREATE TRIGGER profiles_broadcast_portal_stats
+AFTER INSERT OR UPDATE OF role, status OR DELETE ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.broadcast_public_portal_stats_change();
+
+DROP TRIGGER IF EXISTS courses_broadcast_portal_stats ON public.courses;
+CREATE TRIGGER courses_broadcast_portal_stats
+AFTER INSERT OR UPDATE OR DELETE ON public.courses
+FOR EACH ROW EXECUTE FUNCTION public.broadcast_public_portal_stats_change();
+
+DROP TRIGGER IF EXISTS attendance_sessions_broadcast_portal_stats ON public.attendance_sessions;
+CREATE TRIGGER attendance_sessions_broadcast_portal_stats
+AFTER INSERT OR UPDATE OR DELETE ON public.attendance_sessions
+FOR EACH ROW EXECUTE FUNCTION public.broadcast_public_portal_stats_change();
+
+DROP TRIGGER IF EXISTS attendance_settings_broadcast_portal_stats ON public.attendance_settings;
+CREATE TRIGGER attendance_settings_broadcast_portal_stats
+AFTER INSERT OR UPDATE OR DELETE ON public.attendance_settings
+FOR EACH ROW EXECUTE FUNCTION public.broadcast_public_portal_stats_change();
