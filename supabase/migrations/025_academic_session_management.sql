@@ -116,4 +116,6 @@ REVOKE ALL ON FUNCTION public.manage_academic_session(TEXT, UUID, TEXT)
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.manage_academic_session(TEXT, UUID, TEXT) TO authenticated;
 
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
