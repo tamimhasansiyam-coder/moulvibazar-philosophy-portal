@@ -84,7 +84,9 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [messageInput, setMessageInput] = useState('');
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingMessageBody, setEditingMessageBody] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const previousMessageCountRef = useRef(0);
+  const previousSessionIdRef = useRef(selectedSessionId);
 
   const [notification, setNotification] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
@@ -148,10 +150,19 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   }, [selectedSessionId]);
 
   useEffect(() => {
-    if (activeTab === 'live-sessions') {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (activeTab !== 'live-sessions') return;
+
+    const sessionChanged = previousSessionIdRef.current !== selectedSessionId;
+    const hasNewMessages = sessionMessages.length > previousMessageCountRef.current;
+    previousSessionIdRef.current = selectedSessionId;
+    previousMessageCountRef.current = sessionMessages.length;
+
+    // Keep the composer in place; only move the message pane when a session changes or new messages arrive.
+    if (sessionChanged || hasNewMessages) {
+      const container = messagesContainerRef.current;
+      if (container) container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
     }
-  }, [sessionMessages.length, activeTab]);
+  }, [sessionMessages.length, activeTab, selectedSessionId]);
 
   const showFeedback = (text: string, type: 'success' | 'error') => {
     setNotification({ text, type });
@@ -461,9 +472,9 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           {/* Right Column: Chat Room inside Selected Session (8 cols) */}
           <div className="lg:col-span-8">
             {selectedSession ? (
-              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70vh]">
+              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70vh] min-h-0">
                 {/* Session Title Header */}
-                <div className="p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="shrink-0 p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-sm text-stone-900 font-serif-bn">
@@ -526,7 +537,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 </div>
 
                 {/* Messages Container */}
-                <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-stone-50/50">
+                <div ref={messagesContainerRef} className="flex-1 min-h-0 p-4 overflow-y-auto overscroll-contain space-y-3 bg-stone-50/50">
                   {sessionMessages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-500 space-y-2">
                       <MessageSquare className="w-8 h-8 text-stone-300" />
@@ -586,13 +597,12 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                       );
                     })
                   )}
-                  <div ref={messagesEndRef} />
                 </div>
 
                 {/* Controlled Input Section */}
                 {/* Rule: Students do NOT get any input field by default. Input only appears when teacher enables 'live chat session' */}
                 {canStudentSend || canTeacherSend ? (
-                  <div className="border-t border-stone-200 bg-white">
+                  <div className="shrink-0 border-t border-stone-200 bg-white">
                     {/* Live banner when active */}
                     {isLiveChatActive && (
                       <div className="px-4 py-1.5 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between text-[11px] text-emerald-900">
