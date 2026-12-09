@@ -1,6 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { dbStore } from './lib/db/store';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
@@ -47,15 +46,13 @@ export default function App() {
   const [pendingApprovalNotice, setPendingApprovalNotice] = useState(false);
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
 
-  // Restore only a server-verified Supabase session; discard legacy localStorage auth.
+  // Restore only a server-verified Supabase session.
   useEffect(() => {
-    dbStore.setCurrentUser(null);
     let mounted = true;
 
     getCurrentAuthProfile().then((result) => {
       if (!mounted) return;
       if (result.success && result.user) {
-        dbStore.setCurrentUser(result.user);
         setCurrentUser(result.user);
       } else if (result.message?.includes('অনুমোদনের অপেক্ষায়')) {
         setPendingApprovalNotice(true);
@@ -72,7 +69,6 @@ export default function App() {
         recoveryTimer = setTimeout(() => {
           getCurrentAuthProfile().then((result) => {
             if (mounted && result.success && result.user) {
-              dbStore.setCurrentUser(result.user);
               setCurrentUser(result.user);
             }
           });
@@ -80,14 +76,8 @@ export default function App() {
       }
     });
 
-    const unsubscribe = dbStore.subscribe(() => {
-      const storedUser = dbStore.getCurrentUser();
-      setCurrentUser(storedUser);
-    });
-
     return () => {
       mounted = false;
-      unsubscribe();
       if (recoveryTimer) clearTimeout(recoveryTimer);
       authListener?.data.subscription.unsubscribe();
     };
@@ -172,7 +162,6 @@ export default function App() {
   const handleLogout = async () => {
     await signOut();
     setViewHistory([]);
-    dbStore.setCurrentUser(null);
     setCurrentUser(null);
     setCurrentView('home');
   };
@@ -256,7 +245,6 @@ export default function App() {
             onNavigate={handleNavigate}
             onProfileUpdated={(updatedUser) => {
               setCurrentUser(updatedUser);
-              dbStore.setCurrentUser(updatedUser);
             }}
           />
         )}
@@ -372,7 +360,6 @@ export default function App() {
           onClose={() => setShowVerificationModal(false)}
           onVerified={(updatedUser) => {
             setCurrentUser(updatedUser);
-            dbStore.setCurrentUser(updatedUser);
           }}
         />
       )}
