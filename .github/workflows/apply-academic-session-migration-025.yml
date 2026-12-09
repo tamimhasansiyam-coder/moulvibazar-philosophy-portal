@@ -53,7 +53,7 @@ jobs:
           }
           {
             echo "Supabase Academic Session Management Migration 025"
-            run_psql -c "DO \\$check\\$ BEGIN
+            run_psql -c "DO \$check\$ BEGIN
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='updated_by')
                 THEN RAISE EXCEPTION 'Migration 024 must be applied first (courses.updated_by is missing).'; END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='updated_at')
@@ -62,7 +62,7 @@ jobs:
                 THEN RAISE EXCEPTION 'Required academic updated_at columns are missing.'; END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details')
                 THEN RAISE EXCEPTION 'Required audit_logs.details column is missing.'; END IF;
-            END \\$check\\$"
+            END \$check\$"
             run_psql --single-transaction -f /workspace/supabase/migrations/025_academic_session_management.sql
             run_psql -c "SELECT relrowsecurity AS academic_sessions_rls_enabled FROM pg_class WHERE oid='public.academic_sessions'::regclass"
             run_psql -c "SELECT has_function_privilege('authenticated','public.manage_academic_session(text,uuid,text)','EXECUTE') AS authenticated_execute, has_function_privilege('anon','public.manage_academic_session(text,uuid,text)','EXECUTE') AS anon_execute"
