@@ -117,10 +117,30 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     }
   };
 
+  const handleCourseChange = (code: string) => {
+    const course = courses.find((item) => item.code === code);
+    setFormData((prev) => ({ ...prev, course_code: code, course_title: course?.title || '' }));
+  };
+
+  const handleSessionChange = (session: string) => {
+    setFormData((prev) => {
+      const course = courses.find((item) => item.code === prev.course_code);
+      if (prev.semester !== session && (!course || course.semester !== session)) {
+        return { ...prev, semester: session, course_code: '', course_title: '' };
+      }
+      return { ...prev, semester: session };
+    });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.course_code.trim() || !formData.course_title.trim() || !formData.semester.trim() || !formData.file_name.trim() || !formData.file_url.trim()) {
       setLoadError('শিরোনাম, কোর্স নির্বাচন, কোর্সের নাম, শিক্ষাবর্ষ / সেশন ও ফাইলের তথ্য পূরণ করুন।');
+      return;
+    }
+    const selectedCourse = courses.find((course) => course.code === formData.course_code);
+    if ((!selectedCourse && !editingMaterial) || (selectedCourse && selectedCourse.semester !== formData.semester)) {
+      setLoadError('নির্বাচিত কোর্সটি এই সেশনের নয়। সঠিক সেশনের কোর্স নির্বাচন করুন।');
       return;
     }
     try {
@@ -311,14 +331,12 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                   <select
                     required
                     value={formData.course_code}
-                    onChange={(e) => {
-                      const code = e.target.value;
-                      setFormData({ ...formData, course_code: code });
-                    }}
+                    onChange={(e) => handleCourseChange(e.target.value)}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
                     <option value="">কোর্স নির্বাচন করুন</option>
-                    {courses.map((crs) => (
+                    {formData.course_code && !courses.some((crs) => crs.code === formData.course_code) && <option value={formData.course_code}>{formData.course_code} - {formData.course_title} (পুরোনো কোর্স)</option>}
+                    {courses.filter((crs) => !formData.semester || crs.semester === formData.semester).map((crs) => (
                       <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
                     ))}
                   </select>
@@ -330,15 +348,15 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                     type="text"
                     required
                     value={formData.course_title}
-                    onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
-                    placeholder="দায়িত্বপ্রাপ্ত শিক্ষক কোর্সের নাম লিখবেন"
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                    readOnly
+                    placeholder="কোর্স নির্বাচন করলে নাম দেখাবে"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-stone-50"
                   />
                 </div>
 
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
-                  <AcademicSessionSelect required value={formData.semester} onChange={(value) => setFormData({ ...formData, semester: value })} />
+                  <AcademicSessionSelect required value={formData.semester} onChange={handleSessionChange} />
                 </div>
 
                 <div>
