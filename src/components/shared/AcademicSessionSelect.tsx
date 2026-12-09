@@ -46,6 +46,7 @@ export const AcademicSessionSelect: React.FC<Props> = ({
         {options.map((item) => <option key={item.id} value={item.session_name}>{item.session_name}</option>)}
       </select>
       {loadError && <p className="mt-1 text-[10px] text-amber-700">{loadError} Migration 025 প্রয়োগের পর তালিকা পাওয়া যাবে।</p>}
+      {!loadError && options.length === 0 && <p className="mt-1 text-[10px] text-stone-500">এখনো কোনো সক্রিয় সেশন যোগ করা হয়নি। শিক্ষক বা বিভাগীয় প্রধান সেশন ব্যবস্থাপনা থেকে সেশন যোগ করতে পারবেন।</p>}
     </div>
   );
 };
