@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { dbStore } from '../../lib/db/store';
-import { UserProfile } from '../../types';
+import { UserProfile, Notice, ClassRoutine, StudyMaterial } from '../../types';
 import { 
   formatBengaliDate, 
   toBengaliNumber, 
@@ -38,34 +38,74 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const settings = dbStore.getSettings();
   const [headOfDepartment, setHeadOfDepartment] = useState(settings.head_of_department);
+  const [minAttendanceThreshold, setMinAttendanceThreshold] = useState(settings.min_attendance_threshold);
   const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
-  const [registeredStudentCount, setRegisteredStudentCount] = useState(
-    dbStore.getStudents().filter((student) => student.status === 'active').length
-  );
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [noticeCount, setNoticeCount] = useState(0);
+  const [routines, setRoutines] = useState<ClassRoutine[]>([]);
+  const [materials, setMaterials] = useState<StudyMaterial[]>([]);
+  const [registeredStudentCount, setRegisteredStudentCount] = useState(0);
+  const [courseCount, setCourseCount] = useState(0);
+  const [completedSessionCount, setCompletedSessionCount] = useState(0);
+
   useEffect(() => {
     if (!supabase) return;
-    supabase.from('attendance_settings').select('head_of_department').limit(1).maybeSingle()
-      .then(({ data }) => { if (data?.head_of_department) setHeadOfDepartment(data.head_of_department); });
-    supabase.from('teachers').select('id,full_name').eq('is_active', true)
-      .then(({ data }) => setTeacherDirectory(data || []));
-    supabase.from('profiles').select('id,email')
-      .eq('role', 'student').eq('status', 'active')
-      .then(({ data, error }) => {
-        if (error || !data) return;
-        const registeredEmails = new Set(
-          (data as Array<{ id: string; email: string | null }>).map((row) => row.email?.toLowerCase()).filter(Boolean) as string[]
-        );
-        dbStore.getStudents().filter((student) => student.status === 'active')
-          .forEach((student) => registeredEmails.add(student.email.toLowerCase()));
-        setRegisteredStudentCount(registeredEmails.size);
-      });
+    let mounted = true;
+
+    const refreshHomeData = async () => {
+      const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult, teachersResult] = await Promise.all([
+        supabase!.rpc('get_public_portal_stats'),
+        supabase!.from('notices').select('*').eq('publication_status', 'published').order('created_at', { ascending: false }).limit(3),
+        supabase!.from('notices').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
+        supabase!.from('class_routines').select('*').eq('is_published', true).order('day_of_week').order('start_time').limit(4),
+        supabase!.from('study_materials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
+        supabase!.from('teachers').select('id,full_name').eq('is_active', true),
+      ]);
+      if (!mounted) return;
+
+      if (!statsResult.error && statsResult.data) {
+        const stats = statsResult.data as {
+          active_student_count?: number;
+          course_count?: number;
+          completed_session_count?: number;
+          head_of_department?: string;
+          min_attendance_threshold?: number;
+        };
+        setRegisteredStudentCount(Number(stats.active_student_count || 0));
+        setCourseCount(Number(stats.course_count || 0));
+        setCompletedSessionCount(Number(stats.completed_session_count || 0));
+        if (stats.head_of_department) setHeadOfDepartment(stats.head_of_department);
+        if (typeof stats.min_attendance_threshold === 'number') setMinAttendanceThreshold(stats.min_attendance_threshold);
+      }
+      if (!noticeResult.error) setNotices((noticeResult.data || []) as Notice[]);
+      if (!noticeCountResult.error) setNoticeCount(noticeCountResult.count || 0);
+      if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
+      if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
+      if (!teachersResult.error) setTeacherDirectory(teachersResult.data || []);
+    };
+
+    void refreshHomeData();
+    const channel = supabase.channel('public-homepage-live-data')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, () => { void refreshHomeData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'class_routines' }, () => { void refreshHomeData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'study_materials' }, () => { void refreshHomeData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_settings' }, () => { void refreshHomeData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, () => { void refreshHomeData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_sessions' }, () => { void refreshHomeData(); })
+      .subscribe();
+
+    // Realtime is the primary path; this short fallback also refreshes aggregate
+    // counts for anonymous visitors whose profile rows are intentionally private.
+    const fallbackRefresh = window.setInterval(() => { void refreshHomeData(); }, 15000);
+
+    return () => {
+      mounted = false;
+      window.clearInterval(fallbackRefresh);
+      void supabase!.removeChannel(channel);
+    };
   }, []);
-  const notices = dbStore.getNotices().slice(0, 3);
-  const routines = dbStore.getRoutines().slice(0, 4);
-  const materials = dbStore.getStudyMaterials().slice(0, 3);
-  const students = dbStore.getStudents();
-  const courses = dbStore.getCourses();
-  const sessions = dbStore.getSessions();
+
+
 
   return (
     <div className="space-y-12 pb-12">
@@ -129,16 +169,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">অ্যাকাডেমিক কোর্স:</span>
-                  <span className="font-medium text-white">{toBengaliNumber(courses.length)} টি</span>
+                  <span className="font-medium text-white">{toBengaliNumber(courseCount)} টি</span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-stone-700/50">
                   <span className="text-stone-400">সম্পন্ন ক্লাস সেশন:</span>
-                  <span className="font-medium text-white">{toBengaliNumber(sessions.length)} টি</span>
+                  <span className="font-medium text-white">{toBengaliNumber(completedSessionCount)} টি</span>
                 </div>
                 <div className="flex justify-between items-center py-1">
                   <span className="text-stone-400">বাধ্যতামূলক উপস্থিতি:</span>
                   <span className="font-semibold text-amber-400">
-                    ন্যূনতম {formatBengaliPercent(settings.min_attendance_threshold)}
+                    ন্যূনতম {formatBengaliPercent(minAttendanceThreshold)}
                   </span>
                 </div>
               </div>
@@ -166,7 +206,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onNavigate('notices')}
                 className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 flex items-center gap-1 cursor-pointer"
               >
-                <span>সকল নোটিশ ({toBengaliNumber(dbStore.getNotices().length)})</span>
+                <span>সকল নোটিশ ({toBengaliNumber(noticeCount)})</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
