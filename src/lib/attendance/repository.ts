@@ -12,7 +12,7 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
   if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
 
   const [courseResult, settingsResult, sessionResult, recordResult] = await Promise.all([
-    supabase.from('courses').select('id,code,title,semester,credits').order('code'),
+    supabase.from('courses').select('*').order('code'),
     supabase.from('attendance_settings')
       .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
       .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
@@ -26,7 +26,9 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
   const firstError = courseResult.error || settingsResult.error || sessionResult.error || recordResult.error;
   if (firstError) throw firstError;
 
-  const courses: Course[] = (courseResult.data || []).map((row: any) => ({
+  const courseSessionById = new Map<string, string>((courseResult.data || []).map((row: any): [string, string] => [String(row.id), String(row.semester || '')]));
+
+  const courses: Course[] = (courseResult.data || []).filter((row: any) => row.is_active !== false).map((row: any) => ({
     id: String(row.id),
     code: String(row.code),
     title: String(row.title),
@@ -55,6 +57,7 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     course_id: String(row.course_id),
     course_title: String(row.course_title),
     semester: String(row.semester),
+    academic_session: courseSessionById.get(String(row.course_id)) || '',
     start_time: String(row.start_time),
     creator_id: String(row.creator_id || ''),
     late_credit_rule: Number(row.late_credit_rule ?? 0.5),
