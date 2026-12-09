@@ -214,6 +214,21 @@ export default function App() {
         />
       )}
 
+      {showChangePasswordModal && currentUser && (
+        <ChangePasswordModal
+          currentUser={currentUser}
+          onClose={() => setShowChangePasswordModal(false)}
+        />
+      )}
+
+      {showVerificationModal && currentUser && (
+        <EmailVerificationModal
+          currentUser={currentUser}
+          onClose={() => setShowVerificationModal(false)}
+          onVerified={(verifiedUser) => setCurrentUser(verifiedUser)}
+        />
+      )}
+
       {/* Vertical 3-Dot Navigation Menu Drawer */}
       <VerticalMenuDrawer
         isOpen={showVerticalMenu}
@@ -225,6 +240,8 @@ export default function App() {
         onOpenLogin={() => setShowLoginModal(true)}
         onOpenRegister={() => setShowRegisterModal(true)}
         onOpenProfileEdit={() => setShowProfileModal(true)}
+        onOpenChangePassword={() => setShowChangePasswordModal(true)}
+        onOpenVerification={() => setShowVerificationModal(true)}
       />
     </div>
   );
