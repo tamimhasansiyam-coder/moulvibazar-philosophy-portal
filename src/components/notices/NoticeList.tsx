@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { dbStore } from '../../lib/db/store';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase/client';
 import { Notice, UserProfile } from '../../types';
 import { 
   formatBengaliDate, 
@@ -27,7 +27,32 @@ interface NoticeListProps {
 
 export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNotice }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
-  const notices = dbStore.getNotices();
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadNotices = async () => {
+      if (!supabase) {
+        setLoadError('ডেটাবেজ সংযোগ প্রস্তুত নয়।');
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(true);
+      const { data, error } = await supabase
+        .from('notices')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) setLoadError('নোটিশ লোড করা যায়নি: ' + error.message);
+      else setNotices((data || []) as Notice[]);
+      setIsLoading(false);
+    };
+    void loadNotices();
+    return () => { active = false; };
+  }, [currentUser?.id]);
 
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'important'>('all');
@@ -73,27 +98,49 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string, e: React.MouseEvent) => {
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm('আপনি কি নিশ্চিত যে এই নোটিশটি মুছে ফেলতে চান?')) {
-      dbStore.deleteNotice(id);
+    if (!supabase || !confirm('আপনি কি নিশ্চিত যে এই নোটিশটি মুছে ফেলতে চান?')) return;
+    const { error } = await supabase.from('notices').delete().eq('id', id);
+    if (error) {
+      setLoadError('নোটিশ মুছে ফেলা যায়নি: ' + error.message);
+      return;
     }
+    setNotices((current) => current.filter((notice) => notice.id !== id));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
+    if (!supabase || !currentUser || !title.trim() || !body.trim()) return;
 
-    dbStore.saveNotice({
-      id: editingNotice?.id,
+    setIsSaving(true);
+    setLoadError('');
+    const payload = {
       title: title.trim(),
       body: body.trim(),
       is_important: isImportant,
       publication_status: publicationStatus,
-      attachment_name: attachmentName.trim() || undefined,
-      attachment_url: attachmentName.trim() ? '#' : undefined,
-    });
+      attachment_name: attachmentName.trim() || null,
+      attachment_url: null,
+      updated_at: new Date().toISOString(),
+    };
+    const result = editingNotice
+      ? await supabase.from('notices').update(payload).eq('id', editingNotice.id).select('*').single()
+      : await supabase.from('notices').insert({
+          ...payload,
+          author_id: currentUser.id,
+          author_name: currentUser.full_name,
+        }).select('*').single();
 
+    setIsSaving(false);
+    if (result.error || !result.data) {
+      setLoadError('নোটিশ সংরক্ষণ করা যায়নি: ' + (result.error?.message || 'অজানা সমস্যা'));
+      return;
+    }
+    const saved = result.data as Notice;
+    setNotices((current) => editingNotice
+      ? current.map((notice) => notice.id === saved.id ? saved : notice)
+      : [saved, ...current]);
     setIsModalOpen(false);
   };
 
@@ -163,7 +210,12 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
       </div>
 
       {/* Notice List Cards */}
-      {filteredNotices.length === 0 ? (
+      {loadError && (
+        <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">{loadError}</div>
+      )}
+      {isLoading ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">নোটিশ লোড হচ্ছে...</div>
+      ) : filteredNotices.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
           কোনো নোটিশ পাওয়া যায়নি
         </div>
@@ -335,10 +387,11 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  disabled={isSaving}
+                  className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>সংরক্ষণ ও প্রকাশ</span>
+                  <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ ও প্রকাশ'}</span>
                 </button>
               </div>
             </form>
