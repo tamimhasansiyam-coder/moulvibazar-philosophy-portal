@@ -5,9 +5,7 @@ BEGIN;
 
 ALTER TABLE public.courses
   ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true,
-  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS updated_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 -- Course codes are referenced by routines and study materials; duplicates make those links ambiguous.
 DO $check_codes$
@@ -113,8 +111,8 @@ BEGIN
     END IF;
 
     IF p_course_id IS NULL THEN
-      INSERT INTO public.courses(code, title, semester, credits, created_by, updated_by)
-      VALUES (upper(trim(p_code)), trim(p_title), trim(p_semester), p_credits, auth.uid(), auth.uid())
+      INSERT INTO public.courses(code, title, semester, credits)
+      VALUES (upper(trim(p_code)), trim(p_title), trim(p_semester), p_credits)
       RETURNING id INTO saved_id;
     ELSE
       SELECT code, title, semester
@@ -143,7 +141,6 @@ BEGIN
           title = trim(p_title),
           semester = trim(p_semester),
           credits = p_credits,
-          updated_by = auth.uid(),
           updated_at = now()
       WHERE id = p_course_id
       RETURNING id INTO saved_id;
@@ -162,11 +159,11 @@ BEGIN
 
     RETURN saved_id;
   ELSIF p_action = 'archive' THEN
-    UPDATE public.courses SET is_active = false, updated_by = auth.uid(), updated_at = now()
+    UPDATE public.courses SET is_active = false, updated_at = now()
     WHERE id = p_course_id RETURNING id INTO saved_id;
     IF saved_id IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
   ELSIF p_action = 'restore' THEN
-    UPDATE public.courses SET is_active = true, updated_by = auth.uid(), updated_at = now()
+    UPDATE public.courses SET is_active = true, updated_at = now()
     WHERE id = p_course_id RETURNING id INTO saved_id;
     IF saved_id IS NULL THEN RAISE EXCEPTION 'Course not found.'; END IF;
   ELSIF p_action = 'delete' THEN
