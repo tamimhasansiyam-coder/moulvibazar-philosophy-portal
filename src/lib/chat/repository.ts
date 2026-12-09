@@ -69,6 +69,11 @@ export async function setChatSessionActive(
   return data as TeacherChatSession;
 }
 
+export async function deleteChatSession(sessionId: string): Promise<void> {
+  const { error } = await client().rpc('delete_chat_session', { p_session_id: sessionId });
+  if (error) throw error;
+}
+
 export async function sendClassChatMessage(
   body: string,
   sessionId: string,
