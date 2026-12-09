@@ -302,7 +302,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS profiles_guard_role_status ON public.profiles;
 CREATE TRIGGER profiles_guard_role_status
-BEFORE UPDATE OF role, status ON public.profiles
+BEFORE INSERT OR UPDATE OF id, role, status ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.guard_profile_role_and_status_changes();
 
@@ -468,7 +468,12 @@ CREATE POLICY "Protect private Developer teacher directory insert"
   WITH CHECK (NOT is_private OR profile_id = auth.uid());
 
 UPDATE public.teachers
-SET is_private = TRUE,
+SET profile_id = (
+      SELECT completed_user_id
+      FROM public.super_admin_bootstrap_state
+      WHERE singleton = TRUE
+    ),
+    is_private = TRUE,
     is_active = FALSE
 WHERE profile_id = (
     SELECT completed_user_id
