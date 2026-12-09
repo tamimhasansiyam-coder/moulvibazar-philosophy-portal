@@ -41,6 +41,9 @@ GRANT SELECT, UPDATE ON public.profiles TO authenticated;
 GRANT SELECT ON public.notices TO anon, authenticated;
 GRANT SELECT ON public.notice_comments TO anon, authenticated;
 
+CREATE POLICY "self profile read" ON public.profiles
+  FOR SELECT TO authenticated
+  USING (id = auth.uid());
 CREATE POLICY "self profile update" ON public.profiles
   FOR UPDATE TO authenticated
   USING (id = auth.uid())
@@ -86,7 +89,13 @@ END $$;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub',
   '30000000-0000-0000-0000-000000000001', false);
-DO $$
+DO $
+BEGIN
+  IF auth.uid() IS DISTINCT FROM '30000000-0000-0000-0000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'Test JWT subject was not set correctly';
+  END IF;
+END $;
+DO $
 BEGIN
   BEGIN
     UPDATE public.profiles SET role='admin'
