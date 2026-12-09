@@ -65,7 +65,8 @@ jobs:
               IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.courses'::regclass) THEN RAISE EXCEPTION 'Courses RLS is disabled.'; END IF;
               IF NOT has_function_privilege('authenticated','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated RPC execution is missing.'; END IF;
               IF has_function_privilege('anon','public.manage_course_catalog(text,uuid,text,text,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous/public RPC execution must be denied.'; END IF;
-              IF has_table_privilege('authenticated','public.courses','INSERT') OR has_table_privilege('authenticated','public.courses','UPDATE') OR has_table_privilege('authenticated','public.courses','DELETE') THEN RAISE EXCEPTION 'Direct authenticated course writes must be denied.'; END IF;
+              IF NOT has_table_privilege('anon','public.courses','SELECT') OR NOT has_table_privilege('authenticated','public.courses','SELECT') THEN RAISE EXCEPTION 'Public/authenticated course reads are missing.'; END IF;
+              IF has_table_privilege('anon','public.courses','INSERT') OR has_table_privilege('anon','public.courses','UPDATE') OR has_table_privilege('anon','public.courses','DELETE') OR has_table_privilege('authenticated','public.courses','INSERT') OR has_table_privilege('authenticated','public.courses','UPDATE') OR has_table_privilege('authenticated','public.courses','DELETE') THEN RAISE EXCEPTION 'Direct public/authenticated course writes must be denied.'; END IF;
             END \$verify\$"
             echo "RESULT: course catalog schema and role-bound RPC verified."
           } | tee "$report"
