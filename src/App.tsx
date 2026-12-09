@@ -14,6 +14,7 @@ const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboar
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
 const DeveloperDashboard = lazy(() => import('./components/developer/DeveloperDashboard').then((module) => ({ default: module.DeveloperDashboard })));
 const CourseManagement = lazy(() => import('./components/admin/CourseManagement').then((module) => ({ default: module.CourseManagement })));
+const AcademicSessionManagement = lazy(() => import('./components/admin/AcademicSessionManagement').then((module) => ({ default: module.AcademicSessionManagement })));
 const AttendanceManager = lazy(() => import('./components/admin/AttendanceManager').then((module) => ({ default: module.AttendanceManager })));
 const AttendanceReports = lazy(() => import('./components/admin/AttendanceReports').then((module) => ({ default: module.AttendanceReports })));
 const StudentManagement = lazy(() => import('./components/admin/StudentManagement').then((module) => ({ default: module.StudentManagement })));
@@ -141,7 +142,7 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
-    if (['chat', 'notices', 'routine', 'materials', 'course-management'].includes(view) && !currentUser) {
+    if (['chat', 'notices', 'routine', 'materials', 'course-management', 'session-management'].includes(view) && !currentUser) {
       setShowLoginModal(true);
       return;
     }
@@ -250,6 +251,10 @@ export default function App() {
 
         {currentView === 'course-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
           <CourseManagement currentUser={currentUser} />
+        )}
+
+        {currentView === 'session-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
+          <AcademicSessionManagement currentUser={currentUser} />
         )}
 
         {currentView === 'routine' && (
