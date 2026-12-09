@@ -1,81 +1,31 @@
-# One-time Super Admin bootstrap
+# Single Developer Super Admin binding
 
-Apply migrations in order: 007, 008, 009, 010, 011, then 012.
+The portal has exactly one Super Admin: the already-existing, user-confirmed Developer account. Do not create a second account or promote another profile.
 
-## Prepare the account
+## Migration 015
 
-1. Create a separate account using the portal's **Teacher Registration** form.
-2. Verify that account's email address.
-3. Do not use the existing test Gmail account.
-4. Replace the email placeholder in the SQL below with the exact verified Gmail address.
+After the production read-only preflight confirms the Auth/profile schema and migrations 007–014 have been reconciled, apply `supabase/migrations/015_single_developer_super_admin.sql`.
 
-The account is temporarily created as a pending teacher application. This avoids collecting student-only fields for a Super Admin account. The trusted SQL Editor operation below promotes only that exact verified account, activates it, and removes its temporary teacher application. No browser-facing RPC or public bootstrap endpoint is exposed.
+The migration:
+- Requires exactly one active `super_admin` profile and binds its existing Auth/profile UUID in the private `super_admin_bootstrap_state` table.
+- Stops with an error if the profile count or any previously completed binding does not match. It never guesses between accounts.
+- Adds a unique database index so a second Super Admin row cannot be created.
+- Restricts the Developer identity, role and active status against authenticated-client changes.
+- Rejects attempts to assign the Super Admin role to any other profile.
+- Restricts the Super Admin profile from anonymous and other authenticated SELECT paths.
+- Exposes only a boolean `is_designated_developer()` RPC to authenticated sessions; the UUID remains private.
+- Disables a linked public teacher-directory row for the Developer account, if one exists.
 
-## Run once in the Supabase SQL Editor
+## Verification
 
-```sql
-DO $bootstrap$
-DECLARE
-  target_email TEXT := lower(trim('REPLACE_WITH_VERIFIED_SUPER_ADMIN_EMAIL'));
-  target_user_id UUID;
-  updated_count INTEGER;
-BEGIN
-  -- Serialize bootstrap attempts and ensure this operation can succeed only once.
-  PERFORM 1
-  FROM public.super_admin_bootstrap_state
-  WHERE singleton = TRUE
-    AND completed_at IS NULL
-  FOR UPDATE;
+Run `supabase/diagnostics/super-admin-invariant-verification.sql` after migration 015. Expected results:
+- `developer_binding_completed = true`
+- `developer_uid_bound = true`
+- `exactly_one_active_super_admin = true`
+- `bound_account_matches_super_admin = true`
+- `profiles_single_super_admin_idx` exists
+- `is_designated_developer` is executable by authenticated users only
 
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Super Admin bootstrap is already completed or not initialized.';
-  END IF;
+The app checks the boolean RPC before accepting a profile whose database role is `super_admin`. If the RPC is missing or returns anything other than true, Developer sign-in fails closed.
 
-  SELECT id
-  INTO target_user_id
-  FROM auth.users
-  WHERE lower(email) = target_email
-    AND email_confirmed_at IS NOT NULL;
-
-  IF target_user_id IS NULL THEN
-    RAISE EXCEPTION 'No email-verified Auth user found for the supplied address.';
-  END IF;
-
-  UPDATE public.profiles
-  SET role = 'super_admin',
-      status = 'active',
-      roll_number = NULL,
-      reg_number = NULL,
-      session = NULL,
-      batch = NULL,
-      semester = NULL,
-      guardian_phone = NULL,
-      updated_at = now()
-  WHERE id = target_user_id;
-
-  GET DIAGNOSTICS updated_count = ROW_COUNT;
-
-  IF updated_count <> 1 THEN
-    RAISE EXCEPTION 'Expected exactly one profile to update; updated %.', updated_count;
-  END IF;
-
-  -- Remove the temporary teacher application used only to create this account.
-  DELETE FROM public.teacher_applications
-  WHERE user_id = target_user_id AND status = 'pending';
-
-  UPDATE public.super_admin_bootstrap_state
-  SET completed_at = now(),
-      completed_user_id = target_user_id
-  WHERE singleton = TRUE
-    AND completed_at IS NULL;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Bootstrap state could not be finalized.';
-  END IF;
-END
-$bootstrap$;
-```
-
-After the SQL succeeds, sign in through the regular Login form using that Gmail and its password. The account profile must load with role `super_admin` and status `active`.
-
-**Security:** Run this SQL only in the Supabase Dashboard SQL Editor after reviewing the target email. Never expose the SQL Editor or database credentials to the browser. The bootstrap state makes the promotion a one-time operation.
+**Important:** The migration is a production database change. Do not apply it until the read-only preflight and migrations 007–014 compatibility review are complete. Never expose the bootstrap table or database credentials to the browser.
