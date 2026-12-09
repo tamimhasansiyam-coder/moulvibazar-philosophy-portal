@@ -73,7 +73,7 @@ BEGIN
       AND (tgtype & 2) = 0
   ) THEN
     RAISE EXCEPTION
-      'A user-defined AFTER INSERT trigger already exists on auth.users. Review it before installing the OpenAI portal profile trigger.';
+      'A user-defined AFTER INSERT trigger already exists on auth.users. Review it before installing the department portal profile trigger.';
   END IF;
 
   IF NOT EXISTS (
