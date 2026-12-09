@@ -179,7 +179,7 @@ export const NoticeDetail: React.FC<NoticeDetailProps> = ({
           ) : (
             comments.map((comm) => {
               const isOwn = currentUser?.id === comm.author_id;
-              const isAdmin = currentUser?.role === 'admin';
+              const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
               const canDelete = isOwn || isAdmin;
 
               return (

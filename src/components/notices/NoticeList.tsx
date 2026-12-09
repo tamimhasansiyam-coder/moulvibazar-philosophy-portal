@@ -26,7 +26,7 @@ interface NoticeListProps {
 }
 
 export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNotice }) => {
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const notices = dbStore.getNotices();
 
   const [search, setSearch] = useState('');
