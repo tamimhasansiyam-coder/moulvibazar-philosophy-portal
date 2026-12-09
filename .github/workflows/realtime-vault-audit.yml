@@ -52,8 +52,9 @@ jobs:
             echo "Supabase Realtime and Vault metadata audit"
             echo "Generated UTC: $(date -u +%FT%TZ)"
             echo
-            echo "=== Realtime extension ==="
-            run_sql "SELECT COALESCE((SELECT extversion FROM pg_extension WHERE extname='realtime'),'NOT INSTALLED');"
+            echo "=== Realtime database schema ==="
+            run_sql "SELECT CASE WHEN to_regnamespace('realtime') IS NULL THEN 'realtime schema: NOT FOUND' ELSE 'realtime schema: PRESENT' END;"
+            echo "Note: Supabase Realtime is a hosted service; it is not reliably identified by a PostgreSQL extension named realtime."
             echo
             echo "=== Publications ==="
             run_sql "SELECT pubname || ' | all_tables=' || puballtables || ' | insert=' || pubinsert || ' | update=' || pubupdate || ' | delete=' || pubdelete || ' | truncate=' || pubtruncate FROM pg_publication ORDER BY pubname;"
