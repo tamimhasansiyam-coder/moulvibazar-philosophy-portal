@@ -56,6 +56,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       setSettings(workspace.settings);
       const applicableSessions = workspace.sessions.filter((session) => {
         const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === currentUser.id);
+        const sameAdmissionSession = session.academic_session
+          ? session.academic_session === currentUser.session
+          : hasRecord;
+        if (!sameAdmissionSession) return false;
         return hasRecord || (currentUser.semester ? session.semester.includes(currentUser.semester) : true);
       });
       const studentRecords = applicableSessions.map((session) => ({
@@ -105,7 +109,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       }
     });
     return () => { cancelled = true; };
-  }, [currentUser.id, currentUser.semester]);
+  }, [currentUser.id, currentUser.session, currentUser.semester]);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [fullName, setFullName] = useState(currentUser.full_name);
