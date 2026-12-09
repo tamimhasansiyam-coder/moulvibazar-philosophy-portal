@@ -6,6 +6,8 @@ import {
   loadChatWorkspace,
   loadSessionMessages,
   sendClassChatMessage,
+  updateClassChatMessage,
+  deleteClassChatMessage,
   setChatSessionActive,
   subscribeChatWorkspace,
 } from '../../lib/chat/repository';
@@ -78,6 +80,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   // Messages in current session
   const [sessionMessages, setSessionMessages] = useState<ClassChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editingMessageBody, setEditingMessageBody] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [notification, setNotification] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -203,6 +207,28 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       setSessionMessages(await loadSessionMessages(selectedSessionId));
     } catch (error) {
       showFeedback(getChatErrorMessage(error, 'বার্তা পাঠাতে ব্যর্থ হয়েছে।'), 'error');
+    }
+  };
+
+  const handleSaveMessageEdit = async (id: string) => {
+    try {
+      await updateClassChatMessage(id, editingMessageBody);
+      setSessionMessages(await loadSessionMessages(selectedSessionId));
+      setEditingMessageId(null);
+      showFeedback('বার্তা সম্পাদনা করা হয়েছে।', 'success');
+    } catch (error) {
+      showFeedback(getChatErrorMessage(error, 'বার্তা সম্পাদনা করা যায়নি।'), 'error');
+    }
+  };
+
+  const handleDeleteChatMessage = async (id: string) => {
+    if (!window.confirm('আপনি কি এই বার্তাটি মুছে ফেলতে চান?')) return;
+    try {
+      await deleteClassChatMessage(id);
+      setSessionMessages(await loadSessionMessages(selectedSessionId));
+      showFeedback('বার্তা মুছে ফেলা হয়েছে।', 'success');
+    } catch (error) {
+      showFeedback(getChatErrorMessage(error, 'বার্তা মুছতে ব্যর্থ হয়েছে।'), 'error');
     }
   };
 
@@ -508,17 +534,21 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                             <span>{formatBengaliDateTime(msg.created_at)}</span>
                           </div>
 
-                          <div
-                            className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed ${
-                              isMe
-                                ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs'
-                                : isMsgTeacher
-                                ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 rounded-bl-xs shadow-2xs'
-                                : 'bg-white border border-stone-200 text-stone-800 rounded-bl-xs shadow-2xs'
-                            }`}
-                          >
-                            <p className="whitespace-pre-line">{msg.body}</p>
+                          <div className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed ${isMe ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs' : isMsgTeacher ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 rounded-bl-xs shadow-2xs' : 'bg-white border border-stone-200 text-stone-800 rounded-bl-xs shadow-2xs'}`}>
+                            {editingMessageId === msg.id ? (
+                              <div className="space-y-2">
+                                <textarea value={editingMessageBody} onChange={(e) => setEditingMessageBody(e.target.value)} maxLength={1000} rows={3} className="w-full rounded-lg p-2 text-stone-900" />
+                                <div className="flex gap-2">
+                                  <button type="button" onClick={() => void handleSaveMessageEdit(msg.id)} className="px-2 py-1 rounded bg-white text-emerald-900 font-semibold">সংরক্ষণ</button>
+                                  <button type="button" onClick={() => setEditingMessageId(null)} className="px-2 py-1 rounded bg-white/20 text-current">বাতিল</button>
+                                </div>
+                              </div>
+                            ) : <><p className="whitespace-pre-line">{msg.body}</p>{msg.edited_at && <span className="block mt-1 text-[10px] opacity-70">সম্পাদিত</span>}</>}
                           </div>
+                          {isMe && editingMessageId !== msg.id && <div className="flex gap-3 px-1 text-[10px]">
+                            <button type="button" onClick={() => { setEditingMessageId(msg.id); setEditingMessageBody(msg.body); }} className="text-stone-500 hover:text-emerald-800">সম্পাদনা</button>
+                            <button type="button" onClick={() => void handleDeleteChatMessage(msg.id)} className="text-rose-600 hover:text-rose-800">মুছুন</button>
+                          </div>}
                         </div>
                       );
                     })

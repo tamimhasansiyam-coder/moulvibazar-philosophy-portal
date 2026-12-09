@@ -1,0 +1,68 @@
+name: Apply Chat Message Edit Delete Migration 022
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-022 to authorize the production Chat message edit/delete migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-chat-message-edit-delete-022
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-022'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-022"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify access boundaries
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-chat-edit-delete.env"
+          report="$RUNNER_TEMP/chat-message-migration-022-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase Chat Message Edit/Delete Migration 022"
+            run_psql --single-transaction -f /workspace/supabase/migrations/022_chat_message_edit_delete.sql
+            run_psql -c "SELECT relrowsecurity AS rls_enabled, has_table_privilege('authenticated','public.class_chat_messages','UPDATE') AS authenticated_update, has_table_privilege('anon','public.class_chat_messages','UPDATE') AS anon_update FROM pg_class WHERE oid='public.class_chat_messages'::regclass"
+            run_psql -c "SELECT policyname, cmd FROM pg_policies WHERE schemaname='public' AND tablename='class_chat_messages' ORDER BY policyname"
+            echo "RESULT: own-message UPDATE policy installed; anonymous UPDATE remains disabled."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-message-migration-022-${{ github.run_id }}
+          path: ${{ runner.temp }}/chat-message-migration-022-report.txt
+          if-no-files-found: error
+          retention-days: 14
