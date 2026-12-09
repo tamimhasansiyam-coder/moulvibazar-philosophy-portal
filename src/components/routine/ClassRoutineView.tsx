@@ -205,16 +205,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       {/* Semester Filter */}
       <div className="flex items-center gap-2 text-xs">
         <span className="text-stone-500 font-medium">সেশন ফিল্টার:</span>
-        <select
-          value={selectedSemester}
-          onChange={(e) => setSelectedSemester(e.target.value)}
-          className="px-2.5 py-1 border border-stone-300 rounded-md bg-white text-stone-700"
-        >
-          <option value="সকল সেশন">সকল সেশন</option>
-          {availableSemesters.map((sem) => (
-            <option key={sem} value={sem}>{sem}</option>
-          ))}
-        </select>
+        <AcademicSessionSelect value={selectedSemester === 'সকল সেশন' ? '' : selectedSemester} onChange={(value) => setSelectedSemester(value || 'সকল সেশন')} includeAll className="px-2.5 py-1 border border-stone-300 rounded-md bg-white text-stone-700" />
       </div>
 
       {/* Routine Grid */}
