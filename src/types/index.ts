@@ -152,6 +152,7 @@ export interface ClassChatMessage {
   author_role: UserRole;
   body: string;
   created_at: string;
+  edited_at?: string;
 }
 
 export interface TeacherDirective {
