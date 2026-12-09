@@ -136,7 +136,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     try {
       await saveClassRoutine({
         ...formData,
-        teacher_id: formData.teacher_id || null,
+        teacher_id: formData.teacher_id || undefined,
         is_published: true,
       } as Omit<ClassRoutine, 'id' | 'author_id' | 'created_at' | 'updated_at'>, editingRoutine?.id);
       await refreshWorkspace();
