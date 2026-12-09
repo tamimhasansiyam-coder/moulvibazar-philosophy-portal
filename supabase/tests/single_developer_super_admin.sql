@@ -125,4 +125,33 @@ BEGIN
 END
 $developer_invariant_tests$;
 
+
+-- Exercise the real SELECT policies as an authenticated Department Admin.
+-- The JWT subject is still the Department Admin selected in the first test block.
+SET LOCAL ROLE authenticated;
+
+DO $developer_visibility_tests$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE role = 'super_admin') THEN
+    RAISE EXCEPTION 'FAIL: Department Admin can read the Super Admin profile.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.teacher_applications WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Department Admin can read a private Developer teacher application.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.teachers WHERE is_private = TRUE) THEN
+    RAISE EXCEPTION 'FAIL: Department Admin can read a private Developer teacher-directory row.';
+  END IF;
+
+  IF public.is_designated_developer() THEN
+    RAISE EXCEPTION 'FAIL: Department Admin can pass the Developer identity RPC.';
+  END IF;
+
+  RAISE NOTICE 'PASS: Department Admin cannot read the Developer profile, teacher application or teacher-directory row.';
+END
+$developer_visibility_tests$;
+
+RESET ROLE;
+
 ROLLBACK;
