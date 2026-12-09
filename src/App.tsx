@@ -254,7 +254,7 @@ export default function App() {
         )}
 
         {currentView === 'session-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
-          <AcademicSessionManagement currentUser={currentUser} />
+          <AcademicSessionManagement />
         )}
 
         {currentView === 'routine' && (
