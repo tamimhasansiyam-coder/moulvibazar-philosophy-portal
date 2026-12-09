@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { loadAcademicWorkspace, saveClassRoutine, deleteClassRoutine } from '../../lib/academic/repository';
 import { ClassRoutine, DayOfWeek, UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { toBengaliNumber } from '../../lib/utils/bengali';
 import { 
   Calendar, 
@@ -68,7 +69,6 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     semester: '',
   });
 
-  const availableSemesters = Array.from(new Set(routines.map((r) => r.semester).filter(Boolean)));
 
   const filteredRoutines = routines.filter((r) => {
     if (selectedDay !== 'সকল দিন' && r.day_of_week !== selectedDay) return false;
@@ -405,13 +405,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
                 <div className="col-span-2">
                   <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.semester}
-                    onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
-                  />
+                  <AcademicSessionSelect required value={formData.semester} onChange={(value) => setFormData({ ...formData, semester: value })} />
                 </div>
               </div>
 
