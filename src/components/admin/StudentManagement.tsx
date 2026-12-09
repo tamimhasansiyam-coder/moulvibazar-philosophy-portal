@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { 
   toBengaliNumber, 
   getUserStatusLabel, 
@@ -72,32 +73,42 @@ export const StudentManagement: React.FC = () => {
       }));
       setStudents(remoteStudents);
 
-      const [settingsResult, sessionsResult, recordsResult] = await Promise.all([
+      const [settingsResult, sessionsResult, recordsResult, coursesResult] = await Promise.all([
         supabase.from('attendance_settings')
           .select('min_attendance_threshold,late_credit_weight')
           .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('attendance_sessions').select('id,semester'),
+        supabase.from('attendance_sessions').select('id,semester,course_id'),
         supabase.from('attendance_records').select('session_id,student_id,status'),
+        supabase.from('courses').select('id,semester'),
       ]);
       if (cancelled) return;
-      if (settingsResult.error || sessionsResult.error || recordsResult.error || !settingsResult.data) {
+      if (settingsResult.error || sessionsResult.error || recordsResult.error || coursesResult.error || !settingsResult.data) {
         setAttendanceStats({});
         return;
       }
 
       const threshold = Number(settingsResult.data.min_attendance_threshold);
       const lateWeight = Number(settingsResult.data.late_credit_weight);
-      const sessions = sessionsResult.data || [];
+      const courseSessionById = new Map<string, string>((coursesResult.data || []).map((course: any): [string, string] => [String(course.id), String(course.semester || '')]));
+      const sessions = (sessionsResult.data || []).map((session: any) => ({
+        ...session,
+        academic_session: courseSessionById.get(String(session.course_id)) || '',
+      }));
       const records = recordsResult.data || [];
       const summaries: Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }> = {};
 
       for (const student of remoteStudents) {
         const studentRecords = records.filter((record: any) => record.student_id === student.id);
         const recordedSessionIds = new Set(studentRecords.map((record: any) => String(record.session_id)));
-        const applicableSessions = sessions.filter((session: any) =>
-          recordedSessionIds.has(String(session.id)) ||
-          (student.semester ? String(session.semester || '').includes(student.semester) : false)
-        );
+        const applicableSessions = sessions.filter((session: any) => {
+          const hasRecord = recordedSessionIds.has(String(session.id));
+          const sameAdmissionSession = !student.session
+            ? hasRecord
+            : session.academic_session
+              ? session.academic_session === student.session
+              : hasRecord;
+          return sameAdmissionSession && (hasRecord || (student.semester ? String(session.semester || '').includes(student.semester) : false));
+        });
         let presentCount = 0;
         let lateCount = 0;
         let absentCount = 0;
@@ -125,8 +136,8 @@ export const StudentManagement: React.FC = () => {
   }, []);
 
   const [search, setSearch] = useState('');
-  const [filterSession, setFilterSession] = useState('সকল শিক্ষাবর্ষ');
-  const [filterSemester, setFilterSemester] = useState('সকল সেমিস্টার');
+  const [filterSession, setFilterSession] = useState('');
+  const [filterSemester, setFilterSemester] = useState('');
 
   // Edit Modal
   const [editingStudent, setEditingStudent] = useState<UserProfile | null>(null);
@@ -147,8 +158,8 @@ export const StudentManagement: React.FC = () => {
 
   // Filter students
   const filtered = students.filter((s) => {
-    if (filterSession !== 'সকল শিক্ষাবর্ষ' && s.session !== filterSession) return false;
-    if (filterSemester !== 'সকল সেমিস্টার' && s.semester !== filterSemester) return false;
+    if (filterSession && s.session !== filterSession) return false;
+    if (filterSemester && s.semester !== filterSemester) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchName = s.full_name.toLowerCase().includes(q);
@@ -159,8 +170,6 @@ export const StudentManagement: React.FC = () => {
     return true;
   });
 
-  const availableSessions = Array.from(new Set(students.map((s) => s.session).filter(Boolean)));
-  const availableSemesters = Array.from(new Set(students.map((s) => s.semester).filter(Boolean)));
 
   const handleOpenEdit = (student: UserProfile) => {
     setEditingStudent(student);
@@ -234,9 +243,9 @@ export const StudentManagement: React.FC = () => {
       'শিক্ষার্থীর নাম',
       'রোল নম্বর',
       'রেজিস্ট্রেশন নম্বর',
-      'শিক্ষাবর্ষ',
+      'সেশন',
       'ব্যাচ',
-      'সেমিস্টার',
+      'বর্ষ',
       'ইমেইল',
       'মোবাইল নম্বর',
       'অভিভাবকের মোবাইল নম্বর',
@@ -296,26 +305,10 @@ export const StudentManagement: React.FC = () => {
           />
         </div>
 
-        <select
-          value={filterSession}
-          onChange={(e) => setFilterSession(e.target.value)}
-          className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
-        >
-          <option value="সকল শিক্ষাবর্ষ">সকল শিক্ষাবর্ষ</option>
-          {availableSessions.map((ses) => (
-            <option key={ses} value={ses}>{ses}</option>
-          ))}
-        </select>
-
-        <select
-          value={filterSemester}
-          onChange={(e) => setFilterSemester(e.target.value)}
-          className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
-        >
-          <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
-          {availableSemesters.map((sem) => (
-            <option key={sem} value={sem}>{sem}</option>
-          ))}
+        <AcademicSessionSelect value={filterSession} onChange={setFilterSession} includeAll className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white" />
+        <select value={filterSemester} onChange={(e) => setFilterSemester(e.target.value)} className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white">
+          <option value="">সকল বর্ষ</option>
+          {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
         </select>
       </div>
 
@@ -339,7 +332,7 @@ export const StudentManagement: React.FC = () => {
                 <tr className="bg-stone-100/70 border-b border-stone-200 text-stone-700 font-semibold">
                   <th className="p-3 text-center w-12">রোল</th>
                   <th className="p-3">শিক্ষার্থীর বিবরণ</th>
-                  <th className="p-3">শ্রেণি ও শিক্ষাবর্ষ</th>
+                  <th className="p-3">বর্ষ ও সেশন</th>
                   <th className="p-3">যোগাযোগ</th>
                   <th className="p-3">অভিভাবকের নম্বর</th>
                   <th className="p-3 text-center">উপস্থিতি হার</th>
@@ -492,13 +485,8 @@ export const StudentManagement: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">শিক্ষাবর্ষ:</label>
-                  <input
-                    type="text"
-                    value={editForm.session}
-                    onChange={(e) => setEditForm({ ...editForm, session: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-md"
-                  />
+                  <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
+                  <AcademicSessionSelect value={editForm.session} onChange={(value) => setEditForm({ ...editForm, session: value })} />
                 </div>
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">ব্যাচ:</label>
@@ -510,13 +498,11 @@ export const StudentManagement: React.FC = () => {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
-                  <input
-                    type="text"
-                    value={editForm.semester}
-                    onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-md"
-                  />
+                  <label className="block font-medium text-stone-700 mb-1">বর্ষ:</label>
+                  <select value={editForm.semester} onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })} className="w-full px-3 py-1.5 border border-stone-300 rounded-md bg-white">
+                    <option value="">বর্ষ নির্বাচন করুন</option>
+                    {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">শিক্ষার্থীর মোবাইল:</label>
