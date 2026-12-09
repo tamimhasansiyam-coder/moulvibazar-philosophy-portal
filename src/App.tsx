@@ -1,34 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { dbStore } from './lib/db/store';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
-import { Header } from './components/layout/Header';
-import { Footer } from './components/layout/Footer';
-import { HomePage } from './components/public/HomePage';
+const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
+const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
+const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
 import { TeacherRegisterForm } from './components/auth/TeacherRegisterForm';
-import { StudentDashboard } from './components/student/StudentDashboard';
-import { TeacherDashboard } from './components/teacher/TeacherDashboard';
-import { AdminDashboard } from './components/admin/AdminDashboard';
-import { DeveloperDashboard } from './components/developer/DeveloperDashboard';
-import { AttendanceManager } from './components/admin/AttendanceManager';
-import { AttendanceReports } from './components/admin/AttendanceReports';
-import { StudentManagement } from './components/admin/StudentManagement';
-import { DepartmentSettings } from './components/admin/DepartmentSettings';
-import { TeacherManagement } from './components/admin/TeacherManagement';
-import { AccountRoleManagement } from './components/admin/AccountRoleManagement';
-import { NoticeList } from './components/notices/NoticeList';
-import { NoticeDetail } from './components/notices/NoticeDetail';
-import { ClassRoutineView } from './components/routine/ClassRoutineView';
-import { StudyMaterialsView } from './components/materials/StudyMaterialsView';
-import { ClassChatView } from './components/chat/ClassChatView';
+const StudentDashboard = lazy(() => import('./components/student/StudentDashboard').then((module) => ({ default: module.StudentDashboard })));
+const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard').then((module) => ({ default: module.TeacherDashboard })));
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
+const DeveloperDashboard = lazy(() => import('./components/developer/DeveloperDashboard').then((module) => ({ default: module.DeveloperDashboard })));
+const AttendanceManager = lazy(() => import('./components/admin/AttendanceManager').then((module) => ({ default: module.AttendanceManager })));
+const AttendanceReports = lazy(() => import('./components/admin/AttendanceReports').then((module) => ({ default: module.AttendanceReports })));
+const StudentManagement = lazy(() => import('./components/admin/StudentManagement').then((module) => ({ default: module.StudentManagement })));
+const DepartmentSettings = lazy(() => import('./components/admin/DepartmentSettings').then((module) => ({ default: module.DepartmentSettings })));
+const TeacherManagement = lazy(() => import('./components/admin/TeacherManagement').then((module) => ({ default: module.TeacherManagement })));
+const AccountRoleManagement = lazy(() => import('./components/admin/AccountRoleManagement').then((module) => ({ default: module.AccountRoleManagement })));
+const NoticeList = lazy(() => import('./components/notices/NoticeList').then((module) => ({ default: module.NoticeList })));
+const NoticeDetail = lazy(() => import('./components/notices/NoticeDetail').then((module) => ({ default: module.NoticeDetail })));
+const ClassRoutineView = lazy(() => import('./components/routine/ClassRoutineView').then((module) => ({ default: module.ClassRoutineView })));
+const StudyMaterialsView = lazy(() => import('./components/materials/StudyMaterialsView').then((module) => ({ default: module.StudyMaterialsView })));
+const ClassChatView = lazy(() => import('./components/chat/ClassChatView').then((module) => ({ default: module.ClassChatView })));
 import { ProfileEditModal } from './components/common/ProfileEditModal';
 import { ChangePasswordModal } from './components/common/ChangePasswordModal';
 import { EmailVerificationModal } from './components/auth/EmailVerificationModal';
-import { VerticalMenuDrawer } from './components/layout/VerticalMenuDrawer';
+const VerticalMenuDrawer = lazy(() => import('./components/layout/VerticalMenuDrawer').then((module) => ({ default: module.VerticalMenuDrawer })));
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -207,6 +207,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1">
+        <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
         {currentView === 'home' && (
           <HomePage
             currentUser={currentUser}
@@ -298,6 +299,7 @@ export default function App() {
         {currentView === 'admin-accounts' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <AccountRoleManagement currentUser={currentUser} />
         )}
+        </Suspense>
       </main>
 
       {/* Institutional Footer */}
