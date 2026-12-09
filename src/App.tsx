@@ -7,9 +7,9 @@ import { UserProfile } from './types';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
 const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
 const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
-import { LoginForm } from './components/auth/LoginForm';
-import { RegisterForm } from './components/auth/RegisterForm';
-import { TeacherRegisterForm } from './components/auth/TeacherRegisterForm';
+const LoginForm = lazy(() => import('./components/auth/LoginForm').then((module) => ({ default: module.LoginForm })));
+const RegisterForm = lazy(() => import('./components/auth/RegisterForm').then((module) => ({ default: module.RegisterForm })));
+const TeacherRegisterForm = lazy(() => import('./components/auth/TeacherRegisterForm').then((module) => ({ default: module.TeacherRegisterForm })));
 const StudentDashboard = lazy(() => import('./components/student/StudentDashboard').then((module) => ({ default: module.StudentDashboard })));
 const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard').then((module) => ({ default: module.TeacherDashboard })));
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
@@ -25,9 +25,9 @@ const NoticeDetail = lazy(() => import('./components/notices/NoticeDetail').then
 const ClassRoutineView = lazy(() => import('./components/routine/ClassRoutineView').then((module) => ({ default: module.ClassRoutineView })));
 const StudyMaterialsView = lazy(() => import('./components/materials/StudyMaterialsView').then((module) => ({ default: module.StudyMaterialsView })));
 const ClassChatView = lazy(() => import('./components/chat/ClassChatView').then((module) => ({ default: module.ClassChatView })));
-import { ProfileEditModal } from './components/common/ProfileEditModal';
-import { ChangePasswordModal } from './components/common/ChangePasswordModal';
-import { EmailVerificationModal } from './components/auth/EmailVerificationModal';
+const ProfileEditModal = lazy(() => import('./components/common/ProfileEditModal').then((module) => ({ default: module.ProfileEditModal })));
+const ChangePasswordModal = lazy(() => import('./components/common/ChangePasswordModal').then((module) => ({ default: module.ChangePasswordModal })));
+const EmailVerificationModal = lazy(() => import('./components/auth/EmailVerificationModal').then((module) => ({ default: module.EmailVerificationModal })));
 const VerticalMenuDrawer = lazy(() => import('./components/layout/VerticalMenuDrawer').then((module) => ({ default: module.VerticalMenuDrawer })));
 
 export default function App() {
@@ -191,6 +191,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-950">
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
       {/* Header with single 3-dot menu trigger */}
       <Header
         currentUser={currentUser}
@@ -402,6 +403,7 @@ export default function App() {
         onOpenChangePassword={() => setShowChangePasswordModal(true)}
         onOpenVerification={() => setShowVerificationModal(true)}
       />
+      </Suspense>
     </div>
   );
 }
