@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { 
   toBengaliNumber, 
   getUserStatusLabel, 
@@ -125,8 +126,8 @@ export const StudentManagement: React.FC = () => {
   }, []);
 
   const [search, setSearch] = useState('');
-  const [filterSession, setFilterSession] = useState('সকল শিক্ষাবর্ষ');
-  const [filterSemester, setFilterSemester] = useState('সকল সেমিস্টার');
+  const [filterSession, setFilterSession] = useState('');
+  const [filterSemester, setFilterSemester] = useState('');
 
   // Edit Modal
   const [editingStudent, setEditingStudent] = useState<UserProfile | null>(null);
@@ -147,8 +148,8 @@ export const StudentManagement: React.FC = () => {
 
   // Filter students
   const filtered = students.filter((s) => {
-    if (filterSession !== 'সকল শিক্ষাবর্ষ' && s.session !== filterSession) return false;
-    if (filterSemester !== 'সকল সেমিস্টার' && s.semester !== filterSemester) return false;
+    if (filterSession && s.session !== filterSession) return false;
+    if (filterSemester && s.semester !== filterSemester) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchName = s.full_name.toLowerCase().includes(q);
@@ -159,8 +160,6 @@ export const StudentManagement: React.FC = () => {
     return true;
   });
 
-  const availableSessions = Array.from(new Set(students.map((s) => s.session).filter(Boolean)));
-  const availableSemesters = Array.from(new Set(students.map((s) => s.semester).filter(Boolean)));
 
   const handleOpenEdit = (student: UserProfile) => {
     setEditingStudent(student);
@@ -236,7 +235,7 @@ export const StudentManagement: React.FC = () => {
       'রেজিস্ট্রেশন নম্বর',
       'শিক্ষাবর্ষ',
       'ব্যাচ',
-      'সেমিস্টার',
+      'বর্ষ',
       'ইমেইল',
       'মোবাইল নম্বর',
       'অভিভাবকের মোবাইল নম্বর',
@@ -296,26 +295,10 @@ export const StudentManagement: React.FC = () => {
           />
         </div>
 
-        <select
-          value={filterSession}
-          onChange={(e) => setFilterSession(e.target.value)}
-          className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
-        >
-          <option value="সকল শিক্ষাবর্ষ">সকল শিক্ষাবর্ষ</option>
-          {availableSessions.map((ses) => (
-            <option key={ses} value={ses}>{ses}</option>
-          ))}
-        </select>
-
-        <select
-          value={filterSemester}
-          onChange={(e) => setFilterSemester(e.target.value)}
-          className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
-        >
-          <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
-          {availableSemesters.map((sem) => (
-            <option key={sem} value={sem}>{sem}</option>
-          ))}
+        <AcademicSessionSelect value={filterSession} onChange={setFilterSession} includeAll className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white" />
+        <select value={filterSemester} onChange={(e) => setFilterSemester(e.target.value)} className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white">
+          <option value="">সকল বর্ষ</option>
+          {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
         </select>
       </div>
 
@@ -493,12 +476,7 @@ export const StudentManagement: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">শিক্ষাবর্ষ:</label>
-                  <input
-                    type="text"
-                    value={editForm.session}
-                    onChange={(e) => setEditForm({ ...editForm, session: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-md"
-                  />
+                  <AcademicSessionSelect value={editForm.session} onChange={(value) => setEditForm({ ...editForm, session: value })} />
                 </div>
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">ব্যাচ:</label>
