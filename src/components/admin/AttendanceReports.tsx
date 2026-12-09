@@ -51,21 +51,19 @@ export const AttendanceReports: React.FC = () => {
     load().catch((error: unknown) => { if (!cancelled) { setLoadError(error instanceof Error ? error.message : 'রিপোর্টের তথ্য লোড করা যায়নি।'); setLoading(false); } });
     return () => { cancelled = true; };
   }, []);
-  const [selectedSemester, setSelectedSemester] = useState('সকল সেমিস্টার');
-  const [selectedSession, setSelectedSession] = useState('সকল শিক্ষাবর্ষ');
+  const [selectedSemester, setSelectedSemester] = useState('');
+  const [selectedSession, setSelectedSession] = useState('');
   const [selectedCourse, setSelectedCourse] = useState('সকল কোর্স');
   const [searchStudent, setSearchStudent] = useState('');
-  const availableSessions = Array.from(new Set(students.map((s) => s.session).filter(Boolean)));
-  const availableSemesters = Array.from(new Set(students.map((s) => s.semester).filter(Boolean)));
   const filteredStudents = students.filter((student) => {
-    if (selectedSemester !== 'সকল সেমিস্টার' && student.semester !== selectedSemester) return false;
-    if (selectedSession !== 'সকল শিক্ষাবর্ষ' && student.session !== selectedSession) return false;
+    if (selectedSemester && student.semester !== selectedSemester) return false;
+    if (selectedSession && student.session !== selectedSession) return false;
     if (searchStudent.trim()) { const q = searchStudent.toLowerCase(); if (!student.full_name.toLowerCase().includes(q) && !student.roll_number?.includes(q)) return false; }
     return true;
   });
   const reportData = filteredStudents.map((student) => {
     const applicableSessions = sessions.filter((session) => {
-      if (selectedSemester !== 'সকল সেমিস্টার' && session.semester !== selectedSemester) return false;
+      if (selectedSemester && session.semester !== selectedSemester) return false;
       if (selectedCourse !== 'সকল কোর্স' && session.course_id !== selectedCourse) return false;
       const hasRecord = records.some((record) => record.session_id === session.id && record.student_id === student.id);
       return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
@@ -88,7 +86,7 @@ export const AttendanceReports: React.FC = () => {
       'রোল নম্বর',
       'রেজিস্ট্রেশন নম্বর',
       'শিক্ষাবর্ষ',
-      'সেমিস্টার',
+      'বর্ষ',
       'মোট ক্লাস',
       'উপস্থিত',
       'দেরি',
@@ -181,31 +179,16 @@ export const AttendanceReports: React.FC = () => {
           {/* Semester */}
           <div>
             <label className="block text-stone-600 font-medium mb-1">সেমিস্টার / বর্ষ:</label>
-            <select
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
-            >
-              <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
-              {availableSemesters.map((sem) => (
-                <option key={sem} value={sem}>{sem}</option>
-              ))}
+            <select value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white">
+              <option value="">সকল বর্ষ</option>
+              {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </div>
 
           {/* Session */}
           <div>
             <label className="block text-stone-600 font-medium mb-1">শিক্ষাবর্ষ:</label>
-            <select
-              value={selectedSession}
-              onChange={(e) => setSelectedSession(e.target.value)}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
-            >
-              <option value="সকল শিক্ষাবর্ষ">সকল শিক্ষাবর্ষ</option>
-              {availableSessions.map((ses) => (
-                <option key={ses} value={ses}>{ses}</option>
-              ))}
-            </select>
+            <AcademicSessionSelect value={selectedSession} onChange={setSelectedSession} includeAll className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white" />
           </div>
 
           {/* Course */}
