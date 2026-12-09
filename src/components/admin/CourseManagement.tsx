@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, Plus, Pencil, Archive, RotateCcw, Trash2, Save, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 import { Course, UserProfile } from '../../types';
+import { AcademicSessionManagement } from './AcademicSessionManagement';
 
 interface Props { currentUser: UserProfile | null; }
 type CourseForm = { code: string; title: string; semester: string; credits: string };
@@ -36,7 +37,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
     event.preventDefault();
     if (!supabase || saving) return;
     if (!form.code.trim() || !form.title.trim() || !form.semester.trim()) {
-      setError('কোর্স কোড, নাম এবং শিক্ষাবর্ষ / সেমিস্টার পূরণ করুন।'); return;
+      setError('কোর্স কোড, নাম এবং সেশন পূরণ করুন।'); return;
     }
     setSaving(true); setError('');
     try {
@@ -79,7 +80,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2"><BookOpen className="w-6 h-6 text-emerald-800" /> কোর্স ব্যবস্থাপনা</h1>
-          <p className="text-xs text-stone-500 mt-1">দায়িত্বপ্রাপ্ত শিক্ষক ও বিভাগীয় প্রধান কোর্স যোগ, সম্পাদনা ও Archive করতে পারবেন।</p>
+          <p className="text-xs text-stone-500 mt-1">জাতীয় বিশ্ববিদ্যালয়ের বর্ষভিত্তিক কোর্স তালিকা; সেশন ও কোর্স বিভাগীয়ভাবে পরিচালিত হবে।</p>
         </div>
         <button type="button" onClick={() => { reset(); window.scrollTo({top:0,behavior:'smooth'}); }} className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white"><Plus className="w-4 h-4" /> নতুন কোর্স</button>
       </header>
@@ -98,8 +99,8 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
           <label className="text-xs text-stone-700 space-y-1">কোর্সের নাম *
             <input required maxLength={200} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="কোর্সের পূর্ণ নাম" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
           </label>
-          <label className="text-xs text-stone-700 space-y-1">শিক্ষাবর্ষ / সেমিস্টার *
-            <input required maxLength={100} value={form.semester} onChange={e=>setForm({...form,semester:e.target.value})} placeholder="যেমন: ২য় বর্ষ / ৩য় সেমিস্টার" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
+          <label className="text-xs text-stone-700 space-y-1">সেশন *
+            <input required maxLength={100} value={form.semester} onChange={e=>setForm({...form,semester:e.target.value})} placeholder="যেমন: ২০২৩-২০২৪" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
           </label>
           <label className="text-xs text-stone-700 space-y-1">ক্রেডিট
             <input required type="number" min="0" max="99" step="0.5" value={form.credits} onChange={e=>setForm({...form,credits:e.target.value})} className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
@@ -120,12 +121,13 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
               <div><p className="font-semibold text-sm text-stone-900">{course.code} · {course.title}</p><p className="mt-1 text-xs text-stone-500">{course.semester} · {course.credits} ক্রেডিট</p></div>
               <div className="flex flex-wrap gap-2">
                 {!showArchived && <button type="button" onClick={()=>startEdit(course)} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-xs"><Pencil className="w-3.5 h-3.5"/> সম্পাদনা</button>}
-                {!showArchived ? <button type="button" onClick={()=>void action('archive',course)} className="inline-flex items-center gap-1 rounded-lg border border-amber-300 px-3 py-2 text-xs text-amber-800"><Archive className="w-3.5 h-3.5"/> Archive</button> :
+                {!showArchived ? <><button type="button" onClick={()=>void action('archive',course)} className="inline-flex items-center gap-1 rounded-lg border border-amber-300 px-3 py-2 text-xs text-amber-800"><Archive className="w-3.5 h-3.5"/> Archive</button><button type="button" onClick={()=>void action('delete',course)} className="inline-flex items-center gap-1 rounded-lg border border-rose-300 px-3 py-2 text-xs text-rose-800"><Trash2 className="w-3.5 h-3.5"/> Delete</button></> :
                   <><button type="button" onClick={()=>void action('restore',course)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 px-3 py-2 text-xs text-emerald-800"><RotateCcw className="w-3.5 h-3.5"/> Restore</button><button type="button" onClick={()=>void action('delete',course)} className="inline-flex items-center gap-1 rounded-lg border border-rose-300 px-3 py-2 text-xs text-rose-800"><Trash2 className="w-3.5 h-3.5"/> Delete</button></>}
               </div>
             </article>)}
           </div>}
       </section>
+      <AcademicSessionManagement currentUser={currentUser} />
     </div>
   );
 };
