@@ -327,14 +327,16 @@ BEGIN
     END IF;
   END IF;
 
-  IF current_setting('test.anon_developer_rpc')::BOOLEAN
-     AND public.is_designated_developer() THEN
-    RAISE EXCEPTION 'FAIL: Visitor can pass the Developer identity check.';
+  IF current_setting('test.anon_developer_rpc')::BOOLEAN THEN
+    IF public.is_designated_developer() THEN
+      RAISE EXCEPTION 'FAIL: Visitor can pass the Developer identity check.';
+    END IF;
   END IF;
 
-  IF current_setting('test.anon_super_admin_rpc')::BOOLEAN
-     AND public.is_super_admin() THEN
-    RAISE EXCEPTION 'FAIL: Visitor can pass the Super Admin identity check.';
+  IF current_setting('test.anon_super_admin_rpc')::BOOLEAN THEN
+    IF public.is_super_admin() THEN
+      RAISE EXCEPTION 'FAIL: Visitor can pass the Super Admin identity check.';
+    END IF;
   END IF;
 
   RAISE NOTICE 'PASS: Visitor cannot read protected Developer records or pass Developer/Super Admin identity checks.';
