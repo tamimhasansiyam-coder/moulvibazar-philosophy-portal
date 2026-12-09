@@ -82,6 +82,7 @@ jobs:
           rm -f "$env_file"
 
       - name: Upload migration verification report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: super-admin-migration-015-${{ github.run_id }}
