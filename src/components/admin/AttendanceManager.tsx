@@ -228,7 +228,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       return;
     }
     if (!selectedSemester.trim()) {
-      setMessage({ text: 'দয়া করে শিক্ষাবর্ষ / সেমিস্টার লিখুন।', type: 'error' });
+      setMessage({ text: 'দয়া করে সেশন লিখুন।', type: 'error' });
       return;
     }
 
@@ -422,7 +422,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               {/* Semester */}
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  শিক্ষাবর্ষ / সেমিস্টার <span className="text-rose-600">*</span>
+                  সেশন <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="text"
@@ -457,7 +457,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   শিক্ষার্থী তালিকা ({toBengaliNumber(eligibleStudents.length)} জন শিক্ষার্থী)
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত সেমিস্টারের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
+                  সার্চ করে তালিকা দেখুন; সংরক্ষণের সময় নির্বাচিত সেশনের সব শিক্ষার্থীর উপস্থিতি যাচাই হবে।
                 </p>
               </div>
 
@@ -490,7 +490,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               <div className="p-12 text-center text-stone-500 text-xs">অনুমোদিত শিক্ষার্থীদের তালিকা লোড হচ্ছে...</div>
             ) : eligibleStudents.length === 0 ? (
               <div className="p-12 text-center text-stone-500 text-xs">
-                নির্বাচিত সেমিস্টারে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর সেমিস্টার ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
+                নির্বাচিত সেশনে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর সেমিস্টার ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
               </div>
             ) : (
               <div className="divide-y divide-stone-200">
