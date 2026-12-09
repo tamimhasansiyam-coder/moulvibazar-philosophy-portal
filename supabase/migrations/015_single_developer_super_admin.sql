@@ -1,0 +1,278 @@
+-- 015: Bind the single Super Admin role to the already-confirmed Developer account.
+-- This migration refuses to guess if production has zero/multiple/mismatched Super Admins.
+-- Apply only after the read-only production preflight and migrations 007-014 compatibility review.
+
+CREATE TABLE IF NOT EXISTS public.super_admin_bootstrap_state (
+  singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton = TRUE),
+  completed_at TIMESTAMPTZ,
+  completed_user_id UUID REFERENCES public.profiles(id)
+);
+
+INSERT INTO public.super_admin_bootstrap_state (singleton, completed_at, completed_user_id)
+VALUES (TRUE, NULL, NULL)
+ON CONFLICT (singleton) DO NOTHING;
+
+ALTER TABLE public.super_admin_bootstrap_state ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.super_admin_bootstrap_state FROM PUBLIC, anon, authenticated;
+
+DO $bind_developer$
+DECLARE
+  super_admin_count INTEGER;
+  active_super_admin_id UUID;
+  stored_completed_at TIMESTAMPTZ;
+  stored_developer_id UUID;
+BEGIN
+  SELECT count(*), min(id) FILTER (WHERE status = 'active')
+    INTO super_admin_count, active_super_admin_id
+  FROM public.profiles
+  WHERE role = 'super_admin';
+
+  IF super_admin_count <> 1 OR active_super_admin_id IS NULL THEN
+    RAISE EXCEPTION
+      'Developer binding aborted: expected exactly one active Super Admin profile; found %.',
+      super_admin_count;
+  END IF;
+
+  SELECT completed_at, completed_user_id
+    INTO stored_completed_at, stored_developer_id
+  FROM public.super_admin_bootstrap_state
+  WHERE singleton = TRUE
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Developer binding aborted: bootstrap state row is missing.';
+  END IF;
+
+  IF stored_completed_at IS NULL AND stored_developer_id IS NULL THEN
+    UPDATE public.super_admin_bootstrap_state
+    SET completed_at = now(),
+        completed_user_id = active_super_admin_id
+    WHERE singleton = TRUE;
+  ELSIF stored_completed_at IS NOT NULL
+        AND stored_developer_id = active_super_admin_id THEN
+    NULL; -- Idempotent re-application for the same verified account.
+  ELSE
+    RAISE EXCEPTION
+      'Developer binding aborted: existing bootstrap state does not match the sole active Super Admin.';
+  END IF;
+END
+$bind_developer$;
+
+-- Enforce at most one Super Admin row even if a future write path is added.
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_single_super_admin_idx
+  ON public.profiles ((role))
+  WHERE role = 'super_admin';
+
+CREATE OR REPLACE FUNCTION public.is_designated_developer()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.super_admin_bootstrap_state state
+    JOIN public.profiles profile
+      ON profile.id = state.completed_user_id
+    WHERE state.singleton = TRUE
+      AND state.completed_at IS NOT NULL
+      AND state.completed_user_id = auth.uid()
+      AND profile.role = 'super_admin'
+      AND profile.status = 'active'
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.is_super_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT public.is_designated_developer();
+$function$;
+
+CREATE OR REPLACE FUNCTION public.is_department_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles profile
+    WHERE profile.id = auth.uid()
+      AND profile.status = 'active'
+      AND (
+        profile.role = 'department_admin'
+        OR (profile.role = 'super_admin' AND public.is_designated_developer())
+      )
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.is_active_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT public.is_department_admin();
+$function$;
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT public.is_department_admin();
+$function$;
+
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT CASE
+    WHEN profile.role = 'super_admin' AND NOT public.is_designated_developer()
+      THEN NULL
+    ELSE profile.role
+  END
+  FROM public.profiles profile
+  WHERE profile.id = auth.uid()
+    AND profile.status = 'active'
+  LIMIT 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.guard_profile_role_and_status_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  developer_id UUID;
+BEGIN
+  -- SQL Editor / trusted server provisioning is the only non-user write path.
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT completed_user_id
+    INTO developer_id
+  FROM public.super_admin_bootstrap_state
+  WHERE singleton = TRUE
+    AND completed_at IS NOT NULL;
+
+  IF developer_id IS NULL THEN
+    RAISE EXCEPTION 'Super Admin identity is not initialized.';
+  END IF;
+
+  -- The designated Developer identity, role and active status are immutable to clients.
+  IF OLD.id = developer_id
+     AND (
+       NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.role IS DISTINCT FROM 'super_admin'
+       OR NEW.status IS DISTINCT FROM 'active'
+     ) THEN
+    RAISE EXCEPTION 'The designated Developer account cannot be changed or deactivated.';
+  END IF;
+
+  -- No other profile may ever become or remain Super Admin.
+  IF NEW.role = 'super_admin' AND NEW.id IS DISTINCT FROM developer_id THEN
+    RAISE EXCEPTION 'Only the designated Developer account may hold the Super Admin role.';
+  END IF;
+
+  IF OLD.role = 'super_admin' AND OLD.id IS DISTINCT FROM developer_id THEN
+    RAISE EXCEPTION 'An unauthorized Super Admin profile is blocked.';
+  END IF;
+
+  IF NEW.role IS DISTINCT FROM OLD.role THEN
+    IF NEW.role = 'department_admin'
+       AND (OLD.role <> 'teacher' OR OLD.status <> 'active') THEN
+      RAISE EXCEPTION 'Only an existing active teacher account can be appointed Department Admin.';
+    END IF;
+
+    IF NEW.role IN ('department_admin', 'super_admin')
+       OR OLD.role IN ('department_admin', 'super_admin') THEN
+      IF NOT public.is_super_admin() THEN
+        RAISE EXCEPTION 'Only the designated Developer can change administrator roles.';
+      END IF;
+    ELSIF NOT public.is_department_admin() THEN
+      RAISE EXCEPTION 'Only department administrators can change student or teacher roles.';
+    END IF;
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF OLD.role IN ('department_admin', 'super_admin')
+       AND NOT public.is_super_admin() THEN
+      RAISE EXCEPTION 'Only the designated Developer can change privileged administrator status.';
+    END IF;
+    IF NOT public.is_department_admin() THEN
+      RAISE EXCEPTION 'Only department administrators can change account status.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS profiles_guard_role_status ON public.profiles;
+CREATE TRIGGER profiles_guard_role_status
+BEFORE UPDATE OF role, status ON public.profiles
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_profile_role_and_status_changes();
+
+-- One restrictive policy protects both anonymous and authenticated SELECT paths.
+DROP POLICY IF EXISTS "Hide super admin profiles from other authenticated users"
+  ON public.profiles;
+DROP POLICY IF EXISTS "Hide super admin profiles from all other users"
+  ON public.profiles;
+CREATE POLICY "Hide super admin profiles from all other users"
+  ON public.profiles
+  AS RESTRICTIVE
+  FOR SELECT
+  TO anon, authenticated
+  USING (role <> 'super_admin' OR id = auth.uid());
+
+REVOKE ALL ON FUNCTION public.is_designated_developer() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_super_admin() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_department_admin() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_active_admin() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.current_user_role() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.guard_profile_role_and_status_changes() FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.is_designated_developer() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_super_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_department_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_active_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.current_user_role() TO anon, authenticated;
+
+-- Remove the designated Developer from the public teacher directory if a linked row exists.
+DO $hide_developer_teacher$
+BEGIN
+  IF to_regclass('public.teachers') IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'public'
+         AND table_name = 'teachers'
+         AND column_name = 'profile_id'
+     ) THEN
+    UPDATE public.teachers
+    SET is_active = FALSE
+    WHERE profile_id = (
+      SELECT completed_user_id
+      FROM public.super_admin_bootstrap_state
+      WHERE singleton = TRUE
+    );
+  END IF;
+END
+$hide_developer_teacher$;
