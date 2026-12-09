@@ -1,23 +1,10 @@
 -- Phase 1 security baseline for Supabase Auth-backed accounts.
+BEGIN;
 -- This migration is additive and is NOT applied to production by this PR.
 -- Review live triggers/policies and test on a staging project before deployment.
 
--- Keep the admin predicate independent of caller-controlled search_path.
-CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.profiles AS p
-    WHERE p.id = auth.uid()
-      AND p.role = 'admin'
-      AND p.status = 'active'
-  );
-$$;
+-- Do not replace public.is_admin() here: the live database may support
+-- additional administrative roles. Its exact definition must be audited first.
 
 -- New Auth users are always students and start pending.
 -- Never accept role/status from user-editable auth metadata.
@@ -148,3 +135,5 @@ COMMENT ON FUNCTION public.handle_new_auth_user() IS
   'Creates a least-privilege pending student profile for each new Supabase Auth user.';
 COMMENT ON FUNCTION public.prevent_self_role_status_change() IS
   'Prevents users from changing their own role or account status.';
+
+COMMIT;
