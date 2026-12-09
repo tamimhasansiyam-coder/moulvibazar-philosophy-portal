@@ -1,0 +1,115 @@
+name: Supabase Storage Backup Restore Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: "Successful Storage Backup workflow run ID"
+        required: true
+        default: "48254843340"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: supabase-storage-restore-test
+  cancel-in-progress: false
+
+jobs:
+  verify-storage-restore:
+    name: Decrypt and restore Storage backup into isolated workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Validate encryption secret
+        shell: bash
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "::error::Missing BACKUP_ENCRYPTION_KEY"; exit 1; }
+
+      - name: Download encrypted Storage backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: supabase-storage-backup-${{ inputs.backup_run_id }}
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/encrypted-storage-backup
+
+      - name: Decrypt and safely extract in isolated runner workspace
+        shell: bash
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          command -v gpg >/dev/null
+          command -v tar >/dev/null
+          encrypted="$RUNNER_TEMP/encrypted-storage-backup/supabase-storage-backup.tar.gz.gpg"
+          decrypted="$RUNNER_TEMP/supabase-storage-backup.tar.gz"
+          destination="$RUNNER_TEMP/storage-restore-test"
+          test -s "$encrypted"
+          printf '%s' "$BACKUP_ENCRYPTION_KEY" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --output "$decrypted" --decrypt "$encrypted"
+          test -s "$decrypted"
+          python3 - "$decrypted" <<'PY'
+          import sys, tarfile
+          archive = tarfile.open(sys.argv[1], "r:gz")
+          for member in archive.getmembers():
+              name = member.name
+              if name.startswith("/") or ".." in name.split("/") or not (name == "storage-backup" or name.startswith("storage-backup/")):
+                  raise SystemExit("Unsafe archive member path")
+              if member.issym() or member.islnk() or member.isdev():
+                  raise SystemExit("Unsupported link/device in archive")
+          archive.close()
+          PY
+          mkdir -p "$destination"
+          tar -xzf "$decrypted" -C "$destination" --no-same-owner --no-same-permissions
+          rm -f "$decrypted" "$encrypted"
+          test -s "$destination/storage-backup/manifest.json"
+
+      - name: Verify restored Storage objects and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/storage-restore-test/storage-backup" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1]).resolve()
+          manifest_path = root / "manifest.json"
+          data = json.loads(manifest_path.read_text(encoding="utf-8"))
+          buckets = data.get("buckets")
+          objects = data.get("objects")
+          if not isinstance(buckets, list) or not isinstance(objects, list):
+              raise SystemExit("Invalid Storage manifest structure")
+          seen = set()
+          for item in objects:
+              bucket = item.get("bucket")
+              name = item.get("name")
+              if not isinstance(bucket, str) or not isinstance(name, str):
+                  raise SystemExit("Invalid object entry")
+              rel = pathlib.PurePosixPath(name)
+              if rel.is_absolute() or ".." in rel.parts:
+                  raise SystemExit("Unsafe object path in manifest")
+              target = (root / bucket / pathlib.Path(*rel.parts)).resolve()
+              if root not in target.parents or not target.is_file():
+                  raise SystemExit(f"Missing or unsafe restored object: {bucket}/{name}")
+              if target.stat().st_size != item.get("size_bytes"):
+                  raise SystemExit(f"Size mismatch: {bucket}/{name}")
+              key = (bucket, name)
+              if key in seen:
+                  raise SystemExit("Duplicate object entry")
+              seen.add(key)
+          actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and p.name != "manifest.json"}
+          expected = {f"{bucket}/{name}" for bucket, name in seen}
+          if actual != expected:
+              raise SystemExit("Restored files do not match manifest entries")
+          print(f"RESTORE_TEST_RESULT=PASS")
+          print(f"Verified buckets: {len(buckets)}")
+          print(f"Verified Storage objects: {len(objects)}")
+          print("Restored bytes and manifest entries match.")
+          PY
+
+      - name: Remove decrypted and extracted backup data
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/encrypted-storage-backup" "$RUNNER_TEMP/storage-restore-test" "$RUNNER_TEMP/supabase-storage-backup.tar.gz"
