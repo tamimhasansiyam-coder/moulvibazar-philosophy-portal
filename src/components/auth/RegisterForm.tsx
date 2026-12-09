@@ -14,9 +14,9 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
     fullName: '',
     rollNumber: '',
     regNumber: '',
-    session: '২০২৩-২০২৪',
-    batch: 'ব্যাচ-১৩',
-    semester: '১ম বর্ষ / ১ম সেমিস্টার',
+    session: '',
+    batch: '',
+    semester: '',
     email: '',
     phone: '',
     guardianPhone: '',
@@ -170,18 +170,15 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
               <label className="block text-xs font-medium text-stone-700 mb-1">
                 শিক্ষাবর্ষ <span className="text-rose-600">*</span>
               </label>
-              <select
+              <input
+                type="text"
                 name="session"
+                required
                 value={formData.session}
                 onChange={handleChange}
+                placeholder="যেমন: ২০২৫-২০২৬"
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white"
-              >
-                <option value="২০২১-২০২২">২০২১-২০২২</option>
-                <option value="২০২২-২০২৩">২০২২-২০২৩</option>
-                <option value="২০২৩-২০২৪">২০২৩-২০২৪</option>
-                <option value="২০২৪-২০২৫">২০২৪-২০২৫</option>
-                <option value="২০২৫-২০২৬">২০২৫-২০২৬</option>
-              </select>
+              />
             </div>
 
             {/* Batch */}
@@ -207,10 +204,12 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
               </label>
               <select
                 name="semester"
+                required
                 value={formData.semester}
                 onChange={handleChange}
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white"
               >
+                <option value="">বর্ষ ও সেমিস্টার নির্বাচন করুন</option>
                 <option value="১ম বর্ষ / ১ম সেমিস্টার">১ম বর্ষ / ১ম সেমিস্টার</option>
                 <option value="১ম বর্ষ / ২য় সেমিস্টার">১ম বর্ষ / ২য় সেমিস্টার</option>
                 <option value="২য় বর্ষ / ৩য় সেমিস্টার">২য় বর্ষ / ৩য় সেমিস্টার</option>
