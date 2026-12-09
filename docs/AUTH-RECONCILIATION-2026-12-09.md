@@ -77,3 +77,17 @@ Migrations 009–014 also require object-by-object comparison with live policies
 ## Current conclusion
 
 Authentication is **not yet migrated on `main`**. PR #1 is a viable implementation candidate with a passing CI build, but it is **not yet approved for merge or production migration**. The next engineering work is source reconciliation and repeatable tests on this isolated branch, followed by read-only database compatibility verification.
+
+
+## Update after source reconciliation
+
+The Supabase Auth candidate has now been transplanted onto the latest `main` in the isolated branch `auth-reconciliation-main-2026-12-09`.
+
+- 43 files from the Auth candidate were carried over, including the Auth service, registration/login components, role-aware dashboards, and migrations 004–014.
+- Current `main` `package.json` and `.env.example` were deliberately preserved rather than replaced by the older PR #1 versions.
+- The seven newer backup / storage-backup / restore-test / Realtime-Vault audit files remain present; there was no direct path overlap.
+- GitHub compare reports the reconciliation branch is 0 commits behind `main`.
+- Draft PR #6 now contains the integrated candidate.
+- Current-main CI run `48277382377` completed successfully: dependency installation, TypeScript validation, and Vite production build all passed for head `d571e58b20ce2c350715ee15fb98c4aad027e282`.
+
+This is a source-code integration and CI result only. It does not authorize or establish a production database cutover. The read-only SQL preflight has been prepared but has not yet been executed against production. Migrations 007–014 remain unapplied pending object-by-object live verification and explicit deployment approval.
