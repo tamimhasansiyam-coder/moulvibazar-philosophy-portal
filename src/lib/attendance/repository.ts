@@ -1,6 +1,5 @@
 import { supabase } from '../supabase/client';
 import { AttendanceRecord, AttendanceSession, AttendanceSettings, AttendanceStatus, Course } from '../../types';
-import { dbStore } from '../db/store';
 
 export interface AttendanceWorkspace {
   courses: Course[];
@@ -35,8 +34,10 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     credits: Number(row.credits ?? 4),
   }));
 
-  const fallbackSettings = dbStore.getSettings();
-  const settings: AttendanceSettings = settingsResult.data ? {
+  if (!settingsResult.data) {
+    throw new Error('Supabase-এ উপস্থিতির নীতিমালা কনফিগার করা নেই। বিভাগীয় প্রশাসকের সঙ্গে যোগাযোগ করুন।');
+  }
+  const settings: AttendanceSettings = {
     id: String(settingsResult.data.id),
     late_credit_weight: Number(settingsResult.data.late_credit_weight),
     min_attendance_threshold: Number(settingsResult.data.min_attendance_threshold),
@@ -46,7 +47,7 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     contact_phone: String(settingsResult.data.contact_phone || ''),
     updated_by: settingsResult.data.updated_by ? String(settingsResult.data.updated_by) : undefined,
     updated_at: String(settingsResult.data.updated_at),
-  } : fallbackSettings;
+  };
 
   const sessions: AttendanceSession[] = (sessionResult.data || []).map((row: any) => ({
     id: String(row.id),
