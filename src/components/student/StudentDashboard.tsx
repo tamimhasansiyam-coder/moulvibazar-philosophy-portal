@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { UserProfile } from '../../types';
+import React, { useEffect, useState } from 'react';
+import { UserProfile, AttendanceSettings, AttendanceSession, AttendanceRecord, StudentAttendanceStats } from '../../types';
 import { dbStore } from '../../lib/db/store';
+import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
 import { 
   formatBengaliPercent, 
   toBengaliNumber, 
