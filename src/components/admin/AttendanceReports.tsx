@@ -67,9 +67,11 @@ export const AttendanceReports: React.FC = () => {
       if (selectedSemester && session.semester !== selectedSemester) return false;
       if (selectedCourse !== 'সকল কোর্স' && session.course_id !== selectedCourse) return false;
       const hasRecord = records.some((record) => record.session_id === session.id && record.student_id === student.id);
-      const sameAdmissionSession = session.academic_session
-        ? session.academic_session === student.session
-        : hasRecord;
+      const sameAdmissionSession = !student.session
+        ? hasRecord
+        : session.academic_session
+          ? session.academic_session === student.session
+          : hasRecord;
       if (!sameAdmissionSession) return false;
       return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
     });
