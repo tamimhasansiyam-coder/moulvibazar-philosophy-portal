@@ -7,8 +7,6 @@ CREATE TABLE IF NOT EXISTS public.academic_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   session_name TEXT NOT NULL UNIQUE CHECK (length(trim(session_name)) BETWEEN 4 AND 40),
   is_active BOOLEAN NOT NULL DEFAULT true,
-  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  updated_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -59,21 +57,21 @@ BEGIN
     END IF;
 
     IF p_session_id IS NULL THEN
-      INSERT INTO public.academic_sessions(session_name, created_by, updated_by)
-      VALUES (trim(p_session_name), auth.uid(), auth.uid())
+      INSERT INTO public.academic_sessions(session_name)
+      VALUES (trim(p_session_name))
       RETURNING id INTO saved_id;
     ELSE
       SELECT session_name INTO old_name FROM public.academic_sessions WHERE id = p_session_id FOR UPDATE;
       IF old_name IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
 
       UPDATE public.academic_sessions
-      SET session_name = trim(p_session_name), updated_by = auth.uid(), updated_at = now()
+      SET session_name = trim(p_session_name), updated_at = now()
       WHERE id = p_session_id RETURNING id INTO saved_id;
 
       IF old_name <> trim(p_session_name) THEN
         UPDATE public.profiles SET session = trim(p_session_name), updated_at = now()
           WHERE session = old_name;
-        UPDATE public.courses SET semester = trim(p_session_name), updated_at = now(), updated_by = auth.uid()
+        UPDATE public.courses SET semester = trim(p_session_name), updated_at = now()
           WHERE semester = old_name;
         UPDATE public.class_routines SET semester = trim(p_session_name), updated_at = now()
           WHERE semester = old_name;
@@ -84,7 +82,7 @@ BEGIN
   ELSIF p_action IN ('archive', 'restore') THEN
     SELECT session_name INTO old_name FROM public.academic_sessions WHERE id = p_session_id;
     UPDATE public.academic_sessions
-    SET is_active = (p_action = 'restore'), updated_by = auth.uid(), updated_at = now()
+    SET is_active = (p_action = 'restore'), updated_at = now()
     WHERE id = p_session_id RETURNING id INTO saved_id;
     IF saved_id IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
   ELSIF p_action = 'delete' THEN
