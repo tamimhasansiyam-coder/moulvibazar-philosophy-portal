@@ -116,7 +116,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: self-promotion blocked';
   END;
-END $$;
+END $block$;
 RESET ROLE;
 
 -- Anonymous readers must not see comments; authenticated users can see only
