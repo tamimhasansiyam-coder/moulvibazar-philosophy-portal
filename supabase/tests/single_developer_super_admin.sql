@@ -118,6 +118,34 @@ BEGIN
     RAISE EXCEPTION 'FAIL: service_role could promote a second Super Admin. Error: %', rejection_message;
   END IF;
 
+  -- A service-role INSERT must be blocked before table constraints are evaluated.
+  blocked := FALSE;
+  rejection_message := NULL;
+  BEGIN
+    INSERT INTO public.profiles (id, role, status, email, phone)
+    VALUES (student_id, 'super_admin', 'active',
+            'blocked-super-admin-insert@example.invalid', '+10000000000');
+  EXCEPTION WHEN OTHERS THEN
+    rejection_message := SQLERRM;
+    blocked := rejection_message LIKE '%Only the designated Developer account may hold the Super Admin role%';
+  END;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'FAIL: service_role could INSERT a second Super Admin. Error: %', rejection_message;
+  END IF;
+
+  -- Updating only the Developer ID must still fire the role/status guard.
+  blocked := FALSE;
+  rejection_message := NULL;
+  BEGIN
+    UPDATE public.profiles SET id = student_id WHERE id = developer_id;
+  EXCEPTION WHEN OTHERS THEN
+    rejection_message := SQLERRM;
+    blocked := rejection_message LIKE '%designated Developer account cannot be changed or deactivated%';
+  END;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'FAIL: Developer identity could be changed without a role/status update. Error: %', rejection_message;
+  END IF;
+
   -- The service role must not be able to rewrite the private binding.
   blocked := FALSE;
   rejection_message := NULL;
