@@ -60,3 +60,17 @@ JOIN pg_namespace schema_ref ON schema_ref.oid = table_ref.relnamespace
 WHERE schema_ref.nspname = 'public'
   AND table_ref.relname = 'profiles'
   AND index_class.relname = 'profiles_single_super_admin_idx';
+
+SELECT
+  EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'teachers'
+      AND column_name = 'is_private'
+  ) AS private_teacher_marker_exists,
+  EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.teachers'::regclass
+      AND tgname = 'teachers_guard_private_developer_row'
+      AND NOT tgisinternal
+  ) AS private_teacher_guard_trigger_exists;
