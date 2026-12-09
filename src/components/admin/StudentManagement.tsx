@@ -233,7 +233,7 @@ export const StudentManagement: React.FC = () => {
       'শিক্ষার্থীর নাম',
       'রোল নম্বর',
       'রেজিস্ট্রেশন নম্বর',
-      'শিক্ষাবর্ষ',
+      'সেশন',
       'ব্যাচ',
       'বর্ষ',
       'ইমেইল',
@@ -322,7 +322,7 @@ export const StudentManagement: React.FC = () => {
                 <tr className="bg-stone-100/70 border-b border-stone-200 text-stone-700 font-semibold">
                   <th className="p-3 text-center w-12">রোল</th>
                   <th className="p-3">শিক্ষার্থীর বিবরণ</th>
-                  <th className="p-3">শ্রেণি ও শিক্ষাবর্ষ</th>
+                  <th className="p-3">বর্ষ ও সেশন</th>
                   <th className="p-3">যোগাযোগ</th>
                   <th className="p-3">অভিভাবকের নম্বর</th>
                   <th className="p-3 text-center">উপস্থিতি হার</th>
@@ -475,7 +475,7 @@ export const StudentManagement: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">শিক্ষাবর্ষ:</label>
+                  <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
                   <AcademicSessionSelect value={editForm.session} onChange={(value) => setEditForm({ ...editForm, session: value })} />
                 </div>
                 <div>
@@ -489,12 +489,10 @@ export const StudentManagement: React.FC = () => {
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block font-medium text-stone-700 mb-1">সেমিস্টার:</label>
-                  <input
-                    type="text"
-                    value={editForm.semester}
-                    onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-md"
-                  />
+                  <select value={editForm.semester} onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })} className="w-full px-3 py-1.5 border border-stone-300 rounded-md bg-white">
+                    <option value="">বর্ষ নির্বাচন করুন</option>
+                    {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">শিক্ষার্থীর মোবাইল:</label>
