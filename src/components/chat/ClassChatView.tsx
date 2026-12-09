@@ -85,6 +85,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingMessageBody, setEditingMessageBody] = useState('');
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const [activeMessageMenuId, setActiveMessageMenuId] = useState<string | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
   const previousMessageCountRef = useRef(0);
   const previousSessionIdRef = useRef(selectedSessionId);
 
@@ -574,7 +576,30 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                             <span>{formatBengaliDateTime(msg.created_at)}</span>
                           </div>
 
-                          <div className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed ${isMe ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs' : isMsgTeacher ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 rounded-bl-xs shadow-2xs' : 'bg-white border border-stone-200 text-stone-800 rounded-bl-xs shadow-2xs'}`}>
+                          <div
+                            onTouchStart={() => {
+                              if (!isMe) return;
+                              longPressTimerRef.current = window.setTimeout(() => setActiveMessageMenuId(msg.id), 450);
+                            }}
+                            onTouchEnd={() => {
+                              if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+                              longPressTimerRef.current = null;
+                            }}
+                            onTouchMove={() => {
+                              if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+                              longPressTimerRef.current = null;
+                            }}
+                            onTouchCancel={() => {
+                              if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+                              longPressTimerRef.current = null;
+                            }}
+                            onContextMenu={(event) => {
+                              if (!isMe) return;
+                              event.preventDefault();
+                              setActiveMessageMenuId(msg.id);
+                            }}
+                            className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed select-text ${isMe ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs cursor-pointer' : isMsgTeacher ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 rounded-bl-xs shadow-2xs' : 'bg-white border border-stone-200 text-stone-800 rounded-bl-xs shadow-2xs'}`}
+                          >
                             {editingMessageId === msg.id ? (
                               <div className="space-y-2">
                                 <textarea value={editingMessageBody} onChange={(e) => setEditingMessageBody(e.target.value)} maxLength={1000} rows={3} className="w-full rounded-lg p-2 text-stone-900" />
@@ -585,14 +610,39 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                               </div>
                             ) : <><p className="whitespace-pre-line">{msg.body}</p>{msg.edited_at && <span className="block mt-1 text-[10px] opacity-70">সম্পাদিত</span>}</>}
                           </div>
-                          {isMe && editingMessageId !== msg.id && <div className="flex flex-wrap gap-2 px-1 pt-1">
-                            <button type="button" onClick={() => { setEditingMessageId(msg.id); setEditingMessageBody(msg.body); }} className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 shadow-xs hover:bg-emerald-50">
-                              <Pencil className="h-3 w-3" /> সম্পাদনা
-                            </button>
-                            <button type="button" onClick={() => void handleDeleteChatMessage(msg.id)} className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 shadow-xs hover:bg-rose-50">
-                              <Trash2 className="h-3 w-3" /> মুছুন
-                            </button>
-                          </div>}
+                          {isMe && editingMessageId !== msg.id && activeMessageMenuId === msg.id && (
+                            <div className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white p-1 shadow-md">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMessageId(msg.id);
+                                  setEditingMessageBody(msg.body);
+                                  setActiveMessageMenuId(null);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                              >
+                                <Pencil className="h-3 w-3" /> সম্পাদনা
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveMessageMenuId(null);
+                                  void handleDeleteChatMessage(msg.id);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                              >
+                                <Trash2 className="h-3 w-3" /> মুছুন
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setActiveMessageMenuId(null)}
+                                aria-label="মেনু বন্ধ করুন"
+                                className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       );
                     })
