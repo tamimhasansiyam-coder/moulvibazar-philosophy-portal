@@ -20,19 +20,39 @@ FROM public.get_student_management_page(NULL, NULL, NULL, 50, 0);
 -- or institution-controlled fields outside the allowed editor.
 DO $test$
 DECLARE
+  student_row RECORD;
   target_student UUID;
   affected_rows INTEGER := 0;
 BEGIN
-  SELECT student_row.id INTO target_student
-  FROM public.get_student_management_page(NULL, NULL, NULL, 1, 0) AS student_row
+  SELECT * INTO student_row
+  FROM public.get_student_management_page(NULL, NULL, NULL, 1, 0)
   LIMIT 1;
+  target_student := student_row.id;
 
   IF target_student IS NOT NULL THEN
     PERFORM public.update_student_profile(
-      target_student, 'Test Name', '', '', '', '', '', '', '', 'inactive'
+      target_student,
+      student_row.full_name,
+      COALESCE(student_row.roll_number, ''),
+      COALESCE(student_row.reg_number, ''),
+      COALESCE(student_row.session, ''),
+      COALESCE(student_row.batch, ''),
+      COALESCE(student_row.semester, ''),
+      COALESCE(student_row.phone, ''),
+      COALESCE(student_row.guardian_phone, ''),
+      'inactive'
     );
     PERFORM public.update_student_profile(
-      target_student, 'Test Name', '', '', '', '', '', '', '', 'active'
+      target_student,
+      student_row.full_name,
+      COALESCE(student_row.roll_number, ''),
+      COALESCE(student_row.reg_number, ''),
+      COALESCE(student_row.session, ''),
+      COALESCE(student_row.batch, ''),
+      COALESCE(student_row.semester, ''),
+      COALESCE(student_row.phone, ''),
+      COALESCE(student_row.guardian_phone, ''),
+      'active'
     );
 
     BEGIN
