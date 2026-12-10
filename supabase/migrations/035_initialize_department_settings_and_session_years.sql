@@ -391,4 +391,49 @@ $function$;
 REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
 NOTIFY pgrst, 'reload schema';
 
+
+-- Course catalog, session, and offering configuration is department-admin-only.
+-- This trigger also protects SECURITY DEFINER RPCs, which otherwise bypass table RLS.
+CREATE OR REPLACE FUNCTION public.guard_department_academic_configuration_write()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public, auth
+AS $guard$
+BEGIN
+  IF NOT public.is_department_admin() THEN
+    RAISE EXCEPTION 'Only the department head can change courses, sessions, or course offerings.';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$guard$;
+
+DROP TRIGGER IF EXISTS guard_courses_department_admin ON public.courses;
+CREATE TRIGGER guard_courses_department_admin
+BEFORE INSERT OR UPDATE OR DELETE ON public.courses
+FOR EACH ROW EXECUTE FUNCTION public.guard_department_academic_configuration_write();
+
+DROP TRIGGER IF EXISTS guard_academic_sessions_department_admin ON public.academic_sessions;
+CREATE TRIGGER guard_academic_sessions_department_admin
+BEFORE INSERT OR UPDATE OR DELETE ON public.academic_sessions
+FOR EACH ROW EXECUTE FUNCTION public.guard_department_academic_configuration_write();
+
+DROP TRIGGER IF EXISTS guard_course_offerings_department_admin ON public.course_offerings;
+CREATE TRIGGER guard_course_offerings_department_admin
+BEFORE INSERT OR UPDATE OR DELETE ON public.course_offerings
+FOR EACH ROW EXECUTE FUNCTION public.guard_department_academic_configuration_write();
+
+DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
+DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
+CREATE POLICY "Department admins manage courses"
+ON public.courses
+FOR ALL
+TO authenticated
+USING (public.is_department_admin())
+WITH CHECK (public.is_department_admin());
+
+
 COMMIT;
