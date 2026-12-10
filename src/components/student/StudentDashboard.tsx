@@ -62,7 +62,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         if (!hasRecord) return false;
         if (!session.course_offering_id) return true;
         const offering = offeringById.get(session.course_offering_id);
-        if (!offering) return false;
+        // Archived offerings may be hidden from student-facing metadata queries.
+        // The attendance session's semester was validated against its offering
+        // when saved, and its record is already scoped to this student by RLS.
+        if (!offering) return session.semester === currentUser.semester;
         const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][offering.year - 1];
         return offering.session.session_name === currentUser.session
           && yearLabel === currentUser.semester;
