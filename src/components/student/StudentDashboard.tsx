@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UserProfile, AttendanceSettings, AttendanceSession, AttendanceRecord, StudentAttendanceStats } from '../../types';
 import { supabase } from '../../lib/supabase/client';
-import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
+import { loadStudentAttendanceWorkspace } from '../../lib/attendance/repository';
 import { 
   formatBengaliPercent, 
   toBengaliNumber, 
@@ -48,34 +48,40 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [allRecords, setAllRecords] = useState<{ session: AttendanceSession; record: AttendanceRecord }[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(true);
   const [attendanceError, setAttendanceError] = useState('');
+  const [visibleRecordCount, setVisibleRecordCount] = useState(20);
 
   useEffect(() => {
     let cancelled = false;
-    loadAttendanceWorkspace().then((workspace) => {
+    loadStudentAttendanceWorkspace(currentUser.id).then((workspace) => {
       if (cancelled) return;
       setSettings(workspace.settings);
+      const recordBySession = new Map(workspace.records.map((record) => [record.session_id, record]));
+      const offeringById = new Map(workspace.offerings.map((offering) => [offering.id, offering]));
       const applicableSessions = workspace.sessions.filter((session) => {
-        const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === currentUser.id);
-        if (!session.course_offering_id) return hasRecord;
-        const offering = workspace.offerings.find((item) => item.id === session.course_offering_id);
+        const hasRecord = recordBySession.has(session.id);
+        if (!hasRecord) return false;
+        if (!session.course_offering_id) return true;
+        const offering = offeringById.get(session.course_offering_id);
         if (!offering) return false;
         const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][offering.year - 1];
         return offering.session.session_name === currentUser.session
-          && yearLabel === currentUser.semester
-          && hasRecord;
+          && yearLabel === currentUser.semester;
       });
       const studentRecords = applicableSessions.map((session) => ({
         session,
-        record: workspace.records.find((record) => record.session_id === session.id && record.student_id === currentUser.id),
-      })).filter((item): item is { session: AttendanceSession; record: AttendanceRecord } => item.record !== undefined);
+        record: recordBySession.get(session.id),
+      })).filter((item): item is { session: AttendanceSession; record: AttendanceRecord } => item.record !== undefined)
+        .sort((a, b) => b.session.class_date.localeCompare(a.session.class_date)
+          || b.session.start_time.localeCompare(a.session.start_time));
       setAllRecords(studentRecords);
+      setVisibleRecordCount(20);
 
       const months = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
       const monthly: Record<string, { total: number; present: number; late: number; absent: number; monthName: string }> = {};
       const course: Record<string, { total: number; present: number; late: number; absent: number; title: string }> = {};
       let presentCount = 0; let lateCount = 0; let absentCount = 0;
       for (const session of applicableSessions) {
-        const record = workspace.records.find((item) => item.session_id === session.id && item.student_id === currentUser.id);
+        const record = recordBySession.get(session.id);
         const status = record?.status || 'absent';
         if (status === 'present') presentCount++;
         else if (status === 'late') lateCount++;
@@ -438,7 +444,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5">
-              {allRecords.map(({ session, record }) => (
+              {allRecords.slice(0, visibleRecordCount).map(({ session, record }) => (
                 <div
                   key={session.id}
                   className="p-4 bg-white rounded-xl border border-stone-200 shadow-2xs flex items-center justify-between gap-4"
@@ -471,6 +477,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
               ))}
             </div>
+          )}
+          {allRecords.length > visibleRecordCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleRecordCount((count) => Math.min(count + 20, allRecords.length))}
+              className="w-full py-2.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700"
+            >
+              আরও {toBengaliNumber(Math.min(20, allRecords.length - visibleRecordCount))}টি রেকর্ড দেখুন
+            </button>
           )}
         </div>
 
