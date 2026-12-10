@@ -28,32 +28,60 @@ import {
 } from 'lucide-react';
 
 export const StudentManagement: React.FC = () => {
+  const PAGE_SIZE = 50;
   const [students, setStudents] = useState<UserProfile[]>([]);
   const [loadError, setLoadError] = useState('');
   const [attendanceStats, setAttendanceStats] = useState<Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }>>({});
   const [attendanceThreshold, setAttendanceThreshold] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const [filterSession, setFilterSession] = useState('');
+  const [filterSemester, setFilterSemester] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    const loadApprovedStudents = async () => {
+    const loadStudentPage = async () => {
       if (!supabase) {
         setLoadError('Supabase সংযোগ পাওয়া যায়নি।');
+        setIsLoading(false);
         return;
       }
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
-        .eq('role', 'student')
-        .neq('status', 'pending')
-        .order('created_at', { ascending: false });
+
+      setIsLoading(true);
+      setLoadError('');
+      const [pageResult, settingsResult] = await Promise.all([
+        supabase.rpc('get_student_management_page', {
+          p_search: search.trim() || null,
+          p_session: filterSession || null,
+          p_year: filterSemester || null,
+          p_limit: PAGE_SIZE,
+          p_offset: (page - 1) * PAGE_SIZE,
+        }),
+        supabase.from('attendance_settings')
+          .select('min_attendance_threshold')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
 
       if (cancelled) return;
-      if (error) {
-        setLoadError('অনুমোদিত শিক্ষার্থীদের তথ্য লোড হয়নি: ' + error.message);
+      if (pageResult.error) {
+        setLoadError('শিক্ষার্থীদের তথ্য লোড হয়নি: ' + pageResult.error.message);
+        setStudents([]);
+        setTotalCount(0);
+        setAttendanceStats({});
+        setIsLoading(false);
         return;
       }
 
-      const remoteStudents: UserProfile[] = (data || []).map((row: any) => ({
+      if (settingsResult.error) {
+        setLoadError('উপস্থিতির নীতিমালা লোড হয়নি: ' + settingsResult.error.message);
+      }
+
+      const rows = pageResult.data || [];
+      const remoteStudents: UserProfile[] = rows.map((row: any) => ({
         id: String(row.id),
         full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined,
@@ -65,79 +93,35 @@ export const StudentManagement: React.FC = () => {
         email: String(row.email || ''),
         phone: row.phone ? String(row.phone) : undefined,
         guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
-        address: row.address ? String(row.address) : undefined,
         role: 'student',
         status: row.status === 'inactive' ? 'inactive' : 'active',
         is_verified: false,
         created_at: String(row.created_at || new Date().toISOString()),
         updated_at: String(row.updated_at || new Date().toISOString()),
       }));
-      setStudents(remoteStudents);
 
-      const [settingsResult, sessionsResult, recordsResult, offeringsResult] = await Promise.all([
-        supabase.from('attendance_settings')
-          .select('min_attendance_threshold,late_credit_weight')
-          .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('attendance_sessions').select('id,semester,course_id,course_offering_id'),
-        supabase.from('attendance_records').select('session_id,student_id,status'),
-        supabase.from('course_offerings').select('id,academic_session_id,year,academic_sessions(session_name)'),
-      ]);
-      if (cancelled) return;
-      if (settingsResult.error || sessionsResult.error || recordsResult.error || offeringsResult.error || !settingsResult.data) {
-        setAttendanceStats({});
-        return;
-      }
-
-      const threshold = Number(settingsResult.data.min_attendance_threshold);
-      const lateWeight = Number(settingsResult.data.late_credit_weight);
-      const offeringById = new Map<string, any>((offeringsResult.data || []).map((item: any): [string, any] => [String(item.id), item]));
-      const sessions = (sessionsResult.data || []).map((session: any) => ({
-        ...session,
-        offering: session.course_offering_id ? offeringById.get(String(session.course_offering_id)) : null,
-      }));
-      const records = recordsResult.data || [];
       const summaries: Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }> = {};
-
-      for (const student of remoteStudents) {
-        const studentRecords = records.filter((record: any) => record.student_id === student.id);
-        const recordedSessionIds = new Set(studentRecords.map((record: any) => String(record.session_id)));
-        const applicableSessions = sessions.filter((session: any) => {
-          const hasRecord = recordedSessionIds.has(String(session.id));
-          if (!session.offering) return hasRecord;
-          const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][Number(session.offering.year) - 1];
-          return hasRecord
-            && String(session.offering.academic_sessions?.session_name || '') === String(student.session || '')
-            && yearLabel === student.semester;
-        });
-        let presentCount = 0;
-        let lateCount = 0;
-        let absentCount = 0;
-        for (const session of applicableSessions) {
-          const record = studentRecords.find((item: any) => String(item.session_id) === String(session.id));
-          if (record?.status === 'present') presentCount++;
-          else if (record?.status === 'late') lateCount++;
-          else absentCount++;
-        }
-        const totalClasses = applicableSessions.length;
-        summaries[student.id] = {
-          attendancePercentage: totalClasses > 0
-            ? ((presentCount + lateCount * lateWeight) / totalClasses) * 100
-            : null,
-          absentCount,
-          totalClasses,
+      rows.forEach((row: any) => {
+        summaries[String(row.id)] = {
+          attendancePercentage: row.attendance_percentage === null || row.attendance_percentage === undefined
+            ? null
+            : Number(row.attendance_percentage),
+          absentCount: Number(row.absent_count || 0),
+          totalClasses: Number(row.total_classes || 0),
         };
-      }
-      setAttendanceThreshold(Number.isFinite(threshold) ? threshold : null);
+      });
+
+      setStudents(remoteStudents);
       setAttendanceStats(summaries);
+      setTotalCount(rows.length > 0 ? Number(rows[0].total_count || 0) : 0);
+      const threshold = settingsResult.data?.min_attendance_threshold;
+      setAttendanceThreshold(threshold === null || threshold === undefined ? null : Number(threshold));
+      setIsLoading(false);
     };
 
-    void loadApprovedStudents();
+    void loadStudentPage();
     return () => { cancelled = true; };
-  }, []);
-
-  const [search, setSearch] = useState('');
-  const [filterSession, setFilterSession] = useState('');
-  const [filterSemester, setFilterSemester] = useState('');
+  }, [page, search, filterSession, filterSemester]);
 
   // Edit Modal
   const [editingStudent, setEditingStudent] = useState<UserProfile | null>(null);
@@ -158,20 +142,7 @@ export const StudentManagement: React.FC = () => {
   const closeEditModal = useBackDismiss(Boolean(editingStudent), () => setEditingStudent(null));
   const closeGuardianModal = useBackDismiss(Boolean(guardianModalStudent), () => setGuardianModalStudent(null));
 
-  // Filter students
-  const filtered = students.filter((s) => {
-    if (filterSession && s.session !== filterSession) return false;
-    if (filterSemester && s.semester !== filterSemester) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchName = s.full_name.toLowerCase().includes(q);
-      const matchRoll = s.roll_number?.includes(q);
-      const matchReg = s.reg_number?.includes(q);
-      if (!matchName && !matchRoll && !matchReg) return false;
-    }
-    return true;
-  });
-
+  const filtered = students;
 
   const handleOpenEdit = (student: UserProfile) => {
     setEditingStudent(student);
@@ -240,7 +211,31 @@ export const StudentManagement: React.FC = () => {
     }
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
+    if (!supabase) {
+      setLoadError('Supabase সংযোগ পাওয়া যায়নি। CSV তৈরি করা সম্ভব হয়নি।');
+      return;
+    }
+
+    const allRows: any[] = [];
+    const exportPageSize = 500;
+    for (let offset = 0; ; offset += exportPageSize) {
+      const { data, error } = await supabase.rpc('get_student_management_page', {
+        p_search: search.trim() || null,
+        p_session: filterSession || null,
+        p_year: filterSemester || null,
+        p_limit: exportPageSize,
+        p_offset: offset,
+      });
+      if (error) {
+        setLoadError('শিক্ষার্থী তালিকা CSV তৈরি হয়নি: ' + error.message);
+        return;
+      }
+      const rows = data || [];
+      allRows.push(...rows);
+      if (rows.length < exportPageSize) break;
+    }
+
     const headers = [
       'শিক্ষার্থীর নাম',
       'রোল নম্বর',
@@ -254,17 +249,17 @@ export const StudentManagement: React.FC = () => {
       'স্ট্যাটাস',
     ];
 
-    const rows = filtered.map((s) => [
-      s.full_name,
-      s.roll_number || '',
-      s.reg_number || '',
-      s.session || '',
-      s.batch || '',
-      s.semester || '',
-      s.email,
-      s.phone || '',
-      s.guardian_phone || '',
-      getUserStatusLabel(s.status),
+    const rows = allRows.map((student: any) => [
+      student.full_name || '',
+      student.roll_number || '',
+      student.reg_number || '',
+      student.session || '',
+      student.batch || '',
+      student.semester || '',
+      student.email || '',
+      student.phone || '',
+      student.guardian_phone || '',
+      getUserStatusLabel(student.status === 'inactive' ? 'inactive' : 'active'),
     ]);
 
     exportToCsv(`MGC_Philosophy_Students_${new Date().toISOString().split('T')[0]}`, headers, rows);
@@ -301,14 +296,14 @@ export const StudentManagement: React.FC = () => {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="নাম, রোল অথবা রেজিস্ট্রেশন নম্বর দিয়ে খুঁজুন..."
             className="w-full pl-9 pr-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
           />
         </div>
 
-        <AcademicSessionSelect value={filterSession} onChange={setFilterSession} includeAll className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white" />
-        <select value={filterSemester} onChange={(e) => setFilterSemester(e.target.value)} className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white">
+        <AcademicSessionSelect value={filterSession} onChange={(value) => { setFilterSession(value); setPage(1); }} includeAll className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white" />
+        <select value={filterSemester} onChange={(e) => { setFilterSemester(e.target.value); setPage(1); }} className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white">
           <option value="">সকল বর্ষ</option>
           {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
         </select>
@@ -319,11 +314,13 @@ export const StudentManagement: React.FC = () => {
       {/* Students Table / Grid */}
       <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
         <div className="p-4 bg-stone-50 border-b border-stone-200 text-xs text-stone-600 flex justify-between items-center">
-          <span>মোট শিক্ষার্থী: {toBengaliNumber(filtered.length)} জন</span>
+          <span>মোট শিক্ষার্থী: {toBengaliNumber(totalCount)} জন</span>
           <span>দর্শন বিভাগ · মৌলভীবাজার সরকারি কলেজ</span>
         </div>
 
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <div className="p-12 text-center text-stone-500 text-xs">শিক্ষার্থীদের তথ্য লোড হচ্ছে...</div>
+        ) : filtered.length === 0 ? (
           <div className="p-12 text-center text-stone-500 text-xs">
             কোনো শিক্ষার্থী পাওয়া যায়নি
           </div>
@@ -435,6 +432,28 @@ export const StudentManagement: React.FC = () => {
             </table>
           </div>
         )}
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-white rounded-xl border border-stone-200 text-xs text-stone-600">
+        <span>পৃষ্ঠা {toBengaliNumber(page)} / {toBengaliNumber(Math.max(1, Math.ceil(totalCount / PAGE_SIZE)))}</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1 || isLoading}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            className="px-3 py-2 rounded-lg border border-stone-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50"
+          >
+            আগের পৃষ্ঠা
+          </button>
+          <button
+            type="button"
+            disabled={page * PAGE_SIZE >= totalCount || isLoading}
+            onClick={() => setPage((current) => current + 1)}
+            className="px-3 py-2 rounded-lg border border-stone-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50"
+          >
+            পরের পৃষ্ঠা
+          </button>
+        </div>
       </div>
 
       {/* Edit Student Modal */}
