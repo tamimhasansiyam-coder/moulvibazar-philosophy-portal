@@ -1,14 +1,15 @@
 # Production migration ledger audit
 
-Audit date: 2026-12-10
+Initial audit date: 2026-12-10  
+Read-only refresh: 2026-12-11
 
 ## Verified facts
 
 - The repository contains migrations 001, 002, and 004 through 029. There is no checked-in 003 migration on main.
 - The Supabase migration ledger currently contains five timestamped entries: `20261210060207` (managed_course_catalog_024), `20261210060215` (academic_session_management_025), `20261210060224` (normalized_course_offerings_026), `20261210060232` (attendance_course_offerings_027), and `20261210070738` (grant_admin_update_site_public_info, migration 028).
-- Migration 029's split academic-session policies are present in the live database and were previously verified by a read-only policy query and an anon-role test, but migration 029 does not appear in the Supabase migration listing.
-- Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
-- PR #4 is now closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during this audit. Do not reopen or merge that migration without a fresh schema comparison.
+- Migration 029's split academic-session policies were previously verified in the live database, but migration 029 does not appear in the Supabase migration listing.
+- Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and corresponding live schema objects are present.
+- PR #4 is closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during the earlier audit. Do not reopen or merge that migration without a fresh schema comparison.
 
 ## Attendance report correctness
 
@@ -16,59 +17,93 @@ The report RPC previously returned 0% when a student had no recorded classes, an
 
 ## Attendance policy configuration check
 
-The current Production `attendance_settings` row is configured with a 100% minimum attendance threshold and a 0.00 late-credit weight. This may be intentional test configuration; it was not changed. The README was corrected not to claim a fixed 75% default or a universal National University requirement. The Department Admin should confirm the institution's approved threshold and late-credit policy before real attendance records are entered.
+A read-only Production query on 2026-12-11 found one `attendance_settings` row with a 75% minimum attendance threshold and a 0.50 late-credit weight. The earlier 2026-12-10 note recording 100% and 0.00 is stale and is superseded by this newer observation. No setting was changed. The Department Admin should confirm the institution's approved threshold and late-credit policy before real attendance records are entered.
 
 ## Demo seed data
 
-The previous `supabase/seed.sql` contained sample courses, old semester labels, a hard-coded 75% attendance threshold, placeholder contact details, and demo notices/routines. It could conflict with the requirement that teachers and Department Admins manage real academic data manually. The default seed file is now intentionally empty; no Production rows were changed. Historical migration 017 also contains legacy course seed statements and must not be replayed as part of a blind migration push.
+The default `supabase/seed.sql` on PR #55 is intentionally empty. Do not reintroduce demo courses, attendance settings, notices, routines, teacher names, or student records into the default seed. Historical migration 017 also contains legacy course seed statements and must not be replayed as part of a blind migration push.
+
+PR #58 currently has a non-empty demo seed plus a CI-only JWT claim used by the local test run. This conflicts with PR #55's empty-seed policy. During integration, retain the empty default seed and move any required synthetic rows into a clearly test-only fixture or workflow step. Never run those fixtures against Production.
 
 ## Capacity verification boundary
 
-The current Production fixture has six profiles: one Department Admin, one Teacher, one designated Developer, and three Students. The candidate code adds server-side filtering, 50-row student-management pages, 500-row attendance/report batches, and bounded attendance-session loading. This is an architectural improvement for the expected 600–700 students, but no synthetic 700-student dataset or concurrent-user load test was run against Production. Do not present the portal as having passed a 700-user capacity test. A separate isolated load test should be performed before a large-scale rollout.
+A read-only Production query on 2026-12-11 found two active profiles: one Department Admin and one Super Admin. The earlier note recording six profiles is stale. There are currently no Production student or teacher profiles in this count. The candidate code adds server-side filtering, 50-row student-management pages, 500-row attendance/report batches, and bounded attendance-session loading. This is an architectural improvement for the expected 600–700 students, but no synthetic 700-student dataset or concurrent-user load test has been run. PR #58's successful local migration/schema tests are not traffic or load tests. Do not present the portal as having passed a 700-user capacity test. A separate isolated load test should be performed before a large-scale rollout.
 
 A separate remaining scale item is class chat: the current repository loads all chat sessions/directives and all messages for the selected session in one request. That is acceptable for a small initial dataset but may hit the PostgREST row cap or increase load as message history grows. Cursor-based message pagination and an older-message loading UI should be completed before high-volume class chat use.
 
 ## Current Developer identity invariant
 
-A read-only Production check on 2026-12-10 confirmed that the Developer bootstrap binding is complete, exactly one active Super Admin exists, and that account matches the immutable bootstrap binding. The existing Teacher Directory and Teacher Application privacy policies are confirmed as RESTRICTIVE. The repository's rollback-only `single_developer_super_admin.sql` regression script also completed without an SQL error. No Developer identifier is recorded in this report.
+A read-only Production check on 2026-12-10 confirmed that the Developer bootstrap binding is complete, exactly one active Super Admin exists, and that account matches the immutable bootstrap binding. The existing Teacher Directory and Teacher Application privacy policies were confirmed as RESTRICTIVE. The repository's rollback-only `single_developer_super_admin.sql` regression script also completed without an SQL error. No Developer identifier is recorded in this report.
 
 ## Backup workflow audit
 
 - The database backup workflow completed successfully on 2026-12-09. It created an encrypted PostgreSQL custom-format artifact (83,479 bytes) with 90-day retention, and the pg_restore --list step verified that the archive is readable.
-- The Storage backup workflow completed successfully, but both its run log and the current storage.buckets query report zero buckets. This is consistent with the current project state; there are no Storage object files in this project to back up at present.
+- The Storage backup workflow completed successfully, but both its run log and the earlier `storage.buckets` query reported zero buckets. Recheck before relying on this as the current Storage state.
 - The backup-restore workflow exists and restores Auth/public schemas into an isolated PostgreSQL container. Its first recorded run (2026-12-09) failed because the isolated database did not have the `auth` schema when `pg_restore` began. A later commit added `CREATE SCHEMA IF NOT EXISTS auth` before restore, but the workflow has not yet been rerun after that correction. The archive-list check is verified; full database restore readiness is therefore not yet claimed.
 - The database dump does not include Storage object bytes; the separate Storage workflow handles those. Keep that distinction when planning recovery.
-- The database backup schedule is weekly, so the recovery point objective can be up to seven days. This is a reasonable low-cost baseline for an empty/test portal, but it should be reviewed before daily real attendance and academic records are entered.
+- The database backup schedule was weekly in the earlier audit, so the recovery point objective could be up to seven days. Recheck the current schedule before real attendance and academic records are entered.
 - The GPG backup passphrase is essential to recover either artifact. Keep a secure offline copy in a password manager or equivalent; GitHub Actions Secret alone is not a recovery plan if repository access is lost. Never commit the key to the repository.
 
 ## Remaining Supabase advisories
 
-The current Production advisor snapshot reported no critical findings. It did report:
+The earlier Production advisor snapshot reported no critical findings. It did report:
 
 - Leaked-password protection is disabled in Supabase Auth. This setting was not changed during the audit; it needs a separate Auth configuration/plan review because it can affect password registration and reset behavior.
-- Sixteen foreign keys are currently reported without covering indexes. The candidate migration adds the attendance_sessions(course_id) index because the attendance report filters on that column. The remaining candidates were not indexed blindly: their actual query frequency and table size should justify the extra storage and write cost.
-- Five indexes are currently reported as unused. They were not dropped because this database has very little real workload, so usage statistics are not representative.
-- Security-definer execution warnings exist for functions that are intentionally exposed to authenticated users and enforce role checks internally. The candidate migration revokes API execution from trigger-only functions and removes anon execution from role helpers; its transactional privilege check leaves only get_public_portal_stats() executable by anon.
-- The current Production snapshot reports 26 RLS init-plan warnings and 13 overlapping permissive-policy groups. A transactional dry-run of migrations 030–034 reduced both checks to zero without changing Production.
-- One mutable search_path warning for guard_chat_message_update is addressed by migration 033.
+- Sixteen foreign keys were reported without covering indexes. The candidate migration adds the `attendance_sessions(course_id)` index because the attendance report filters on that column. The remaining candidates were not indexed blindly: their actual query frequency and table size should justify the extra storage and write cost.
+- Five indexes were reported as unused. They were not dropped because this database has very little real workload, so usage statistics are not representative.
+- Security-definer execution warnings exist for functions that are intentionally exposed to authenticated users and enforce role checks internally. The candidate migration revokes API execution from trigger-only functions and removes anon execution from role helpers; its transactional privilege check left only `get_public_portal_stats()` executable by anon.
+- The earlier Production snapshot reported 26 RLS init-plan warnings and 13 overlapping permissive-policy groups. A transactional dry-run of migrations 030–034 was previously reported to reduce both checks to zero without changing Production. Re-run advisors against a reconciled schema before treating that result as current.
+- One mutable search_path warning for `guard_chat_message_update` is addressed by migration 033.
 
 These are advisor findings, not all confirmed vulnerabilities. In particular, an unused index or authenticated SECURITY DEFINER RPC is not automatically unsafe; each must be assessed against its actual workload and authorization logic.
 
+## Read-only Production schema refresh — 2026-12-11
+
+The remote migration ledger was queried directly and still contains only the five entries listed above. The live public schema currently contains 20 base tables, including the chat/session/inquiry tables and academic catalog tables. The live schema therefore cannot be reconstructed safely from the remote migration ledger alone.
+
+Several objects associated with PR #57 migration 035 already exist in Production even though migration 035 is absent from the ledger:
+- `academic_sessions.available_years`, `start_date`, `end_date`, `notes`, and `is_current` columns;
+- `academic_sessions_single_current_uidx` and `attendance_settings_singleton_uidx`;
+- nullable `audit_logs.actor_id`;
+- `ensure_department_settings()`, `manage_academic_session_v2(...)`, and `validate_course_offering_session_year()`, with the course-offering validation trigger.
+
+However, other migration-035 markers are absent:
+- `guard_department_academic_configuration_write()` and its course/session/offering triggers;
+- `update_teacher_general_settings(JSONB)`;
+- the Department Admin-only course policy introduced by migration 035.
+
+The current live course policy still includes `Active staff can manage courses`. This is evidence of a partially overlapping schema state, not proof that migration 035 was fully applied. The origin and exact definitions of the already-present objects must be established before reconciliation. Do not replay migration 035 blindly.
+
+The live chat tables, `class_chat_messages.session_id`, and the current chat policy names exist, but migration 019 is also absent from the remote ledger. PR #58's changes make migration 019 more robust for fresh local installs; they do not establish that migration 019 should be replayed on Production.
+
+The current Production policy inventory still contains the original profile, teacher-application, teacher-directory, academic-session, and course write policy names. The new PR #55 migrations 030–034 are not applied as a complete set: for example, the new student-management and attendance-summary RPCs are absent, and the attendance-history delete-protection trigger is absent.
+
+## Cross-PR migration ordering and integration blockers
+
+- PR #55 contains migrations 030–034; PR #57 contains migration 035; PR #58 changes historical migration 019 and adds a local-only test harness.
+- PR #55's migration 033 alters teacher-application and teacher-directory policies by their existing names. Migration 035 drops and replaces several of those same policy names. Therefore, if these exact migrations are retained, PR #55 migrations 030–034 must run before PR #57 migration 035. Applying 035 first can make migration 033 fail because its target policies no longer exist.
+- Migration 030 creates a new profile SELECT policy, while migration 035 creates another overlapping profile SELECT policy without dropping the policy created by 030. Consolidate these into one intentional policy before applying both.
+- Migration 033 creates separate “Active staff” course write policies. Migration 035 intends course configuration to be Department Admin-only and adds a trigger guard, but it does not remove all three policies created by migration 033. The trigger provides a second barrier, but the redundant policy design should be reconciled.
+- PR #55's branch is one commit behind current main; PR #57 and PR #58 are based on current main. Reconcile PR #55 with current main before final combined review.
+- The default seed conflict between PR #55 and PR #58 must be resolved as described above.
+
 ## Deployment blocker
 
-The local migration directory and the remote migration ledger are not reconciled. Do not run a blind supabase db push, replay migrations 001–029, or apply candidate migrations 030–034 to Production until the live schema and migration ledger have been reconciled.
+The local migration directory and the remote migration ledger are not reconciled. Do not run a blind `supabase db push`, replay migrations 001–029, or apply candidate migrations 030–035 to Production until the live schema and migration ledger have been reconciled.
 
 A migration file existing in GitHub does not prove it was applied to Production. Likewise, an object existing in Production does not prove the migration that created it is registered in the remote migration ledger.
 
 ## Safe reconciliation sequence
 
-1. Create or use a separate Supabase staging branch/project and confirm its cost before creating it.
-2. Capture a schema-only snapshot of the current Production database. Do not copy Production student/account data into staging unless separately authorized and protected.
-3. Compare every live table, column, constraint, index, function, trigger, grant, and RLS policy against migrations 001–029.
-4. Identify which migrations were actually applied manually, which were applied by the Supabase migration system, and which are obsolete or superseded. Do not mark a migration applied based only on its filename.
-5. Establish a verified baseline for the existing live schema, then test migrations 030–034 in order against that baseline.
-6. Run the role-matrix tests and attendance/report RPC tests in staging. Verify public, student, teacher, department administrator, and designated Developer access separately.
-7. Only after staging passes, request explicit approval before applying any new migration to Production.
+1. Capture a schema-only snapshot of the current Production database without copying Production student/account data.
+2. Compare every live table, column, constraint, index, function, trigger, grant, and RLS policy against migrations 001–029 and identify the origin of the already-present 035-related objects.
+3. Reconcile the migration-019 fresh-install fix and keep the default seed empty; put synthetic fixtures only in test-only scripts.
+4. Rebase/update PR #55 against current main.
+5. Resolve policy overlaps and the required 030–034-before-035 order.
+6. Establish a verified baseline for the existing live schema, then test the complete 001–035 sequence on the free disposable local Supabase CI environment. This is not a substitute for a schema-faithful Production baseline.
+7. Run role-matrix, attendance/report, student-history, and teacher-settings tests against the reconciled disposable schema. Verify public, student, teacher, department administrator, and designated Developer access separately.
+8. Run synthetic 600–700 student data tests and separate concurrent-user load tests in an isolated environment; do not run traffic tests against Production.
+9. Only after all checks pass, request explicit approval before applying any new migration to Production.
 
 ## Candidate migrations in PR #55
 
@@ -78,4 +113,4 @@ A migration file existing in GitHub does not prove it was applied to Production.
 - 033_security_and_rls_policy_optimization.sql
 - 034_preserve_student_attendance_history.sql
 
-These are draft code changes only. None has been applied to Production.
+These are draft code changes only. None has been applied to Production as a complete migration set.
