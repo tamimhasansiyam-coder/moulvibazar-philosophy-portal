@@ -182,6 +182,22 @@ BEGIN
       FROM public.academic_sessions WHERE id = p_session_id FOR UPDATE;
       IF old_name IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
 
+      IF EXISTS (
+        SELECT 1 FROM public.course_offerings co
+        WHERE co.academic_session_id = p_session_id
+          AND NOT (co.year = ANY(p_available_years))
+      ) OR EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.session = old_name
+          AND COALESCE(CASE p.semester
+            WHEN '১ম বর্ষ' THEN 1 WHEN '২য় বর্ষ' THEN 2
+            WHEN '৩য় বর্ষ' THEN 3 WHEN '৪র্থ বর্ষ' THEN 4
+            ELSE NULL
+          END, 0) <> ALL(p_available_years)
+      ) THEN
+        RAISE EXCEPTION 'A year with existing students or course offerings cannot be removed from this session. Archive or move its records first.';
+      END IF;
+
       UPDATE public.academic_sessions
       SET session_name = clean_name,
           available_years = p_available_years,
