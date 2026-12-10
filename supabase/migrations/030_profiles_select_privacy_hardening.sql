@@ -1,7 +1,7 @@
 -- Restrict profile visibility to the account owner and active department staff.
 -- Students must not enumerate other students' personal/contact details.
--- Active teachers and department administrators can read ordinary student/staff
--- profiles for authorized department operations. Only the designated Developer
+-- Active department administrators can read ordinary student/staff profiles
+-- for authorized department operations. Only the designated Developer
 -- receives the super_admin role from current_user_role(); all other Super Admin
 -- profile rows remain hidden from every other account.
 
