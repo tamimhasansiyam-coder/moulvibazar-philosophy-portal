@@ -44,6 +44,38 @@ jobs:
           set -euo pipefail
           supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
 
+      - name: Create CI-only bootstrap identity before strict migration 015
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/015_single_developer_super_admin.sql")
+          source = migration.read_text(encoding="utf-8")
+          marker = "DO $bind_developer$"
+          if source.count(marker) != 1:
+              raise SystemExit("Expected exactly one Developer bootstrap block in migration 015")
+
+          fixture = """-- CI runner only: provide the pre-existing identity required by migration 015.
+          INSERT INTO auth.users (
+            id, aud, role, email, encrypted_password, email_confirmed_at,
+            raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+          ) VALUES (
+            'a0000000-0000-0000-0000-000000000001',
+            'authenticated', 'authenticated', 'ci-super-admin@local.test', '',
+            now(), '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"full_name":"CI Super Admin","account_type":"student","roll_number":"CI-0001","reg_number":"CI-REG-0001","session":"CI","batch":"CI","semester":"CI","phone":"+8801000000001","guardian_phone":"+8801000000002"}'::jsonb,
+            now(), now()
+          ) ON CONFLICT (id) DO NOTHING;
+
+          UPDATE public.profiles
+          SET role = 'super_admin', status = 'active'
+          WHERE id = 'a0000000-0000-0000-0000-000000000001';
+
+          """
+          migration.write_text(source.replace(marker, fixture + marker), encoding="utf-8")
+          PY
+
       - name: Apply repository migrations to the disposable database
         run: |
           set -euo pipefail
