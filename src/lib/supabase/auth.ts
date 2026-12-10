@@ -164,6 +164,7 @@ export async function signUpTeacher(input: {
     email: input.email.trim().toLowerCase(),
     password: input.password,
     options: {
+      emailRedirectTo: AUTH_EMAIL_REDIRECT_URL,
       data: {
         account_type: 'teacher',
         full_name: input.fullName.trim(),
