@@ -3,6 +3,7 @@
 DO $load_test$
 DECLARE
   developer_id UUID;
+  load_session_id UUID;
   load_course_id UUID;
   student_rows BIGINT;
   total_rows BIGINT;
@@ -24,7 +25,8 @@ BEGIN
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
 
   INSERT INTO public.academic_sessions (session_name, available_years, is_active)
-  VALUES ('LOAD-TEST-2026', ARRAY[1]::SMALLINT[], TRUE);
+  VALUES ('LOAD-TEST-2026', ARRAY[1]::SMALLINT[], TRUE)
+  RETURNING id INTO load_session_id;
 
   INSERT INTO public.courses (code, title, semester, credits)
   VALUES ('LOAD-PHI-001', 'Synthetic Load Test Course', '১ম বর্ষ', 3.0)
