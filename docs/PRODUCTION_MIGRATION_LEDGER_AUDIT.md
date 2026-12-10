@@ -14,7 +14,7 @@ Audit date: 2026-12-10
 
 - The database backup workflow completed successfully on 2026-12-09. It created an encrypted PostgreSQL custom-format artifact (83,479 bytes) with 90-day retention, and the pg_restore --list step verified that the archive is readable.
 - The Storage backup workflow completed successfully, but both its run log and the current storage.buckets query report zero buckets. This is consistent with the current project state; there are no Storage object files in this project to back up at present.
-- The backup-restore workflow exists and restores Auth/public schemas into an isolated PostgreSQL container. The backup run's archive-list check is verified; a successful full isolated restore run was not independently verified in this audit, so restore readiness is not yet claimed.
+- The backup-restore workflow exists and restores Auth/public schemas into an isolated PostgreSQL container. Its first recorded run (2026-12-09) failed because the isolated database did not have the `auth` schema when `pg_restore` began. A later commit added `CREATE SCHEMA IF NOT EXISTS auth` before restore, but the workflow has not yet been rerun after that correction. The archive-list check is verified; full database restore readiness is therefore not yet claimed.
 - The database dump does not include Storage object bytes; the separate Storage workflow handles those. Keep that distinction when planning recovery.
 - The GPG backup passphrase is essential to recover either artifact. Keep a secure offline copy in a password manager or equivalent; GitHub Actions Secret alone is not a recovery plan if repository access is lost. Never commit the key to the repository.
 
