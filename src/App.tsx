@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
@@ -47,6 +47,18 @@ export default function App() {
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [pendingApprovalNotice, setPendingApprovalNotice] = useState(false);
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
+  const overlayHistoryOpen = useRef(false);
+  const suppressNextPop = useRef(false);
+  const anyOverlayOpen = showLoginModal || showRegisterModal || showTeacherRegisterModal || showProfileModal || showChangePasswordModal || showVerificationModal || pendingApprovalNotice || showVerticalMenu;
+
+  const closeOverlay = (close: () => void) => {
+    close();
+    if (overlayHistoryOpen.current && window.history.state?.portalOverlay) {
+      overlayHistoryOpen.current = false;
+      suppressNextPop.current = true;
+      window.history.back();
+    }
+  };
 
   // Restore only a server-verified Supabase session.
   useEffect(() => {
@@ -108,9 +120,34 @@ export default function App() {
     };
   }, []);
 
-  // Let Android/browser Back navigate through the in-app page history.
+  // Android/browser Back closes an open modal or drawer before changing pages.
+  useEffect(() => {
+    if (anyOverlayOpen && !overlayHistoryOpen.current) {
+      window.history.pushState({ portalOverlay: true }, '');
+      overlayHistoryOpen.current = true;
+    } else if (!anyOverlayOpen) {
+      overlayHistoryOpen.current = false;
+    }
+  }, [anyOverlayOpen]);
+
   useEffect(() => {
     const handleBrowserBack = () => {
+      if (suppressNextPop.current) {
+        suppressNextPop.current = false;
+        return;
+      }
+      if (anyOverlayOpen) {
+        overlayHistoryOpen.current = false;
+        if (showVerticalMenu) setShowVerticalMenu(false);
+        else if (showChangePasswordModal) { setShowChangePasswordModal(false); setIsPasswordRecovery(false); }
+        else if (showVerificationModal) setShowVerificationModal(false);
+        else if (showProfileModal) setShowProfileModal(false);
+        else if (showTeacherRegisterModal) setShowTeacherRegisterModal(false);
+        else if (showRegisterModal) setShowRegisterModal(false);
+        else if (showLoginModal) setShowLoginModal(false);
+        else if (pendingApprovalNotice) setPendingApprovalNotice(false);
+        return;
+      }
       setViewHistory((history) => {
         if (history.length === 0) return history;
         const previousView = history[history.length - 1];
@@ -119,10 +156,9 @@ export default function App() {
         return history.slice(0, -1);
       });
     };
-
     window.addEventListener('popstate', handleBrowserBack);
     return () => window.removeEventListener('popstate', handleBrowserBack);
-  }, []);
+  }, [anyOverlayOpen, showVerticalMenu, showChangePasswordModal, showVerificationModal, showProfileModal, showTeacherRegisterModal, showRegisterModal, showLoginModal, pendingApprovalNotice]);
 
   const handleNavigate = (view: string) => {
     // Route guards
@@ -161,9 +197,18 @@ export default function App() {
   };
 
   const handleBack = () => {
-    if (viewHistory.length > 0) {
-      window.history.back();
+    if (anyOverlayOpen) {
+      if (showVerticalMenu) closeOverlay(() => setShowVerticalMenu(false));
+      else if (showChangePasswordModal) closeOverlay(() => { setShowChangePasswordModal(false); setIsPasswordRecovery(false); });
+      else if (showVerificationModal) closeOverlay(() => setShowVerificationModal(false));
+      else if (showProfileModal) closeOverlay(() => setShowProfileModal(false));
+      else if (showTeacherRegisterModal) closeOverlay(() => setShowTeacherRegisterModal(false));
+      else if (showRegisterModal) closeOverlay(() => setShowRegisterModal(false));
+      else if (showLoginModal) closeOverlay(() => setShowLoginModal(false));
+      else if (pendingApprovalNotice) closeOverlay(() => setPendingApprovalNotice(false));
+      return;
     }
+    if (viewHistory.length > 0) window.history.back();
   };
 
   const handleLoginSuccess = (user: UserProfile) => {
@@ -340,7 +385,7 @@ export default function App() {
             </div>
             <h2 id="pending-approval-title" className="text-lg font-bold text-stone-900">আপনার অ্যাকাউন্টটি অনুমোদনের অপেক্ষায় রয়েছে</h2>
             <p className="mt-2 text-sm leading-relaxed text-stone-600">আপনার ইমেইল যাচাই সম্পন্ন হয়েছে। বিভাগীয় প্রধান আবেদনটি গ্রহণ করলে আপনার অ্যাকাউন্ট সক্রিয় হবে। অনুমোদনের আগে পোর্টালে লগইন করা যাবে না।</p>
-            <button type="button" onClick={() => setPendingApprovalNotice(false)} className="mt-5 w-full rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white py-2.5 text-sm font-semibold">ঠিক আছে</button>
+            <button type="button" onClick={() => closeOverlay(() => setPendingApprovalNotice(false))} className="mt-5 w-full rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white py-2.5 text-sm font-semibold">ঠিক আছে</button>
           </div>
         </div>
       )}
@@ -349,7 +394,7 @@ export default function App() {
       {showLoginModal && (
         <LoginForm
           onSuccess={handleLoginSuccess}
-          onClose={() => setShowLoginModal(false)}
+          onClose={() => closeOverlay(() => setShowLoginModal(false))}
           onSwitchToRegister={() => {
             setShowLoginModal(false);
             setShowRegisterModal(true);
@@ -364,7 +409,7 @@ export default function App() {
       {showRegisterModal && (
         <RegisterForm
           onSuccess={handleRegisterSuccess}
-          onClose={() => setShowRegisterModal(false)}
+          onClose={() => closeOverlay(() => setShowRegisterModal(false))}
           onSwitchToLogin={() => {
             setShowRegisterModal(false);
             setShowLoginModal(true);
@@ -374,7 +419,7 @@ export default function App() {
 
       {showTeacherRegisterModal && (
         <TeacherRegisterForm
-          onClose={() => setShowTeacherRegisterModal(false)}
+          onClose={() => closeOverlay(() => setShowTeacherRegisterModal(false))}
           onSwitchToLogin={() => {
             setShowTeacherRegisterModal(false);
             setShowLoginModal(true);
@@ -385,7 +430,7 @@ export default function App() {
       {showProfileModal && currentUser && (
         <ProfileEditModal
           currentUser={currentUser}
-          onClose={() => setShowProfileModal(false)}
+          onClose={() => closeOverlay(() => setShowProfileModal(false))}
           onUpdated={(updatedUser) => {
             setCurrentUser(updatedUser);
           }}
@@ -395,7 +440,7 @@ export default function App() {
       {showVerificationModal && currentUser && (
         <EmailVerificationModal
           currentUser={currentUser}
-          onClose={() => setShowVerificationModal(false)}
+          onClose={() => closeOverlay(() => setShowVerificationModal(false))}
           onVerified={(updatedUser) => {
             setCurrentUser(updatedUser);
           }}
@@ -406,10 +451,10 @@ export default function App() {
         <ChangePasswordModal
           currentUser={currentUser}
           isRecovery={isPasswordRecovery}
-          onClose={() => {
+          onClose={() => closeOverlay(() => {
             setShowChangePasswordModal(false);
             setIsPasswordRecovery(false);
-          }}
+          })}
           onSuccess={() => setIsPasswordRecovery(false)}
         />
       )}
@@ -417,7 +462,7 @@ export default function App() {
       {/* Vertical 3-Dot Navigation Menu Drawer */}
       <VerticalMenuDrawer
         isOpen={showVerticalMenu}
-        onClose={() => setShowVerticalMenu(false)}
+        onClose={() => closeOverlay(() => setShowVerticalMenu(false))}
         currentView={currentView}
         onNavigate={handleNavigate}
         currentUser={currentUser}
