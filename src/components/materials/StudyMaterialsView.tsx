@@ -333,25 +333,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-stone-700 mb-1">কোর্স নির্বাচন:</label>
-                  <select
-                    required
-                    value={formData.course_offering_id}
-                    onChange={(e) => handleCourseChange(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
-                  >
-                    <option value="">{selectableOfferings.length ? 'কোর্স অফারিং নির্বাচন করুন' : 'কোনো সক্রিয় কোর্স অফারিং নেই'}</option>
-                    {selectableOfferings.map((item) => (
-                      <option key={item.id} value={item.id}>{item.course.code} · {item.course.title} · {item.session.session_name} · {['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][item.year - 1]}</option>
-                    ))}
-                  </select>
-                  {!selectableOfferings.length && (
-                    <p className="mt-1.5 text-[10px] leading-relaxed text-amber-700">
-                      আগে কোর্স ও অফারিং ব্যবস্থাপনা থেকে একটি সক্রিয় কোর্স, সেশন ও বর্ষ নির্বাচন করে কোর্স অফারিং তৈরি করুন। তারপর এখানে কোর্সের নাম স্বয়ংক্রিয়ভাবে দেখাবে।
-                    </p>
-                  )}
-                </div>
+
 
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম <span className="text-rose-600">*</span>:</label>
@@ -366,8 +348,16 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                 </div>
 
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">কোর্স অফারিং:</label>
-                  <p className="w-full px-3 py-2 border border-stone-200 rounded-lg bg-stone-50">{selectedOfferingLabel}</p>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্স অফারিং <span className="text-rose-600">*</span>:</label>
+                  <select required value={formData.course_offering_id} onChange={(e) => handleCourseChange(e.target.value)} className="w-full px-2.5 py-2 border border-stone-300 rounded-lg bg-white">
+                    <option value="">{selectableOfferings.length ? 'কোর্স অফারিং নির্বাচন করুন' : 'কোনো সক্রিয় কোর্স অফারিং নেই'}</option>
+                    {selectableOfferings.map((item) => <option key={item.id} value={item.id}>{item.course.code} · {item.course.title} · {item.session.session_name} · {['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][item.year - 1]}</option>)}
+                  </select>
+                  {!selectableOfferings.length && <p className="mt-1.5 text-[10px] leading-relaxed text-amber-700">কোর্স ব্যবস্থাপনা থেকে সেশন ও বর্ষসহ সক্রিয় কোর্স অফারিং তৈরি হলে এখানে নির্বাচন করা যাবে।</p>}
+                </div>
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
+                  <p className="w-full px-3 py-2 border border-stone-200 rounded-lg bg-stone-50">{formData.semester || 'কোর্স অফারিং নির্বাচন করলে সেশন দেখাবে'}</p>
                 </div>
 
                 <div>
