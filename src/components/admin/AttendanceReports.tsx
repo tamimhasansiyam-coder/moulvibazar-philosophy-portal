@@ -167,7 +167,6 @@ export const AttendanceReports: React.FC = () => {
     ];
 
     const rows = reportData.map(({ student, stats }) => {
-      const hasAttendanceData = stats.attendancePercentage !== null;
       const statusLabel = stats.attendancePercentage === null
         ? 'ক্লাসের তথ্য নেই'
         : stats.attendancePercentage >= settings.min_attendance_threshold
