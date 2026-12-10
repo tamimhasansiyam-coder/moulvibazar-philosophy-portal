@@ -454,8 +454,8 @@ ON public.profiles
 FOR SELECT
 TO authenticated
 USING (
-  auth.uid() = id
-  OR (public.is_active_admin() AND role <> 'super_admin')
+  (SELECT auth.uid()) = id
+  OR ((SELECT public.is_active_admin()) AND role <> 'super_admin')
 );
 
 DROP POLICY IF EXISTS "Applicants and admins can view teacher applications" ON public.teacher_applications;
@@ -465,9 +465,9 @@ ON public.teacher_applications
 FOR SELECT
 TO authenticated
 USING (
-  user_id = auth.uid()
-  OR (public.is_admin() AND NOT is_private)
-  OR public.is_super_admin()
+  user_id = (SELECT auth.uid())
+  OR ((SELECT public.is_admin()) AND NOT is_private)
+  OR (SELECT public.is_super_admin())
 );
 
 -- Migration 033 replaces the old ALL policy with three permissive write policies.
