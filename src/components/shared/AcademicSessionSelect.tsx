@@ -34,13 +34,13 @@ export const AcademicSessionSelect: React.FC<Props> = ({
     }
     try {
       const { data, error } = await supabase.from('academic_sessions')
-        .select('id,session_name,available_years').eq('is_active', true).order('session_name', { ascending: false });
+        .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
       if (isCancelled()) return;
       if (error) {
         setOptions([]);
         setLoadError('সেশন তালিকা আনা যায়নি: ' + error.message);
       } else {
-        setOptions((data || []) as SessionOption[]);
+        setOptions((data || []).map((item: any) => ({ ...item, available_years: [1, 2, 3, 4] })) as SessionOption[]);
       }
     } catch (error) {
       if (!isCancelled()) {
