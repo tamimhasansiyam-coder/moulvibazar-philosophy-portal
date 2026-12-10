@@ -111,6 +111,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       const { data: refreshed, error: refreshError } = await supabase.from('site_public_info').select('*').eq('id', 1).single();
       if (refreshError) throw refreshError;
       setPublicInfo((previous) => ({ ...previous, ...refreshed }));
+      window.dispatchEvent(new CustomEvent('site-public-info-updated', { detail: refreshed }));
       setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষিত হয়েছে।', type: 'success' });
     } catch (error) {
       setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষণ হয়নি: ' + (error instanceof Error ? error.message : 'অজানা সমস্যা'), type: 'error' });
