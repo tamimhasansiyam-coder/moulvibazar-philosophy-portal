@@ -96,6 +96,14 @@ jobs:
                  OR position('actor_role IS DISTINCT FROM ''teacher''' IN
                    pg_get_functiondef('public.update_teacher_general_settings(jsonb)'::regprocedure)) = 0
                  OR position('attendance_settings' IN
+                   pg_get_functiondef('public.update_teacher_general_settings(jsonb)'::regprocedure)) > 0
+                 OR position('academic_policy' IN
+                   pg_get_functiondef('public.update_teacher_general_settings(jsonb)'::regprocedure)) > 0
+                 OR position('department_title' IN
+                   pg_get_functiondef('public.update_teacher_general_settings(jsonb)'::regprocedure)) > 0
+                 OR position('copyright_text' IN
+                   pg_get_functiondef('public.update_teacher_general_settings(jsonb)'::regprocedure)) > 0
+                 OR position('terms_url' IN
                    pg_get_functiondef('public.update_teacher_general_settings(jsonb)'::regprocedure)) > 0 THEN
                 RAISE EXCEPTION 'Teacher general settings RPC permissions or field boundary are incorrect.';
               END IF;
