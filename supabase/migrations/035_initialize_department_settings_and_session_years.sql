@@ -632,6 +632,8 @@ REVOKE ALL ON FUNCTION public.guard_academic_catalog_parent_delete()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.guard_chat_message_update()
   FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_department_academic_configuration_write()
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.guard_course_offering_identity_update()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.guard_private_developer_teacher_row()
