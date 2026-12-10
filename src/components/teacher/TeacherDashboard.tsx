@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserProfile } from '../../types';
-import { BookOpen, Bell, CalendarDays, MessageSquare, GraduationCap } from 'lucide-react';
+import { BookOpen, Bell, CalendarDays, MessageSquare, GraduationCap, Settings } from 'lucide-react';
 
 interface TeacherDashboardProps {
   currentUser: UserProfile;
@@ -12,6 +12,7 @@ const actions = [
   { id: 'routine', title: 'ক্লাস রুটিন', description: 'বিভাগের সাপ্তাহিক ক্লাস সূচি দেখুন', icon: CalendarDays },
   { id: 'materials', title: 'স্টাডি ম্যাটেরিয়াল', description: 'শিক্ষাসামগ্রী ও একাডেমিক রিসোর্স দেখুন', icon: BookOpen },
   { id: 'chat', title: 'শিক্ষক যোগাযোগ', description: 'বিভাগীয় যোগাযোগ ও বার্তা ব্যবহার করুন', icon: MessageSquare },
+  { id: 'teacher-settings', title: 'সাধারণ বিভাগীয় সেটিংস', description: 'যোগাযোগ, অফিস সময় ও সহায়তা তথ্য হালনাগাদ করুন', icon: Settings },
 ];
 
 export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser, onNavigate }) => (
