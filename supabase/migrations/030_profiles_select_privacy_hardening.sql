@@ -21,10 +21,15 @@ CREATE POLICY "Users read own profile and active staff read ordinary profiles"
     id = (SELECT auth.uid())
     OR (
       role IS DISTINCT FROM 'super_admin'
-      AND (SELECT public.current_user_role()) IN (
-        'teacher',
-        'department_admin',
-        'super_admin'
+      AND (
+        (SELECT public.current_user_role()) IN (
+          'department_admin',
+          'super_admin'
+        )
+        OR (
+          (SELECT public.current_user_role()) = 'teacher'
+          AND role = 'student'
+        )
       )
     )
   );
