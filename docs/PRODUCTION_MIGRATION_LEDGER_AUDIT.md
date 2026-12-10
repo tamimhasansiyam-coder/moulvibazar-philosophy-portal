@@ -158,3 +158,19 @@ These are draft code changes only. None has been applied to Production as a comp
 ### Reconciliation conclusion
 
 The Production migration ledger still contains only the five timestamped entries listed above. Since the live schema includes objects whose creating migrations are missing from the ledger and only some 035 objects are present, a trustworthy baseline reconciliation still requires a schema-only Production snapshot and object-by-object comparison. Do not mark the ledger reconciled and do not run `supabase db push` or replay historical migrations.
+
+### Cross-PR integration findings
+
+- PR #55 and PR #57 both modify `src/App.tsx` and `src/components/teacher/TeacherDashboard.tsx`. PR #55 grants teachers a narrowly scoped Student Management route; PR #57 changes the admin route guard. The PR #57 route guard initially omitted PR #55's teacher exception. PR #57 now preserves the teacher-only `admin-students` route while keeping all other `admin-*` routes restricted (commit `d6f6291f825c501b4990fb51311fe31679846f5b`).
+- PR #55 is one commit behind current `main`; update/rebase it before final merge review. PR #57 is based on current `main`.
+- PR #55 build, TypeScript validation, and dependency audit passed on its current head. PR #57 build and validation passed on the preceding head; its latest integration-route update is awaiting its new checks.
+
+### Fresh Production advisor observations
+
+The read-only advisor snapshot observed:
+- 10 anon-executable and 20 authenticated-executable SECURITY DEFINER function findings. These include intentionally exposed role helpers/RPCs as well as trigger-only helpers; each function requires an authorization review rather than blindly revoking all authenticated execution.
+- Legacy `prevent_self_role_escalation()` and `protect_profile_privileges()` functions exist in Production even though they are absent from migrations 001–034. The advisor reports both callable by anon and authenticated roles.
+- One mutable search_path warning remains for `guard_chat_message_update()`, one RLS-enabled table has no policies (`super_admin_bootstrap_state`, which is intentionally closed by table grants), 13 overlapping permissive-policy groups, 16 unindexed foreign keys, and three unused-index notices.
+- PR #55/PR #57 address some of these findings, but the advisor must be rerun after a schema-faithful reconciliation and any approved deployment. Unused indexes were not removed and foreign-key indexes were not added blindly.
+
+Migration 035 now conditionally revokes the two legacy trigger helpers only when they exist in the target database. This allows clean local migration replay while also closing their direct API execution if the migration is later applied to a Production baseline that contains those legacy functions. This change has been added to PR #57 and the disposable integration branch.
