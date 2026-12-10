@@ -201,8 +201,8 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
                   <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.role}
                     onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, role: event.target.value as UserRole } }))}
                     className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
-                    {(account.role === 'teacher' || teacherApplications.some((item) => item.user_id === account.id)
-                      ? (['teacher', ...(currentUser.role === 'super_admin' && account.role === 'teacher' && account.status === 'active' ? ['department_admin'] : [])] as UserRole[])
+                    {(account.role === 'teacher' || account.role === 'department_admin' || teacherApplications.some((item) => item.user_id === account.id)
+                      ? (['teacher', ...(currentUser.role === 'super_admin' && (account.role === 'teacher' || account.role === 'department_admin') && account.status === 'active' ? ['department_admin'] : [])] as UserRole[])
                       : (['student'] as UserRole[])
                     ).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
                   </select>
