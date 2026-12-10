@@ -450,6 +450,7 @@ USING (
 );
 
 DROP POLICY IF EXISTS "Applicants and admins can view teacher applications" ON public.teacher_applications;
+DROP POLICY IF EXISTS "Hide private Developer teacher application" ON public.teacher_applications;
 CREATE POLICY "Applicants and admins view non-private teacher applications"
 ON public.teacher_applications
 FOR SELECT
@@ -475,6 +476,7 @@ WITH CHECK (
 );
 
 DROP POLICY IF EXISTS "Public can view active teachers" ON public.teachers;
+DROP POLICY IF EXISTS "Hide private Developer teacher directory row" ON public.teachers;
 CREATE POLICY "Public can view active non-private teachers"
 ON public.teachers
 FOR SELECT
