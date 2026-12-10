@@ -148,7 +148,7 @@ BEGIN
     IF p_available_years IS NULL OR cardinality(p_available_years) NOT BETWEEN 1 AND 4
        OR NOT (p_available_years <@ ARRAY[1,2,3,4]::SMALLINT[])
        OR cardinality(p_available_years) <> (
-         SELECT count(DISTINCT year_value)::INTEGER FROM unnest(p_available_years) AS year_value
+         SELECT count(DISTINCT year_value)::INTEGER FROM unnest(p_available_years) AS years(year_value)
        ) THEN
       RAISE EXCEPTION 'Select one or more unique valid years from 1st to 4th year.';
     END IF;
