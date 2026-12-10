@@ -539,34 +539,50 @@ WITH CHECK (
 );
 
 
--- Public read policies must not call privileged authorization helpers. Admins
--- already receive all-row access through their separate authenticated ALL policies.
+-- Normalize both the legacy policies from migration 002 and the split
+-- role-specific policies from migration 033. Keep one SELECT policy per role
+-- so authenticated users do not receive overlapping permissive grants.
 DROP POLICY IF EXISTS "Anyone can view published routines" ON public.class_routines;
-CREATE POLICY "Anyone can view published routines"
+DROP POLICY IF EXISTS "Anon can view published routines" ON public.class_routines;
+DROP POLICY IF EXISTS "Authenticated users can view published routines or all as admins" ON public.class_routines;
+CREATE POLICY "Anon can view published routines"
 ON public.class_routines
-FOR SELECT
-TO anon, authenticated
+FOR SELECT TO anon
 USING (is_published = TRUE);
+CREATE POLICY "Authenticated users can view published routines"
+ON public.class_routines
+FOR SELECT TO authenticated
+USING (is_published = TRUE OR (SELECT public.is_admin()));
 
 DROP POLICY IF EXISTS "Public can view published notices" ON public.notices;
-CREATE POLICY "Public can view published notices"
+DROP POLICY IF EXISTS "Anon can view published notices" ON public.notices;
+DROP POLICY IF EXISTS "Authenticated users can view published notices or all as admins" ON public.notices;
+CREATE POLICY "Anon can view published notices"
 ON public.notices
-FOR SELECT
-TO anon, authenticated
+FOR SELECT TO anon
 USING (publication_status = 'published');
+CREATE POLICY "Authenticated users can view published notices"
+ON public.notices
+FOR SELECT TO authenticated
+USING (publication_status = 'published' OR (SELECT public.is_admin()));
 
 DROP POLICY IF EXISTS "Anyone can view published study materials" ON public.study_materials;
-CREATE POLICY "Anyone can view published study materials"
+DROP POLICY IF EXISTS "Anon can view published study materials" ON public.study_materials;
+DROP POLICY IF EXISTS "Authenticated users can view published materials or all as admins" ON public.study_materials;
+CREATE POLICY "Anon can view published study materials"
 ON public.study_materials
-FOR SELECT
-TO anon, authenticated
+FOR SELECT TO anon
 USING (is_published = TRUE);
+CREATE POLICY "Authenticated users can view published study materials"
+ON public.study_materials
+FOR SELECT TO authenticated
+USING (is_published = TRUE OR (SELECT public.is_admin()));
 
 DROP POLICY IF EXISTS "Public can read comments on published notices" ON public.notice_comments;
-CREATE POLICY "Public can read comments on published notices"
+DROP POLICY IF EXISTS "Admins can read all notice comments" ON public.notice_comments;
+CREATE POLICY "Anon can read comments on published notices"
 ON public.notice_comments
-FOR SELECT
-TO anon, authenticated
+FOR SELECT TO anon
 USING (
   EXISTS (
     SELECT 1 FROM public.notices n
@@ -574,12 +590,17 @@ USING (
       AND n.publication_status = 'published'
   )
 );
-DROP POLICY IF EXISTS "Admins can read all notice comments" ON public.notice_comments;
-CREATE POLICY "Admins can read all notice comments"
+CREATE POLICY "Authenticated users can read accessible notice comments"
 ON public.notice_comments
-FOR SELECT
-TO authenticated
-USING (public.is_admin());
+FOR SELECT TO authenticated
+USING (
+  (SELECT public.is_admin())
+  OR EXISTS (
+    SELECT 1 FROM public.notices n
+    WHERE n.id = notice_comments.notice_id
+      AND n.publication_status = 'published'
+  )
+);
 
 -- Super Admin access to all teacher rows comes from the authenticated ALL policy.
 -- The public policy therefore needs no privileged helper call.
