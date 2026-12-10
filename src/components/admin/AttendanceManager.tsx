@@ -55,6 +55,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       if (cancelled) return;
       setCourses(workspace.courses);
       setOfferings(workspace.offerings);
+      setAcademicSessions(workspace.academicSessions);
       setSettings(workspace.settings);
       setSessions(workspace.sessions);
       setAttendanceRecords(workspace.records);
@@ -343,6 +344,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               setClassDate('');
               setSelectedCourseId('');
               setSelectedOfferingId('');
+              setSelectedOfferingSession('');
+              setSelectedOfferingYear('');
               setCourseTitle('');
               setSelectedSemester('');
               setStartTime('');
