@@ -27,7 +27,6 @@ interface StudyMaterialsViewProps {
 export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const [materials, setMaterials] = useState<StudyMaterial[]>([]);
-  const [courses, setCourses] = useState<{ id: string; code: string; title: string; semester?: string | null; credits: number }[]>([]);
   const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -36,7 +35,6 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     try {
       const data = await loadAcademicWorkspace();
       setMaterials(data.materials);
-      setCourses(data.courses);
       setOfferings(data.offerings);
       setLoadError('');
     } catch (error) {
