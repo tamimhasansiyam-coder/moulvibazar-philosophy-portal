@@ -173,6 +173,23 @@ ALTER POLICY "Protect private Developer teacher directory update"
   USING (NOT is_private OR profile_id = (SELECT auth.uid()))
   WITH CHECK (NOT is_private OR profile_id = (SELECT auth.uid()));
 
+-- Complete role-helper init-plan optimization for department chat/directives reads.
+ALTER POLICY "Active department users read chat messages"
+  ON public.class_chat_messages
+  USING (
+    (SELECT public.current_user_role()) = ANY (
+      ARRAY['student'::text, 'teacher'::text, 'department_admin'::text, 'super_admin'::text]
+    )
+  );
+
+ALTER POLICY "Active department users read directives"
+  ON public.teacher_directives
+  USING (
+    (SELECT public.current_user_role()) = ANY (
+      ARRAY['student'::text, 'teacher'::text, 'department_admin'::text, 'super_admin'::text]
+    )
+  );
+
 -- Academic sessions: separate anon and authenticated policies to avoid overlap.
 DROP POLICY IF EXISTS "Anyone can view active academic sessions" ON public.academic_sessions;
 DROP POLICY IF EXISTS "Authenticated staff can view all academic sessions" ON public.academic_sessions;
