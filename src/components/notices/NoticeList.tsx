@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import { supabase } from '../../lib/supabase/client';
 import { Notice, UserProfile } from '../../types';
 import { 
@@ -59,6 +60,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
 
   // Admin Create/Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const closeNoticeModal = useBackDismiss(isModalOpen, () => setIsModalOpen(false));
   const [editingNotice, setEditingNotice] = useState<Notice | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -151,7 +153,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
     setNotices((current) => editingNotice
       ? current.map((notice) => notice.id === saved.id ? saved : notice)
       : [saved, ...current]);
-    setIsModalOpen(false);
+    closeNoticeModal();
   };
 
   return (
@@ -314,7 +316,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => closeNoticeModal()}
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -390,7 +392,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => closeNoticeModal()}
                   className="px-3.5 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
                 >
                   বাতিল
