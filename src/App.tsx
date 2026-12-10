@@ -131,7 +131,7 @@ export default function App() {
         setShowChangePasswordModal(true);
         // Defer the profile query until Supabase finishes its auth-state callback.
         recoveryTimer = setTimeout(() => {
-          void restoreSession(eventVersion);
+          void restoreSession(eventVersion, session?.user ?? null);
         }, 0);
       }
     });
