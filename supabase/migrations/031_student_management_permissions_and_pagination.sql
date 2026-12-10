@@ -1,5 +1,5 @@
--- Allow active teachers to manage ordinary student records, while keeping
--- administrator-role changes and privileged account status changes protected.
+-- Allow active teachers to manage student records only through scoped RPCs,
+-- while keeping direct profile-table access and privileged account changes protected.
 -- Add a bounded, server-side student page with attendance aggregates so the UI
 -- never downloads the entire attendance history for every student.
 
@@ -8,7 +8,7 @@ BEGIN;
 DROP POLICY IF EXISTS "Users update own profile or authorized admins update ordinary a"
   ON public.profiles;
 
-CREATE POLICY "Users update own profile and staff update permitted profiles"
+CREATE POLICY "Users update own profile and admins update ordinary profiles"
   ON public.profiles
   FOR UPDATE
   TO authenticated
