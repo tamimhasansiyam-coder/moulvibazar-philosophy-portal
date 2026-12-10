@@ -63,9 +63,21 @@ jobs:
             now(), now()
           ) ON CONFLICT (id) DO NOTHING;
 
-          UPDATE public.profiles
-          SET role = 'super_admin', status = 'active'
-          WHERE id = 'a0000000-0000-0000-0000-000000000001';
+          -- Migration 001 defines no auth.users -> profiles creation trigger.
+          -- Seed the linked profile explicitly in this disposable CI database.
+          INSERT INTO public.profiles (id, full_name, email, role, status)
+          VALUES (
+            'a0000000-0000-0000-0000-000000000001',
+            'CI Super Admin',
+            'ci-super-admin@local.test',
+            'super_admin',
+            'active'
+          )
+          ON CONFLICT (id) DO UPDATE
+          SET full_name = EXCLUDED.full_name,
+              email = EXCLUDED.email,
+              role = EXCLUDED.role,
+              status = EXCLUDED.status;
 
           """
           migration.write_text(source.replace(marker, fixture + marker), encoding="utf-8")
