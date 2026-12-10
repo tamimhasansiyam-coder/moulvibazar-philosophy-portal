@@ -426,7 +426,13 @@ CREATE TRIGGER guard_course_offerings_department_admin
 BEFORE INSERT OR UPDATE OR DELETE ON public.course_offerings
 FOR EACH ROW EXECUTE FUNCTION public.guard_department_academic_configuration_write();
 
+-- Migration 033 splits staff course writes into permissive INSERT/UPDATE/DELETE
+-- policies. Remove all three before installing the final Department Admin-only
+-- policy; otherwise PostgreSQL OR-combines them and teachers retain write access.
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
+DROP POLICY IF EXISTS "Active staff can insert courses" ON public.courses;
+DROP POLICY IF EXISTS "Active staff can update courses" ON public.courses;
+DROP POLICY IF EXISTS "Active staff can delete courses" ON public.courses;
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 CREATE POLICY "Department admins manage courses"
 ON public.courses
@@ -439,7 +445,10 @@ WITH CHECK (public.is_department_admin());
 
 -- RLS policies are permissive (OR-combined), so each overlapping policy must
 -- independently preserve the private Super Admin boundary.
+-- Migration 030 creates a separate permissive SELECT policy. Remove it so the
+-- final private-Super-Admin rule is expressed by exactly one policy.
 DROP POLICY IF EXISTS "Users read own profile or admins read all" ON public.profiles;
+DROP POLICY IF EXISTS "Users read own profile and active staff read ordinary profiles" ON public.profiles;
 CREATE POLICY "Users read own profile or admins read non-super-admin profiles"
 ON public.profiles
 FOR SELECT
@@ -461,7 +470,12 @@ USING (
   OR public.is_super_admin()
 );
 
+-- Migration 033 replaces the old ALL policy with three permissive write policies.
+-- Drop those split policies too, or they OR-bypass the private-row condition below.
 DROP POLICY IF EXISTS "Admins manage teachers" ON public.teachers;
+DROP POLICY IF EXISTS "Admins can insert teachers" ON public.teachers;
+DROP POLICY IF EXISTS "Admins can update teachers" ON public.teachers;
+DROP POLICY IF EXISTS "Admins can delete teachers" ON public.teachers;
 CREATE POLICY "Department admins manage non-private teachers and developer manages all"
 ON public.teachers
 FOR ALL
