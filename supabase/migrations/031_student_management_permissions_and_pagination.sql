@@ -16,10 +16,6 @@ CREATE POLICY "Users update own profile and staff update permitted profiles"
     id = (SELECT auth.uid())
     OR (SELECT public.is_super_admin())
     OR (
-      role = 'student'
-      AND (SELECT public.current_user_role()) = 'teacher'
-    )
-    OR (
       (SELECT public.is_department_admin())
       AND role <> ALL (ARRAY['department_admin'::text, 'super_admin'::text])
     )
@@ -28,19 +24,10 @@ CREATE POLICY "Users update own profile and staff update permitted profiles"
     id = (SELECT auth.uid())
     OR (SELECT public.is_super_admin())
     OR (
-      role = 'student'
-      AND (SELECT public.current_user_role()) = 'teacher'
-    )
-    OR (
       (SELECT public.is_department_admin())
       AND role <> ALL (ARRAY['department_admin'::text, 'super_admin'::text])
     )
   );
-
--- The existing editor updates these academic identity fields, but the previous
--- column grants omitted them, causing valid profile edits to fail at Postgres.
-GRANT UPDATE (roll_number, reg_number, session, batch, semester)
-  ON TABLE public.profiles TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.guard_profile_role_and_status_changes()
 RETURNS trigger
@@ -152,6 +139,69 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+-- Teachers and administrators update students through this narrowly scoped
+-- SECURITY DEFINER RPC. Teachers do not receive direct SELECT/UPDATE access to
+-- other profiles, and this function never accepts email, address, role, or department.
+CREATE OR REPLACE FUNCTION public.update_student_profile(
+  p_student_id UUID,
+  p_full_name TEXT,
+  p_roll_number TEXT,
+  p_reg_number TEXT,
+  p_session TEXT,
+  p_batch TEXT,
+  p_year TEXT,
+  p_phone TEXT,
+  p_guardian_phone TEXT,
+  p_status TEXT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $function$
+DECLARE
+  actor_role TEXT;
+BEGIN
+  actor_role := public.current_user_role();
+  IF actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+    RAISE EXCEPTION 'You are not authorized to update student records.';
+  END IF;
+
+  IF p_status NOT IN ('active', 'inactive') THEN
+    RAISE EXCEPTION 'Student status must be active or inactive.';
+  END IF;
+
+  IF NULLIF(BTRIM(p_full_name), '') IS NULL THEN
+    RAISE EXCEPTION 'Student name cannot be empty.';
+  END IF;
+
+  UPDATE public.profiles
+  SET
+    full_name = BTRIM(p_full_name),
+    roll_number = NULLIF(BTRIM(COALESCE(p_roll_number, '')), ''),
+    reg_number = NULLIF(BTRIM(COALESCE(p_reg_number, '')), ''),
+    session = NULLIF(BTRIM(COALESCE(p_session, '')), ''),
+    batch = NULLIF(BTRIM(COALESCE(p_batch, '')), ''),
+    semester = NULLIF(BTRIM(COALESCE(p_year, '')), ''),
+    phone = NULLIF(BTRIM(COALESCE(p_phone, '')), ''),
+    guardian_phone = NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), ''),
+    status = p_status,
+    updated_at = NOW()
+  WHERE id = p_student_id
+    AND role = 'student'
+    AND status IS DISTINCT FROM 'pending';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Student account was not found or is not eligible for staff management.';
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.update_student_profile(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.update_student_profile(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
+  TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_student_management_page(
   p_search TEXT DEFAULT NULL,
