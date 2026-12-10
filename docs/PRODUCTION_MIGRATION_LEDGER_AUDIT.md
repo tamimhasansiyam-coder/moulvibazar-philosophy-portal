@@ -18,6 +18,10 @@ The report RPC previously returned 0% when a student had no recorded classes, an
 
 The current Production `attendance_settings` row is configured with a 100% minimum attendance threshold and a 0.00 late-credit weight. This may be intentional test configuration; it was not changed. The README was corrected not to claim a fixed 75% default or a universal National University requirement. The Department Admin should confirm the institution's approved threshold and late-credit policy before real attendance records are entered.
 
+## Demo seed data
+
+The previous `supabase/seed.sql` contained sample courses, old semester labels, a hard-coded 75% attendance threshold, placeholder contact details, and demo notices/routines. It could conflict with the requirement that teachers and Department Admins manage real academic data manually. The default seed file is now intentionally empty; no Production rows were changed. Historical migration 017 also contains legacy course seed statements and must not be replayed as part of a blind migration push.
+
 ## Capacity verification boundary
 
 The current Production fixture has six profiles: one Department Admin, one Teacher, one designated Developer, and three Students. The candidate code adds server-side filtering, 50-row student-management pages, 500-row attendance/report batches, and bounded attendance-session loading. This is an architectural improvement for the expected 600–700 students, but no synthetic 700-student dataset or concurrent-user load test was run against Production. Do not present the portal as having passed a 700-user capacity test. A separate isolated load test should be performed before a large-scale rollout.
