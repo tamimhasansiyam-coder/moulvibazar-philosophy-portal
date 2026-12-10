@@ -489,7 +489,11 @@ WITH CHECK (
   OR (public.is_department_admin() AND NOT is_private)
 );
 
+-- Migration 033 introduced separate public/authenticated read policies. Both
+-- expose private active rows unless removed before the final non-private policy.
 DROP POLICY IF EXISTS "Public can view active teachers" ON public.teachers;
+DROP POLICY IF EXISTS "Anon can view active teachers" ON public.teachers;
+DROP POLICY IF EXISTS "Authenticated users can view active teachers or all as admins" ON public.teachers;
 DROP POLICY IF EXISTS "Hide private Developer teacher directory row" ON public.teachers;
 CREATE POLICY "Public can view active non-private teachers"
 ON public.teachers
