@@ -62,21 +62,23 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
     }
 
     setIsSubmitting(true);
-    const result = await signUpStudent(formData);
-    setIsSubmitting(false);
-
-    if (!result.success) {
-      setErrorMsg(result.message);
-      return;
+    try {
+      const result = await signUpStudent(formData);
+      if (!result.success) {
+        setErrorMsg(result.message);
+        return;
+      }
+      if (result.user) {
+        setSuccessMsg('নিবন্ধন সম্পন্ন হয়েছে।');
+        window.setTimeout(() => onSuccess(result.user!), 700);
+        return;
+      }
+      setSuccessMsg(result.message || 'নিবন্ধন গ্রহণ করা হয়েছে। ইমেইল যাচাই সম্পন্ন হলে লগইন করুন।');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'নিবন্ধন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (result.user) {
-      setSuccessMsg('নিবন্ধন সম্পন্ন হয়েছে।');
-      window.setTimeout(() => onSuccess(result.user!), 700);
-      return;
-    }
-
-    setSuccessMsg(result.message || 'নিবন্ধন গ্রহণ করা হয়েছে। ইমেইল যাচাই সম্পন্ন হলে লগইন করুন।');
   };
 
   return (
