@@ -23,6 +23,9 @@ DECLARE
   record_count INTEGER;
   distinct_student_count INTEGER;
   existing_offering_id UUID;
+  offering_session_name TEXT;
+  offering_year SMALLINT;
+  offering_year_label TEXT;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin() THEN
     RAISE EXCEPTION 'Only an authorized department staff account can manage attendance.';
@@ -40,11 +43,20 @@ BEGIN
     RAISE EXCEPTION 'Select a course offering with its academic session and year.';
   END IF;
 
-  IF p_course_offering_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM public.course_offerings
-    WHERE id = p_course_offering_id AND course_id = p_course_id AND is_active = true
-  ) THEN
-    RAISE EXCEPTION 'The selected course offering is inactive or does not match the selected course.';
+  IF p_course_offering_id IS NOT NULL THEN
+    SELECT s.session_name, co.year
+      INTO offering_session_name, offering_year
+    FROM public.course_offerings co
+    JOIN public.academic_sessions s ON s.id = co.academic_session_id
+    WHERE co.id = p_course_offering_id AND co.course_id = p_course_id
+      AND co.is_active = true AND s.is_active = true;
+    IF offering_session_name IS NULL THEN
+      RAISE EXCEPTION 'The selected course offering is inactive or does not match the selected course.';
+    END IF;
+    offering_year_label := CASE offering_year WHEN 1 THEN '১ম বর্ষ' WHEN 2 THEN '২য় বর্ষ' WHEN 3 THEN '৩য় বর্ষ' ELSE '৪র্থ বর্ষ' END;
+    IF p_semester IS DISTINCT FROM offering_year_label THEN
+      RAISE EXCEPTION 'The selected year does not match the course offering.';
+    END IF;
   END IF;
 
   IF p_session_id IS NOT NULL THEN
@@ -73,6 +85,7 @@ BEGIN
     LEFT JOIN public.profiles student
       ON student.id = (item->>'student_id')::UUID
      AND student.role = 'student' AND student.status = 'active'
+     AND (p_course_offering_id IS NULL OR (student.session = offering_session_name AND student.semester = offering_year_label))
     WHERE student.id IS NULL
        OR COALESCE(item->>'status', '') NOT IN ('present', 'late', 'absent')
        OR length(COALESCE(item->>'note', '')) > 1000
