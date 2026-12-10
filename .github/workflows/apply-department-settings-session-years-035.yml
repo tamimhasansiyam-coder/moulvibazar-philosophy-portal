@@ -149,6 +149,21 @@ jobs:
                  OR has_function_privilege('anon','public.is_active_admin()','EXECUTE') THEN
                 RAISE EXCEPTION 'Internal authorization helpers must not be executable by anon.';
               END IF;
+              IF has_function_privilege('anon','public.is_admin()','EXECUTE')
+                 OR EXISTS (
+                   SELECT 1 FROM pg_policies
+                   WHERE schemaname='public' AND 'anon' = ANY(roles)
+                     AND (
+                       COALESCE(qual,'') ILIKE '%is_admin()%'
+                       OR COALESCE(qual,'') ILIKE '%is_super_admin()%'
+                       OR COALESCE(qual,'') ILIKE '%is_active_admin()%'
+                     )
+                 ) THEN
+                RAISE EXCEPTION 'Public read policies must not depend on privileged role helpers.';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='notice_comments' AND policyname='Admins can read all notice comments' AND cmd='SELECT') THEN
+                RAISE EXCEPTION 'Authenticated administrators must retain access to comments on draft notices.';
+              END IF;
               IF EXISTS (
                 SELECT 1
                 FROM pg_trigger t
