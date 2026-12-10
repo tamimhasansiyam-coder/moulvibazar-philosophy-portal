@@ -1,5 +1,5 @@
 -- Transactional tests for migration 031.
--- Run only after migrations 030 and 031 in a staging/test database.
+-- Run only after migrations 030 through 032 in a staging/test database.
 -- All data changes are rolled back at the end.
 
 BEGIN;
@@ -15,15 +15,6 @@ SELECT set_config(
 SET LOCAL ROLE authenticated;
 SELECT count(*) AS teacher_student_rows
 FROM public.get_student_management_page(NULL, NULL, NULL, 50, 0);
-
--- Teachers also need the least-privilege roster and attendance summaries to
--- perform daily attendance work after direct profile reads are restricted.
-SELECT count(*) AS teacher_attendance_roster_rows
-FROM public.get_attendance_student_roster(500, 0);
-SELECT count(*) AS teacher_attendance_summary_rows
-FROM public.get_attendance_session_summaries(
-  (SELECT COALESCE(array_agg(id), ARRAY[]::UUID[]) FROM public.attendance_sessions)
-);
 
 -- Teacher may change a student's account status, but may not change private
 -- or institution-controlled fields outside the allowed editor.
@@ -81,6 +72,24 @@ BEGIN
   END IF;
 END;
 $test$;
+RESET ROLE;
+
+-- Only the roles that can open the Attendance Manager may use its limited
+-- student roster and session summary RPCs.
+SELECT set_config(
+  'request.jwt.claim.sub',
+  (SELECT id::text FROM public.profiles
+   WHERE role = 'department_admin' AND status = 'active'
+   ORDER BY created_at LIMIT 1),
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT count(*) AS admin_attendance_roster_rows
+FROM public.get_attendance_student_roster(500, 0);
+SELECT count(*) AS admin_attendance_summary_rows
+FROM public.get_attendance_session_summaries(
+  (SELECT COALESCE(array_agg(id), ARRAY[]::UUID[]) FROM public.attendance_sessions)
+);
 RESET ROLE;
 
 -- A student must not enumerate the student-management RPC or alter academic
