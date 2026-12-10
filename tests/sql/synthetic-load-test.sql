@@ -5,8 +5,8 @@ BEGIN;
 DO $load_test$
 DECLARE
   developer_id UUID;
-  session_id UUID;
-  course_id UUID;
+  load_session_id UUID;
+  load_course_id UUID;
   student_rows BIGINT;
   total_rows BIGINT;
   session_rows BIGINT;
@@ -28,11 +28,11 @@ BEGIN
 
   INSERT INTO public.academic_sessions (session_name, available_years, is_active)
   VALUES ('LOAD-TEST-2026', ARRAY[1]::SMALLINT[], TRUE)
-  RETURNING id INTO session_id;
+  RETURNING id INTO load_session_id;
 
   INSERT INTO public.courses (code, title, semester, credits)
   VALUES ('LOAD-PHI-001', 'Synthetic Load Test Course', '১ম বর্ষ', 3.0)
-  RETURNING id INTO course_id;
+  RETURNING id INTO load_course_id;
 
   -- Auth trigger creates each linked pending student profile.
   INSERT INTO auth.users (
@@ -78,7 +78,7 @@ BEGIN
   )
   SELECT
     DATE '2026-01-01' + g,
-    course_id,
+    load_course_id,
     'Synthetic Load Test Course',
     '১ম বর্ষ',
     '10:00',
@@ -92,8 +92,7 @@ BEGIN
   SELECT
     attendance_session.id,
     student.id,
-    CASE ((student.roll_number::TEXT ~ '[0-9]+$')::INTEGER
-          + row_number() OVER (PARTITION BY attendance_session.id ORDER BY student.id)::INTEGER) % 10
+    CASE (substring(student.roll_number FROM '[0-9]+
       WHEN 0 THEN 'late'
       WHEN 1 THEN 'absent'
       ELSE 'present'
@@ -101,14 +100,14 @@ BEGIN
     developer_id
   FROM public.attendance_sessions attendance_session
   CROSS JOIN public.profiles student
-  WHERE attendance_session.course_id = course_id
+  WHERE attendance_session.course_id = load_course_id
     AND attendance_session.course_title = 'Synthetic Load Test Course'
     AND student.email LIKE 'load-%@local.test';
 
   SELECT count(*) INTO total_rows
   FROM public.attendance_records record
   JOIN public.attendance_sessions attendance_session ON attendance_session.id = record.session_id
-  WHERE attendance_session.course_id = course_id;
+  WHERE attendance_session.course_id = load_course_id;
 
   IF total_rows <> 21000 THEN
     RAISE EXCEPTION 'Expected 21,000 synthetic attendance records; found %.', total_rows;
@@ -166,7 +165,97 @@ BEGIN
   FROM public.get_attendance_session_summaries(
     ARRAY(
       SELECT id FROM public.attendance_sessions
-      WHERE course_id = course_id
+      WHERE course_id = load_course_id
+        AND course_title = 'Synthetic Load Test Course'
+    )
+  );
+
+  IF session_rows <> 30 OR total_rows <> 21000 THEN
+    RAISE EXCEPTION 'Attendance session summaries mismatch: sessions %, records %.',
+      session_rows, total_rows;
+  END IF;
+
+  RAISE NOTICE 'LOAD_TEST PASS students=700 classes=30 attendance_rows=21000 sessions=%',
+    session_rows;
+END;
+$load_test$;
+
+ROLLBACK;
+)::INTEGER
+          + row_number() OVER (PARTITION BY attendance_session.id ORDER BY student.id)::INTEGER) % 10
+      WHEN 0 THEN 'late'
+      WHEN 1 THEN 'absent'
+      ELSE 'present'
+    END,
+    developer_id
+  FROM public.attendance_sessions attendance_session
+  CROSS JOIN public.profiles student
+  WHERE attendance_session.course_id = load_course_id
+    AND attendance_session.course_title = 'Synthetic Load Test Course'
+    AND student.email LIKE 'load-%@local.test';
+
+  SELECT count(*) INTO total_rows
+  FROM public.attendance_records record
+  JOIN public.attendance_sessions attendance_session ON attendance_session.id = record.session_id
+  WHERE attendance_session.course_id = load_course_id;
+
+  IF total_rows <> 21000 THEN
+    RAISE EXCEPTION 'Expected 21,000 synthetic attendance records; found %.', total_rows;
+  END IF;
+
+  -- Verify the first and second pages of the server-side student list.
+  FOR iteration IN 1..3 LOOP
+    started_at := clock_timestamp();
+    SELECT count(*), max(total_count)
+      INTO student_rows, max_total
+    FROM public.get_student_management_page('Load Student', 'LOAD-TEST-2026', '১ম বর্ষ', 500, 0);
+    elapsed_ms := EXTRACT(EPOCH FROM clock_timestamp() - started_at) * 1000;
+    IF student_rows <> 500 OR max_total <> 700 THEN
+      RAISE EXCEPTION 'Student page 1 mismatch: rows %, total %.', student_rows, max_total;
+    END IF;
+    IF elapsed_ms > 15000 THEN
+      RAISE EXCEPTION 'Student page 1 exceeded 15s budget: % ms.', elapsed_ms;
+    END IF;
+    RAISE NOTICE 'LOAD_TEST student_page_1 iteration=% rows=% total=% elapsed_ms=%',
+      iteration, student_rows, max_total, round(elapsed_ms, 2);
+
+    started_at := clock_timestamp();
+    SELECT count(*), max(total_count)
+      INTO student_rows, max_total
+    FROM public.get_student_management_page('Load Student', 'LOAD-TEST-2026', '১ম বর্ষ', 500, 500);
+    elapsed_ms := EXTRACT(EPOCH FROM clock_timestamp() - started_at) * 1000;
+    IF student_rows <> 200 OR max_total <> 700 THEN
+      RAISE EXCEPTION 'Student page 2 mismatch: rows %, total %.', student_rows, max_total;
+    END IF;
+    IF elapsed_ms > 15000 THEN
+      RAISE EXCEPTION 'Student page 2 exceeded 15s budget: % ms.', elapsed_ms;
+    END IF;
+    RAISE NOTICE 'LOAD_TEST student_page_2 iteration=% rows=% total=% elapsed_ms=%',
+      iteration, student_rows, max_total, round(elapsed_ms, 2);
+
+    started_at := clock_timestamp();
+    SELECT count(*), max(total_count)
+      INTO student_rows, max_total
+    FROM public.get_attendance_report(
+      'LOAD-TEST-2026', '১ম বর্ষ', course_id, 'Load Student', 500, 0
+    );
+    elapsed_ms := EXTRACT(EPOCH FROM clock_timestamp() - started_at) * 1000;
+    IF student_rows <> 500 OR max_total <> 700 THEN
+      RAISE EXCEPTION 'Attendance report page 1 mismatch: rows %, total %.', student_rows, max_total;
+    END IF;
+    IF elapsed_ms > 15000 THEN
+      RAISE EXCEPTION 'Attendance report page 1 exceeded 15s budget: % ms.', elapsed_ms;
+    END IF;
+    RAISE NOTICE 'LOAD_TEST attendance_report_page_1 iteration=% rows=% total=% elapsed_ms=%',
+      iteration, student_rows, max_total, round(elapsed_ms, 2);
+  END LOOP;
+
+  SELECT count(*), sum(total_count)
+    INTO session_rows, total_rows
+  FROM public.get_attendance_session_summaries(
+    ARRAY(
+      SELECT id FROM public.attendance_sessions
+      WHERE course_id = load_course_id
         AND course_title = 'Synthetic Load Test Course'
     )
   );
