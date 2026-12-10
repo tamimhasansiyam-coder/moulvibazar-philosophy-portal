@@ -57,14 +57,27 @@ export const AcademicSessionManagement: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [extendedSchema, setExtendedSchema] = useState(true);
 
   const refresh = async () => {
     try {
       if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
-      const { data, error: queryError } = await supabase
+      let { data, error: queryError } = await supabase
         .from('academic_sessions')
         .select('id,session_name,is_active,available_years,start_date,end_date,notes,is_current')
         .order('session_name', { ascending: false });
+      if (queryError && /available_years|start_date|end_date|notes|is_current|schema cache/i.test(queryError.message)) {
+        setExtendedSchema(false);
+        const legacy = await supabase.from('academic_sessions')
+          .select('id,session_name,is_active')
+          .order('session_name', { ascending: false });
+        data = (legacy.data || []).map((item: any) => ({
+          ...item, available_years: [1, 2, 3, 4], start_date: null, end_date: null, notes: null, is_current: false,
+        })) as any;
+        queryError = legacy.error;
+      } else if (!queryError) {
+        setExtendedSchema(true);
+      }
       if (queryError) throw queryError;
       setSessions((data || []).map((item: any) => ({
         ...item,
@@ -110,16 +123,15 @@ export const AcademicSessionManagement: React.FC = () => {
     setError('');
     setNotice('');
     try {
-      const { error: saveError } = await supabase.rpc('manage_academic_session_v2', {
-        p_action: 'save',
-        p_session_id: editingId,
-        p_session_name: form.session_name.trim(),
-        p_available_years: form.available_years,
-        p_start_date: form.start_date || null,
-        p_end_date: form.end_date || null,
-        p_notes: form.notes.trim() || null,
-        p_is_current: form.is_current,
-      });
+      const { error: saveError } = extendedSchema
+        ? await supabase.rpc('manage_academic_session_v2', {
+            p_action: 'save', p_session_id: editingId, p_session_name: form.session_name.trim(),
+            p_available_years: form.available_years, p_start_date: form.start_date || null,
+            p_end_date: form.end_date || null, p_notes: form.notes.trim() || null, p_is_current: form.is_current,
+          })
+        : await supabase.rpc('manage_academic_session', {
+            p_action: 'save', p_session_id: editingId, p_session_name: form.session_name.trim(),
+          });
       if (saveError) throw saveError;
       resetForm();
       setNotice('সেশনের তথ্য সংরক্ষণ করা হয়েছে।');
@@ -154,10 +166,9 @@ export const AcademicSessionManagement: React.FC = () => {
     setError('');
     setNotice('');
     try {
-      const { error: actionError } = await supabase.rpc('manage_academic_session_v2', {
-        p_action: kind,
-        p_session_id: item.id,
-      });
+      const { error: actionError } = extendedSchema
+        ? await supabase.rpc('manage_academic_session_v2', { p_action: kind, p_session_id: item.id })
+        : await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: item.id });
       if (actionError) throw actionError;
       if (editingId === item.id) resetForm();
       setNotice(kind === 'delete' ? 'সেশন মুছে ফেলা হয়েছে।' : kind === 'archive' ? 'সেশন আর্কাইভ করা হয়েছে।' : 'সেশন আবার সক্রিয় হয়েছে।');
