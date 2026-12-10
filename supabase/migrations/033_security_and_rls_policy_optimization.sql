@@ -103,7 +103,7 @@ ALTER POLICY "Users can delete own comments; admins can delete any"
   ON public.notice_comments
   USING ((SELECT auth.uid()) = author_id OR (SELECT public.is_admin()));
 
-ALTER POLICY "Users can update own comments; admins can moderate all"
+ALTER POLICY "Users can update or delete own comments; admins can moderate all"
   ON public.notice_comments
   USING ((SELECT auth.uid()) = author_id OR (SELECT public.is_admin()))
   WITH CHECK (
