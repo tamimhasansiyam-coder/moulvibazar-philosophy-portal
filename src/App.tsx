@@ -96,8 +96,8 @@ export default function App() {
       }
     };
 
-    void restoreSession(authEventVersion);
-
+    // INITIAL_SESSION below is the single source of the initial restore.
+    // Calling restoreSession here as well duplicated the same auth/profile requests.
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
     const authListener = supabase?.auth.onAuthStateChange((event) => {
       authEventVersion += 1;
@@ -117,7 +117,7 @@ export default function App() {
         return;
       }
 
-      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
         // Defer Supabase queries until the auth-state callback has completed.
         recoveryTimer = setTimeout(() => {
           void restoreSession(eventVersion);
