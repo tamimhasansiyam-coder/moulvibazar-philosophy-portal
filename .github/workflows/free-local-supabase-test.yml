@@ -98,6 +98,11 @@ jobs:
           set -euo pipefail
           supabase db query -f tests/sql/local-schema-smoke.sql
 
+      - name: Verify security policy grants and RLS optimization
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/security_policy_optimization.sql
+
       - name: Verify teacher approval and directory synchronization
         run: |
           set -euo pipefail
