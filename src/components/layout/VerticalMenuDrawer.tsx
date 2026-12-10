@@ -219,7 +219,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              aria-label="মেনু বন্ধ করুন"
+              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
               title="মেনু বন্ধ করুন"
             >
               <X className="w-5 h-5" />
