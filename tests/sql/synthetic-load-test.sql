@@ -176,9 +176,21 @@ BEGIN
       session_rows, total_rows;
   END IF;
 
+  -- Remove only the synthetic fixture rows before the statement commits.
+  DELETE FROM public.attendance_sessions
+  WHERE course_id = load_course_id
+    AND course_title = 'Synthetic Load Test Course';
+
+  DELETE FROM auth.users
+  WHERE email LIKE 'load-%@local.test';
+
+  DELETE FROM public.courses
+  WHERE id = load_course_id;
+
+  DELETE FROM public.academic_sessions
+  WHERE id = load_session_id;
+
   RAISE NOTICE 'LOAD_TEST PASS students=700 classes=30 attendance_rows=21000 sessions=%',
     session_rows;
 END;
 $load_test$;
-
-ROLLBACK;
