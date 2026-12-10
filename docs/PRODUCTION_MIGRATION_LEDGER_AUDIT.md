@@ -14,6 +14,8 @@ Audit date: 2026-12-10
 
 The current Production fixture has six profiles: one Department Admin, one Teacher, one designated Developer, and three Students. The candidate code adds server-side filtering, 50-row student-management pages, 500-row attendance/report batches, and bounded attendance-session loading. This is an architectural improvement for the expected 600–700 students, but no synthetic 700-student dataset or concurrent-user load test was run against Production. Do not present the portal as having passed a 700-user capacity test. A separate isolated load test should be performed before a large-scale rollout.
 
+A separate remaining scale item is class chat: the current repository loads all chat sessions/directives and all messages for the selected session in one request. That is acceptable for a small initial dataset but may hit the PostgREST row cap or increase load as message history grows. Cursor-based message pagination and an older-message loading UI should be completed before high-volume class chat use.
+
 ## Current Developer identity invariant
 
 A read-only Production check on 2026-12-10 confirmed that the Developer bootstrap binding is complete, exactly one active Super Admin exists, and that account matches the immutable bootstrap binding. The existing Teacher Directory and Teacher Application privacy policies are confirmed as RESTRICTIVE. The repository's rollback-only `single_developer_super_admin.sql` regression script also completed without an SQL error. No Developer identifier is recorded in this report.
