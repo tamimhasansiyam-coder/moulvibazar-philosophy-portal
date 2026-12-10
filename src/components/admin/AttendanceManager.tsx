@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { loadAttendanceWorkspace, loadAttendanceSessionRecords, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
+import { loadAttendanceWorkspace, loadAttendanceSessionPage, loadAttendanceSessionRecords, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
 import { CourseOfferingSelect } from '../shared/CourseOfferingSelect';
@@ -46,6 +46,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
   const [sessionSummaries, setSessionSummaries] = useState<import('../../lib/attendance/repository').AttendanceSessionSummary[]>([]);
   const [totalSessionCount, setTotalSessionCount] = useState(0);
+  const [isLoadingMoreSessions, setIsLoadingMoreSessions] = useState(false);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
   const [attendanceDataError, setAttendanceDataError] = useState('');
   const [allStudents, setAllStudents] = useState<AttendanceStudent[]>([]);
@@ -339,6 +340,21 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       setTimeout(() => setMessage(null), 2000);
     } catch (error: unknown) {
       setMessage({ text: error instanceof Error ? error.message : 'হাজিরা সেশন মুছে ফেলা যায়নি।', type: 'error' });
+    }
+  };
+
+  const handleLoadMoreSessions = async () => {
+    if (isLoadingMoreSessions || sessions.length >= totalSessionCount) return;
+    setIsLoadingMoreSessions(true);
+    try {
+      const nextPage = await loadAttendanceSessionPage(sessions.length, 100, offerings);
+      setSessions((previous) => [...previous, ...nextPage.sessions]);
+      setSessionSummaries((previous) => [...previous, ...nextPage.sessionSummaries]);
+      setTotalSessionCount(nextPage.totalSessionCount);
+    } catch (error: unknown) {
+      setMessage({ text: error instanceof Error ? error.message : 'পুরোনো হাজিরা রেকর্ড লোড করা যায়নি।', type: 'error' });
+    } finally {
+      setIsLoadingMoreSessions(false);
     }
   };
 
@@ -710,6 +726,18 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   </div>
                 );
               })}
+            </div>
+          )}
+          {sessions.length < totalSessionCount && (
+            <div className="p-4 border-t border-stone-200 flex justify-center">
+              <button
+                type="button"
+                onClick={handleLoadMoreSessions}
+                disabled={isLoadingMoreSessions}
+                className="px-4 py-2 rounded-lg border border-stone-300 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
+              >
+                {isLoadingMoreSessions ? 'লোড হচ্ছে...' : 'আরও পুরোনো রেকর্ড দেখুন'}
+              </button>
             </div>
           )}
         </div>
