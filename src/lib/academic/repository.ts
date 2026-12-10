@@ -40,8 +40,8 @@ export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
     } : row;
   };
   return {
-    routines: (routines.data || []).map(mapAcademicRow) as ClassRoutine[],
-    materials: (materials.data || []).map((item) => ({
+    routines: (routines.data || []).filter((row: any) => !row.course_offering_id || offeringById.has(String(row.course_offering_id))).map(mapAcademicRow) as ClassRoutine[],
+    materials: (materials.data || []).filter((row: any) => !row.course_offering_id || offeringById.has(String(row.course_offering_id))).map((item) => ({
       ...mapAcademicRow(item),
       description: item.description || '',
     })) as StudyMaterial[],
