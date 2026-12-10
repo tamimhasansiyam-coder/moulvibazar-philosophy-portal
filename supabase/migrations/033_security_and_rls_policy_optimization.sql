@@ -25,6 +25,35 @@ REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon;
 ALTER FUNCTION public.guard_chat_message_update()
   SET search_path = pg_catalog, public;
 
+-- Remove obsolete broad policies left by the original baseline. These policies
+-- predate the privacy/session restrictions and their PUBLIC role scope can
+-- continue granting access even after narrower authenticated policies exist.
+DROP POLICY IF EXISTS "Users can read own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Authenticated users can post chat messages" ON public.class_chat_messages;
+DROP POLICY IF EXISTS "Users can delete their own messages, admins can moderate any"
+  ON public.class_chat_messages;
+
+-- Optimize the remaining baseline profile identity checks. Keep the original
+-- role/status equality checks, but evaluate auth.uid() once per statement.
+ALTER POLICY "Users can update own permitted profile fields"
+  ON public.profiles
+  USING ((SELECT auth.uid()) = id)
+  WITH CHECK (
+    (SELECT auth.uid()) = id
+    AND role = (
+      SELECT p.role FROM public.profiles AS p
+      WHERE p.id = (SELECT auth.uid())
+    )
+    AND status = (
+      SELECT p.status FROM public.profiles AS p
+      WHERE p.id = (SELECT auth.uid())
+    )
+  );
+
+ALTER POLICY "Service role / Registration profile insert"
+  ON public.profiles
+  WITH CHECK ((SELECT auth.uid()) = id);
+
 -- RLS init-plan optimizations for identity and role helper calls.
 ALTER POLICY "Students can view their own attendance records"
   ON public.attendance_records
