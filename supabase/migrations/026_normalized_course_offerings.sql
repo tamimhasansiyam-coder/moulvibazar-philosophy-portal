@@ -249,12 +249,27 @@ BEGIN
       RETURNING id INTO saved_id;
     END IF;
   ELSIF p_action IN ('archive', 'restore') THEN
+    SELECT course_id, academic_session_id, year
+      INTO old_course_id, old_session_id, old_year
+    FROM public.course_offerings WHERE id = p_offering_id FOR UPDATE;
+    IF old_course_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
+    IF p_action = 'restore' AND NOT EXISTS (
+      SELECT 1 FROM public.course_offerings o
+      JOIN public.courses c ON c.id = o.course_id
+      JOIN public.academic_sessions s ON s.id = o.academic_session_id
+      WHERE o.id = p_offering_id AND c.is_active = true AND s.is_active = true
+    ) THEN
+      RAISE EXCEPTION 'Restore the catalog course and academic session before restoring this offering.';
+    END IF;
     UPDATE public.course_offerings
     SET is_active = (p_action = 'restore'), updated_at = now()
     WHERE id = p_offering_id
     RETURNING id INTO saved_id;
-    IF saved_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
   ELSIF p_action = 'delete' THEN
+    SELECT course_id, academic_session_id, year
+      INTO old_course_id, old_session_id, old_year
+    FROM public.course_offerings WHERE id = p_offering_id FOR UPDATE;
+    IF old_course_id IS NULL THEN RAISE EXCEPTION 'Course offering not found.'; END IF;
     IF EXISTS (SELECT 1 FROM public.attendance_sessions WHERE course_offering_id = p_offering_id)
        OR EXISTS (SELECT 1 FROM public.class_routines WHERE course_offering_id = p_offering_id)
        OR EXISTS (SELECT 1 FROM public.study_materials WHERE course_offering_id = p_offering_id) THEN
