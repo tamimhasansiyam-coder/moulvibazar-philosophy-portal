@@ -108,16 +108,79 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
   };
 }
 
+export async function loadAttendanceSessionPage(
+  offset: number,
+  limit: number,
+  offerings: CourseOffering[]
+): Promise<{
+  sessions: AttendanceSession[];
+  sessionSummaries: AttendanceSessionSummary[];
+  totalSessionCount: number;
+}> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+  const pageSize = Math.min(Math.max(Math.floor(limit), 1), 100);
+  const safeOffset = Math.max(Math.floor(offset), 0);
+  const { data, error, count } = await supabase
+    .from('attendance_sessions')
+    .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at,course_offering_id', { count: 'exact' })
+    .order('class_date', { ascending: false })
+    .order('start_time', { ascending: false })
+    .range(safeOffset, safeOffset + pageSize - 1);
+  if (error) throw error;
+
+  const offeringById = new Map<string, any>(offerings.map((item) => [item.id, item]));
+  const sessions: AttendanceSession[] = (data || []).map((row: any) => ({
+    id: String(row.id),
+    class_date: String(row.class_date),
+    course_id: String(row.course_id),
+    course_title: String(row.course_title),
+    semester: String(row.semester),
+    course_offering_id: row.course_offering_id ? String(row.course_offering_id) : null,
+    academic_session_id: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.academic_session_id : undefined,
+    academic_session: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.session.session_name : undefined,
+    year: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.year : undefined,
+    start_time: String(row.start_time),
+    creator_id: String(row.creator_id || ''),
+    late_credit_rule: Number(row.late_credit_rule ?? 0.5),
+    created_at: String(row.created_at),
+  }));
+
+  const sessionIds = sessions.map((session) => session.id);
+  const summaryResult = sessionIds.length
+    ? await supabase.rpc('get_attendance_session_summaries', { p_session_ids: sessionIds })
+    : { data: [], error: null };
+  if (summaryResult.error) throw summaryResult.error;
+
+  return {
+    sessions,
+    sessionSummaries: (summaryResult.data || []).map((row: any) => ({
+      session_id: String(row.session_id),
+      present_count: Number(row.present_count || 0),
+      late_count: Number(row.late_count || 0),
+      absent_count: Number(row.absent_count || 0),
+      total_count: Number(row.total_count || 0),
+    })),
+    totalSessionCount: count || 0,
+  };
+}
+
 export async function loadAttendanceSessionRecords(sessionId: string): Promise<AttendanceRecord[]> {
   if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
-  const { data, error } = await supabase
-    .from('attendance_records')
-    .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at')
-    .eq('session_id', sessionId)
-    .order('student_id', { ascending: true })
-    .range(0, 999);
-  if (error) throw error;
-  return (data || []).map((row: any) => ({
+  const rows: any[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('attendance_records')
+      .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at')
+      .eq('session_id', sessionId)
+      .order('student_id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const pageRows = data || [];
+    rows.push(...pageRows);
+    if (pageRows.length < pageSize) break;
+  }
+  return rows.map((row: any) => ({
     id: String(row.id),
     session_id: String(row.session_id),
     student_id: String(row.student_id),
