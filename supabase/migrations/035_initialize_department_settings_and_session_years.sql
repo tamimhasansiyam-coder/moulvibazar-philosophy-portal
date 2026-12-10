@@ -696,6 +696,10 @@ REVOKE ALL ON FUNCTION public.guard_profile_role_and_status_changes()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.prevent_super_admin_bootstrap_state_mutation()
   FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.prevent_self_role_escalation()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.protect_profile_privileges()
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.set_academic_content_author()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.set_chat_academic_author_metadata()
