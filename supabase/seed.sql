@@ -52,6 +52,15 @@ INSERT INTO public.notices (id, title, body, author_id, author_name, is_importan
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- The seed runner uses the trusted postgres connection. Supply the disposable
+-- bootstrap Developer identity only while the author-enforcing trigger runs.
+-- This does not create an Auth session or change any stored account data.
+SELECT set_config(
+  'request.jwt.claim.sub',
+  'a0000000-0000-0000-0000-000000000001',
+  false
+);
+
 -- 4. Initial Class Routines
 INSERT INTO public.class_routines (id, day_of_week, start_time, end_time, course_code, course_title, teacher_name, room_number, semester, is_published, author_id) VALUES
 ('e0000000-0000-0000-0000-000000000001', 'রবিবার', '১০:০০', '১১:০০', 'PHIL-101', 'দর্শনের ভূমিকা', 'প্রভাষক, দর্শন বিভাগ', 'কক্ষ ২০৪ (কলা ভবন)', '১ম বর্ষ / ১ম সেমিস্টার', true, 'a0000000-0000-0000-0000-000000000001'),
@@ -59,3 +68,7 @@ INSERT INTO public.class_routines (id, day_of_week, start_time, end_time, course
 ('e0000000-0000-0000-0000-000000000003', 'সোমবার', '১০:০০', '১১:০০', 'PHIL-102', 'যুক্তিবিদ্যা', 'সহযোগী অধ্যাপক, দর্শন বিভাগ', 'কক্ষ ২০৪ (কলা ভবন)', '১ম বর্ষ / ২য় সেমিস্টার', true, 'a0000000-0000-0000-0000-000000000001'),
 ('e0000000-0000-0000-0000-000000000004', 'মঙ্গলবার', '১১:০০', '১২:০০', 'PHIL-301', 'মুসলিম দর্শন ও সংস্কৃতি', 'বিভাগীয় প্রধান', 'কক্ষ ২০৪ (কলা ভবন)', '৩য় বর্ষ / ৫ম সেমিস্টার', true, 'a0000000-0000-0000-0000-000000000001')
 ON CONFLICT (id) DO NOTHING;
+
+-- Clear the synthetic claim immediately after the protected seed operation.
+SELECT set_config('request.jwt.claim.sub', '', false);
+
