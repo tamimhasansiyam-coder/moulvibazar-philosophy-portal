@@ -25,6 +25,8 @@ import {
   Search 
 } from 'lucide-react';
 
+type AttendanceStudent = Pick<UserProfile, 'id' | 'full_name' | 'roll_number' | 'reg_number' | 'session' | 'semester'>;
+
 interface AttendanceManagerProps {
   currentUser: UserProfile;
 }
@@ -44,7 +46,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
   const [attendanceDataError, setAttendanceDataError] = useState('');
-  const [allStudents, setAllStudents] = useState<UserProfile[]>([]);
+  const [allStudents, setAllStudents] = useState<AttendanceStudent[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentsLoadError, setStudentsLoadError] = useState('');
   useEffect(() => {
@@ -76,10 +78,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
+        .select('id,full_name,roll_number,reg_number,session,semester')
         .eq('role', 'student')
         .eq('status', 'active')
-        .order('created_at', { ascending: true });
+        .order('roll_number', { ascending: true });
 
       if (cancelled) return;
       if (error) {
@@ -88,24 +90,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
         return;
       }
 
-      const activeStudents: UserProfile[] = (data || []).map((row: any) => ({
+      const activeStudents: AttendanceStudent[] = (data || []).map((row: any) => ({
         id: String(row.id),
         full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined,
         reg_number: row.reg_number ? String(row.reg_number) : undefined,
         session: row.session ? String(row.session) : undefined,
-        batch: row.batch ? String(row.batch) : undefined,
         semester: row.semester ? String(row.semester) : undefined,
-        department: String(row.department || 'দর্শন বিভাগ'),
-        email: String(row.email || ''),
-        phone: row.phone ? String(row.phone) : undefined,
-        guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
-        address: row.address ? String(row.address) : undefined,
-        role: 'student',
-        status: 'active',
-        is_verified: false,
-        created_at: String(row.created_at || new Date().toISOString()),
-        updated_at: String(row.updated_at || new Date().toISOString()),
       }));
 
       setAllStudents(activeStudents);
