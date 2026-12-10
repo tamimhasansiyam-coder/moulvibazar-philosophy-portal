@@ -1,0 +1,376 @@
+-- 035: Restore first-run department settings and make session/year planning explicit.
+BEGIN;
+
+-- A single department-wide attendance policy is expected by all attendance workflows.
+CREATE UNIQUE INDEX IF NOT EXISTS attendance_settings_singleton_uidx
+  ON public.attendance_settings ((true));
+
+ALTER TABLE public.academic_sessions
+  ADD COLUMN IF NOT EXISTS available_years SMALLINT[] NOT NULL DEFAULT ARRAY[1,2,3,4]::SMALLINT[],
+  ADD COLUMN IF NOT EXISTS start_date DATE,
+  ADD COLUMN IF NOT EXISTS end_date DATE,
+  ADD COLUMN IF NOT EXISTS notes TEXT,
+  ADD COLUMN IF NOT EXISTS is_current BOOLEAN NOT NULL DEFAULT FALSE;
+
+DO $constraints$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.academic_sessions'::regclass
+      AND conname = 'academic_sessions_available_years_check'
+  ) THEN
+    ALTER TABLE public.academic_sessions
+      ADD CONSTRAINT academic_sessions_available_years_check
+      CHECK (
+        cardinality(available_years) BETWEEN 1 AND 4
+        AND available_years <@ ARRAY[1,2,3,4]::SMALLINT[]
+      );
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.academic_sessions'::regclass
+      AND conname = 'academic_sessions_date_range_check'
+  ) THEN
+    ALTER TABLE public.academic_sessions
+      ADD CONSTRAINT academic_sessions_date_range_check
+      CHECK (start_date IS NULL OR end_date IS NULL OR start_date <= end_date);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.academic_sessions'::regclass
+      AND conname = 'academic_sessions_notes_length_check'
+  ) THEN
+    ALTER TABLE public.academic_sessions
+      ADD CONSTRAINT academic_sessions_notes_length_check
+      CHECK (notes IS NULL OR length(notes) <= 1000);
+  END IF;
+END
+$constraints$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS academic_sessions_single_current_uidx
+  ON public.academic_sessions ((is_current))
+  WHERE is_active = TRUE AND is_current = TRUE;
+
+-- Restore safe defaults on a freshly reset database. Existing administrator edits are never overwritten.
+INSERT INTO public.attendance_settings (
+  late_credit_weight, min_attendance_threshold, department_name,
+  head_of_department, contact_email, contact_phone
+)
+SELECT 0.50, 75, 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ',
+       'বিভাগীয় প্রধান', 'philosophy.mgc@gmail.com', '+8801712345678'
+WHERE NOT EXISTS (SELECT 1 FROM public.attendance_settings);
+
+INSERT INTO public.site_public_info (id)
+VALUES (1)
+ON CONFLICT (id) DO NOTHING;
+
+-- Safe self-healing for a missing settings row. Only active Department Admins and the
+-- designated Super Admin can invoke this SECURITY DEFINER function.
+CREATE OR REPLACE FUNCTION public.ensure_department_settings()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth
+AS $function$
+DECLARE
+  actor_role TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'A signed-in administrator is required.';
+  END IF;
+
+  SELECT p.role INTO actor_role
+  FROM public.profiles p
+  WHERE p.id = auth.uid() AND p.status = 'active';
+
+  IF actor_role NOT IN ('department_admin', 'super_admin') OR actor_role IS NULL THEN
+    RAISE EXCEPTION 'Only an active department administrator can initialize department settings.';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('moulvibazar-philosophy-department-settings'));
+
+  INSERT INTO public.attendance_settings (
+    late_credit_weight, min_attendance_threshold, department_name,
+    head_of_department, contact_email, contact_phone
+  )
+  SELECT 0.50, 75, 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ',
+         'বিভাগীয় প্রধান', 'philosophy.mgc@gmail.com', '+8801712345678'
+  WHERE NOT EXISTS (SELECT 1 FROM public.attendance_settings);
+
+  INSERT INTO public.site_public_info (id)
+  VALUES (1)
+  ON CONFLICT (id) DO NOTHING;
+
+  RETURN TRUE;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.ensure_department_settings() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.ensure_department_settings() TO authenticated;
+
+-- Versioned RPC avoids ambiguous PostgREST overload resolution with the legacy 3-argument function.
+CREATE OR REPLACE FUNCTION public.manage_academic_session_v2(
+  p_action TEXT,
+  p_session_id UUID DEFAULT NULL,
+  p_session_name TEXT DEFAULT NULL,
+  p_available_years SMALLINT[] DEFAULT ARRAY[1,2,3,4]::SMALLINT[],
+  p_start_date DATE DEFAULT NULL,
+  p_end_date DATE DEFAULT NULL,
+  p_notes TEXT DEFAULT NULL,
+  p_is_current BOOLEAN DEFAULT FALSE
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth
+AS $function$
+DECLARE
+  actor_role TEXT;
+  saved_id UUID;
+  old_name TEXT;
+  clean_name TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'A signed-in account is required.'; END IF;
+
+  SELECT role INTO actor_role
+  FROM public.profiles
+  WHERE id = auth.uid() AND status = 'active';
+
+  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+    RAISE EXCEPTION 'Only active teachers and department administrators can manage sessions.';
+  END IF;
+
+  IF p_action = 'save' THEN
+    clean_name := NULLIF(trim(p_session_name), '');
+    IF clean_name IS NULL OR length(clean_name) < 4 OR length(clean_name) > 40 THEN
+      RAISE EXCEPTION 'Enter a valid academic session, e.g. 2023-2024.';
+    END IF;
+    IF p_available_years IS NULL OR cardinality(p_available_years) NOT BETWEEN 1 AND 4
+       OR NOT (p_available_years <@ ARRAY[1,2,3,4]::SMALLINT[])
+       OR cardinality(p_available_years) <> (
+         SELECT count(DISTINCT year_value)::INTEGER FROM unnest(p_available_years) AS year_value
+       ) THEN
+      RAISE EXCEPTION 'Select one or more unique valid years from 1st to 4th year.';
+    END IF;
+    IF p_start_date IS NOT NULL AND p_end_date IS NOT NULL AND p_start_date > p_end_date THEN
+      RAISE EXCEPTION 'The session end date cannot be earlier than its start date.';
+    END IF;
+    IF length(COALESCE(p_notes, '')) > 1000 THEN
+      RAISE EXCEPTION 'Session notes cannot exceed 1000 characters.';
+    END IF;
+
+    IF COALESCE(p_is_current, FALSE) THEN
+      UPDATE public.academic_sessions
+      SET is_current = FALSE, updated_at = now()
+      WHERE is_active = TRUE AND is_current = TRUE
+        AND id IS DISTINCT FROM p_session_id;
+    END IF;
+
+    IF p_session_id IS NULL THEN
+      INSERT INTO public.academic_sessions (
+        session_name, available_years, start_date, end_date, notes, is_current
+      )
+      VALUES (
+        clean_name, p_available_years, p_start_date, p_end_date,
+        NULLIF(trim(COALESCE(p_notes, '')), ''), COALESCE(p_is_current, FALSE)
+      )
+      RETURNING id INTO saved_id;
+    ELSE
+      SELECT session_name INTO old_name
+      FROM public.academic_sessions WHERE id = p_session_id FOR UPDATE;
+      IF old_name IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
+
+      UPDATE public.academic_sessions
+      SET session_name = clean_name,
+          available_years = p_available_years,
+          start_date = p_start_date,
+          end_date = p_end_date,
+          notes = NULLIF(trim(COALESCE(p_notes, '')), ''),
+          is_current = COALESCE(p_is_current, FALSE),
+          updated_at = now()
+      WHERE id = p_session_id
+      RETURNING id INTO saved_id;
+
+      IF old_name IS DISTINCT FROM clean_name THEN
+        UPDATE public.profiles
+        SET session = clean_name, updated_at = now()
+        WHERE session = old_name;
+      END IF;
+    END IF;
+  ELSIF p_action = 'archive' THEN
+    UPDATE public.academic_sessions
+    SET is_active = FALSE, is_current = FALSE, updated_at = now()
+    WHERE id = p_session_id RETURNING id INTO saved_id;
+    IF saved_id IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
+  ELSIF p_action = 'restore' THEN
+    UPDATE public.academic_sessions
+    SET is_active = TRUE, is_current = FALSE, updated_at = now()
+    WHERE id = p_session_id RETURNING id INTO saved_id;
+    IF saved_id IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
+  ELSIF p_action = 'delete' THEN
+    SELECT session_name INTO old_name
+    FROM public.academic_sessions WHERE id = p_session_id FOR UPDATE;
+    IF old_name IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
+
+    IF EXISTS (SELECT 1 FROM public.profiles WHERE session = old_name)
+       OR EXISTS (SELECT 1 FROM public.course_offerings WHERE academic_session_id = p_session_id) THEN
+      RAISE EXCEPTION 'This session is linked to student or course records. Archive it instead; history is preserved.';
+    END IF;
+
+    DELETE FROM public.academic_sessions WHERE id = p_session_id;
+    saved_id := p_session_id;
+  ELSE
+    RAISE EXCEPTION 'Unsupported session action.';
+  END IF;
+
+  INSERT INTO public.audit_logs(actor_id, actor_name, action, resource_type, resource_id, details)
+  SELECT
+    CASE WHEN actor_role = 'super_admin' THEN NULL ELSE auth.uid() END,
+    CASE WHEN actor_role = 'super_admin' THEN 'System Administrator' ELSE p.full_name END,
+    p_action, 'academic_session', saved_id::text,
+    jsonb_build_object(
+      'session_name', COALESCE(clean_name, old_name),
+      'available_years', p_available_years,
+      'is_current', COALESCE(p_is_current, FALSE)
+    )::text
+  FROM public.profiles p
+  WHERE p.id = auth.uid();
+
+  RETURN saved_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.manage_academic_session_v2(TEXT, UUID, TEXT, SMALLINT[], DATE, DATE, TEXT, BOOLEAN)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.manage_academic_session_v2(TEXT, UUID, TEXT, SMALLINT[], DATE, DATE, TEXT, BOOLEAN)
+  TO authenticated;
+
+-- Course offerings may only use a year enabled on their parent session.
+CREATE OR REPLACE FUNCTION public.validate_course_offering_session_year()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  session_active BOOLEAN;
+  session_years SMALLINT[];
+BEGIN
+  SELECT is_active, available_years
+  INTO session_active, session_years
+  FROM public.academic_sessions
+  WHERE id = NEW.academic_session_id;
+
+  IF session_active IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'Select an active academic session.';
+  END IF;
+
+  IF NOT (NEW.year = ANY(session_years)) THEN
+    RAISE EXCEPTION 'The selected year is not enabled for this academic session.';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS course_offerings_validate_session_year ON public.course_offerings;
+CREATE TRIGGER course_offerings_validate_session_year
+BEFORE INSERT OR UPDATE OF academic_session_id, year
+ON public.course_offerings
+FOR EACH ROW
+EXECUTE FUNCTION public.validate_course_offering_session_year();
+
+-- Validate student session/year on the trusted Auth trigger, not only in the browser form.
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth
+AS $function$
+DECLARE
+  user_full_name TEXT;
+  user_email TEXT;
+  user_phone TEXT;
+  account_type TEXT;
+  teacher_designation TEXT;
+  teacher_qualification TEXT;
+  student_year SMALLINT;
+  requested_session TEXT;
+BEGIN
+  user_email := NULLIF(NEW.email, '');
+  user_phone := COALESCE(NULLIF(NEW.phone, ''), NULLIF(NEW.raw_user_meta_data->>'phone', ''));
+  user_full_name := NULLIF(NEW.raw_user_meta_data->>'full_name', '');
+  account_type := COALESCE(NULLIF(NEW.raw_user_meta_data->>'account_type', ''), 'student');
+
+  IF account_type NOT IN ('student', 'teacher') THEN
+    RAISE EXCEPTION 'Unsupported account type.';
+  END IF;
+  IF user_full_name IS NULL OR user_email IS NULL THEN
+    RAISE EXCEPTION 'Full name and email are required for registration.';
+  END IF;
+
+  IF account_type = 'student' THEN
+    requested_session := NULLIF(trim(NEW.raw_user_meta_data->>'session'), '');
+    student_year := CASE NULLIF(trim(NEW.raw_user_meta_data->>'semester'), '')
+      WHEN '১ম বর্ষ' THEN 1 WHEN '২য় বর্ষ' THEN 2
+      WHEN '৩য় বর্ষ' THEN 3 WHEN '৪র্থ বর্ষ' THEN 4
+      ELSE NULL
+    END;
+
+    IF NULLIF(NEW.raw_user_meta_data->>'roll_number', '') IS NULL
+       OR NULLIF(NEW.raw_user_meta_data->>'reg_number', '') IS NULL
+       OR requested_session IS NULL
+       OR NULLIF(NEW.raw_user_meta_data->>'batch', '') IS NULL
+       OR student_year IS NULL
+       OR user_phone IS NULL
+       OR NULLIF(NEW.raw_user_meta_data->>'guardian_phone', '') IS NULL THEN
+      RAISE EXCEPTION 'Required student academic and contact information is missing or invalid.';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.academic_sessions s
+      WHERE s.session_name = requested_session
+        AND s.is_active = TRUE
+        AND student_year = ANY(s.available_years)
+    ) THEN
+      RAISE EXCEPTION 'The selected session does not currently accept registrations for this year.';
+    END IF;
+  ELSE
+    teacher_designation := NULLIF(NEW.raw_user_meta_data->>'designation', '');
+    teacher_qualification := NULLIF(NEW.raw_user_meta_data->>'academic_qualification', '');
+    IF teacher_designation IS NULL OR teacher_qualification IS NULL OR user_phone IS NULL THEN
+      RAISE EXCEPTION 'Teacher designation, qualification and phone are required.';
+    END IF;
+  END IF;
+
+  INSERT INTO public.profiles (
+    id, full_name, roll_number, reg_number, session, batch, semester,
+    department, email, phone, guardian_phone, role, status
+  )
+  VALUES (
+    NEW.id,
+    user_full_name,
+    CASE WHEN account_type = 'student' THEN NULLIF(NEW.raw_user_meta_data->>'roll_number', '') ELSE NULL END,
+    CASE WHEN account_type = 'student' THEN NULLIF(NEW.raw_user_meta_data->>'reg_number', '') ELSE NULL END,
+    CASE WHEN account_type = 'student' THEN requested_session ELSE NULL END,
+    CASE WHEN account_type = 'student' THEN NULLIF(NEW.raw_user_meta_data->>'batch', '') ELSE NULL END,
+    CASE WHEN account_type = 'student' THEN NULLIF(NEW.raw_user_meta_data->>'semester', '') ELSE NULL END,
+    'দর্শন বিভাগ', user_email, user_phone,
+    CASE WHEN account_type = 'student' THEN NULLIF(NEW.raw_user_meta_data->>'guardian_phone', '') ELSE NULL END,
+    account_type, 'pending'
+  );
+
+  IF account_type = 'teacher' THEN
+    INSERT INTO public.teacher_applications (
+      user_id, designation, academic_qualification, phone
+    )
+    VALUES (NEW.id, teacher_designation, teacher_qualification, user_phone);
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;
