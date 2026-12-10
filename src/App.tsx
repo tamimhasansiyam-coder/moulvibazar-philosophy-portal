@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { ShieldCheck, X } from 'lucide-react';
-import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
+import { getAuthProfileForUser, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
@@ -85,8 +86,9 @@ export default function App() {
     let mounted = true;
     let authEventVersion = 0;
 
-    const restoreSession = async (version: number) => {
-      const result = await getCurrentAuthProfile();
+    const restoreSession = async (version: number, authUser: User | null) => {
+      if (!authUser) return;
+      const result = await getAuthProfileForUser(authUser);
       if (!mounted || version !== authEventVersion) return;
       if (result.success && result.user) {
         setCurrentUser(result.user);
@@ -99,7 +101,7 @@ export default function App() {
     // INITIAL_SESSION below is the single source of the initial restore.
     // Calling restoreSession here as well duplicated the same auth/profile requests.
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
-    const authListener = supabase?.auth.onAuthStateChange((event) => {
+    const authListener = supabase?.auth.onAuthStateChange((event, session) => {
       authEventVersion += 1;
       const eventVersion = authEventVersion;
 
@@ -120,7 +122,7 @@ export default function App() {
       if (event === 'INITIAL_SESSION' || event === 'USER_UPDATED') {
         // Defer Supabase queries until the auth-state callback has completed.
         recoveryTimer = setTimeout(() => {
-          void restoreSession(eventVersion);
+          void restoreSession(eventVersion, session?.user ?? null);
         }, 0);
       }
 
