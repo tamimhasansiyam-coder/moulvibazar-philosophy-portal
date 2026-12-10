@@ -27,7 +27,8 @@ interface StudyMaterialsViewProps {
 export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const [materials, setMaterials] = useState<StudyMaterial[]>([]);
-  const [courses, setCourses] = useState<{ id: string; code: string; title: string; semester: string; credits: number }[]>([]);
+  const [courses, setCourses] = useState<{ id: string; code: string; title: string; semester?: string | null; credits: number }[]>([]);
+  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -36,6 +37,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       const data = await loadAcademicWorkspace();
       setMaterials(data.materials);
       setCourses(data.courses);
+      setOfferings(data.offerings);
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'স্টাডি ম্যাটেরিয়াল লোড করা যায়নি।');
@@ -57,6 +59,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     description: '',
     course_code: '',
     course_title: '',
+    course_offering_id: '',
     semester: '',
     file_name: '',
     file_url: '',
@@ -65,7 +68,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
 
 
   const filteredMaterials = materials.filter((m) => {
-    if (selectedSemester !== 'সকল সেশন' && m.semester !== selectedSemester) return false;
+    if (selectedSemester !== 'সকল সেশন' && (m.academic_session || m.semester) !== selectedSemester) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchTitle = m.title.toLowerCase().includes(q);
@@ -83,6 +86,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       description: '',
       course_code: '',
       course_title: '',
+      course_offering_id: '',
       semester: '',
       file_name: '',
       file_url: '',
@@ -98,6 +102,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       description: material.description,
       course_code: material.course_code,
       course_title: material.course_title,
+      course_offering_id: material.course_offering_id || '',
       semester: material.semester,
       file_name: material.file_name,
       file_url: material.file_url,
@@ -117,35 +122,30 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     }
   };
 
-  const handleCourseChange = (code: string) => {
-    const course = courses.find((item) => item.code === code);
-    setFormData((prev) => ({ ...prev, course_code: code, course_title: course?.title || '' }));
-  };
-
-  const handleSessionChange = (session: string) => {
-    setFormData((prev) => {
-      const course = courses.find((item) => item.code === prev.course_code);
-      if (prev.semester !== session && (!course || course.semester !== session)) {
-        return { ...prev, semester: session, course_code: '', course_title: '' };
-      }
-      return { ...prev, semester: session };
-    });
+  const handleCourseChange = (offeringId: string) => {
+    const offering = offerings.find((item) => item.id === offeringId);
+    setFormData((prev) => ({
+      ...prev, course_offering_id: offeringId, course_code: offering?.course.code || '',
+      course_title: offering?.course.title || '', semester: offering?.session.session_name || '',
+    }));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title.trim() || !formData.course_code.trim() || !formData.course_title.trim() || !formData.semester.trim() || !formData.file_name.trim() || !formData.file_url.trim()) {
+    if (!formData.title.trim() || !formData.course_code.trim() || !formData.course_title.trim() || !formData.course_offering_id || !formData.semester.trim() || !formData.file_name.trim() || !formData.file_url.trim()) {
       setLoadError('শিরোনাম, কোর্স নির্বাচন, কোর্সের নাম, শিক্ষাবর্ষ / সেশন ও ফাইলের তথ্য পূরণ করুন।');
       return;
     }
-    const selectedCourse = courses.find((course) => course.code === formData.course_code);
-    if ((!selectedCourse && !editingMaterial) || (selectedCourse && selectedCourse.semester !== formData.semester)) {
-      setLoadError('নির্বাচিত কোর্সটি এই সেশনের নয়। সঠিক সেশনের কোর্স নির্বাচন করুন।');
+    const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
+    if (!selectedOffering || (!selectedOffering.is_active && selectedOffering.id !== editingMaterial?.course_offering_id)) {
+      setLoadError('সক্রিয় সেশন ও বর্ষের একটি কোর্স অফারিং নির্বাচন করুন।');
       return;
     }
     try {
       await saveStudyMaterial({
         ...formData,
+        semester: selectedOffering.session.session_name,
+        course_offering_id: formData.course_offering_id,
         description: formData.description.trim(),
         file_type: 'application/pdf',
         is_published: true,
@@ -330,14 +330,13 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                   <label className="block font-medium text-stone-700 mb-1">কোর্স নির্বাচন:</label>
                   <select
                     required
-                    value={formData.course_code}
+                    value={formData.course_offering_id}
                     onChange={(e) => handleCourseChange(e.target.value)}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
                     <option value="">কোর্স নির্বাচন করুন</option>
-                    {formData.course_code && !courses.some((crs) => crs.code === formData.course_code) && <option value={formData.course_code}>{formData.course_code} - {formData.course_title} (পুরোনো কোর্স)</option>}
-                    {courses.filter((crs) => !formData.semester || crs.semester === formData.semester).map((crs) => (
-                      <option key={crs.id} value={crs.code}>{crs.code} - {crs.title}</option>
+                    {offerings.filter((item) => item.is_active || item.id === formData.course_offering_id).map((item) => (
+                      <option key={item.id} value={item.id}>{item.course.code} · {item.course.title} · {item.session.session_name} · {['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][item.year - 1]}</option>
                     ))}
                   </select>
                 </div>
@@ -356,7 +355,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
 
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
-                  <AcademicSessionSelect required value={formData.semester} onChange={handleSessionChange} />
+                  <p className="w-full px-3 py-2 border border-stone-200 rounded-lg bg-stone-50">{formData.semester || 'কোর্স অফারিং নির্বাচন করুন'}</p>
                 </div>
 
                 <div>
