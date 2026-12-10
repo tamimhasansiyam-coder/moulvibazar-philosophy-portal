@@ -23,7 +23,7 @@ A read-only Production query on 2026-12-11 found one `attendance_settings` row w
 
 The default `supabase/seed.sql` on PR #55 is intentionally empty. Do not reintroduce demo courses, attendance settings, notices, routines, teacher names, or student records into the default seed. Historical migration 017 also contains legacy course seed statements and must not be replayed as part of a blind migration push.
 
-PR #58 currently has a non-empty demo seed plus a CI-only JWT claim used by the local test run. This conflicts with PR #55's empty-seed policy. During integration, retain the empty default seed and move any required synthetic rows into a clearly test-only fixture or workflow step. Never run those fixtures against Production.
+PR #58's original demo seed conflicted with PR #55's empty-seed policy. This has now been reconciled on the PR #58 branch: the default seed is empty, and the local CI bootstrap identity is injected only into the disposable runner's copy of migration 015. No demo academic or personal records are inserted by the default seed.
 
 ## Capacity verification boundary
 
@@ -82,9 +82,10 @@ The current Production policy inventory still contains the original profile, tea
 
 - PR #55 contains migrations 030–034; PR #57 contains migration 035; PR #58 changes historical migration 019 and adds a local-only test harness.
 - PR #55's migration 033 alters teacher-application and teacher-directory policies by their existing names. Migration 035 drops and replaces several of those same policy names. Therefore, if these exact migrations are retained, PR #55 migrations 030–034 must run before PR #57 migration 035. Applying 035 first can make migration 033 fail because its target policies no longer exist.
-- Migration 030 creates a new profile SELECT policy, while migration 035 creates another overlapping profile SELECT policy without dropping the policy created by 030. Consolidate these into one intentional policy before applying both.
-- Migration 033 creates separate “Active staff” course write policies. Migration 035 intends course configuration to be Department Admin-only and adds a trigger guard, but it does not remove all three policies created by migration 033. The trigger provides a second barrier, but the redundant policy design should be reconciled.
-- PR #55's branch is one commit behind current main; PR #57 and PR #58 are based on current main. Reconcile PR #55 with current main before final combined review.
+- Migration 030 creates a profile SELECT policy. Migration 035 now explicitly drops that policy before creating the final private-Super-Admin-aware profile policy.
+- Migration 033 creates separate “Active staff” course write policies. Migration 035 now explicitly drops all three split INSERT/UPDATE/DELETE policies before creating the Department Admin-only policy; the database trigger remains a second authorization barrier.
+- Migration 033 creates split teacher-directory read policies that can expose private active rows. Migration 035 now drops both split read policies before installing the final active-and-non-private public policy. It also removes the split teacher write policies so they cannot OR-bypass the private-row condition.
+- PR #55's branch was one commit behind current main at the initial audit; PR #57 and PR #58 were based on current main. PR #55 has now received the missing fresh-install chat schema changes from PR #58's migration 019. A disposable integration branch, `test/combined-migration-reconciliation`, has been assembled from PR #55 plus the reconciled PR #57 migration 035 and PR #58 local test workflow to test the complete migration sequence.
 - The default seed conflict between PR #55 and PR #58 must be resolved as described above.
 
 ## Deployment blocker
@@ -114,3 +115,12 @@ A migration file existing in GitHub does not prove it was applied to Production.
 - 034_preserve_student_attendance_history.sql
 
 These are draft code changes only. None has been applied to Production as a complete migration set.
+
+
+## Reconciliation work completed after the initial audit
+
+- PR #58 default `supabase/seed.sql` is now intentionally empty, matching PR #55. The local test harness still injects only the disposable CI bootstrap identity needed before migration 015; it does not write demo courses, notices, attendance settings, or routines.
+- PR #55 migration 019 now includes the missing `teacher_chat_sessions`, `student_inquiries`, and `teacher_directives` tables, the `class_chat_messages.session_id` foreign key, indexes, and RLS enablement. This preserves the hardened chat policies while making a clean local database buildable.
+- PR #57 migration 035 now removes the profile, course, and teacher-directory permissive policy overlaps introduced by migrations 030 and 033 before applying its final policies.
+- A dedicated disposable integration branch combines migrations 001–035 and the local-only CI harness. The full sequence is currently being tested; no result is claimed until GitHub Actions completes.
+- These code changes are still unmerged. No Production schema, migration ledger, account, or data was changed.
