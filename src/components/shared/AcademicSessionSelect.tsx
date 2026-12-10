@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 
 type Props = {
   value: string;
+  onAvailableYearsChange?: (years: number[]) => void;
   onChange: (value: string) => void;
   className?: string;
   required?: boolean;
@@ -12,10 +13,10 @@ type Props = {
   disabled?: boolean;
 };
 
-type SessionOption = { id: string; session_name: string };
+type SessionOption = { id: string; session_name: string; available_years: number[] };
 
 export const AcademicSessionSelect: React.FC<Props> = ({
-  value, onChange, className = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-xs bg-white',
+  value, onChange, onAvailableYearsChange, className = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-xs bg-white',
   required = false, includeAll = false, allLabel = 'সকল সেশন',
   placeholder = 'সেশন নির্বাচন করুন', disabled = false,
 }) => {
@@ -33,7 +34,7 @@ export const AcademicSessionSelect: React.FC<Props> = ({
     }
     try {
       const { data, error } = await supabase.from('academic_sessions')
-        .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
+        .select('id,session_name,available_years').eq('is_active', true).order('session_name', { ascending: false });
       if (isCancelled()) return;
       if (error) {
         setOptions([]);
@@ -61,7 +62,11 @@ export const AcademicSessionSelect: React.FC<Props> = ({
   return (
     <div className="min-w-0">
       <select required={required} disabled={disabled} value={value}
-        onChange={(event) => onChange(event.target.value)} className={className}>
+        onChange={(event) => {
+          const selected = options.find((item) => item.session_name === event.target.value);
+          onChange(event.target.value);
+          onAvailableYearsChange?.((selected?.available_years || [1, 2, 3, 4]).map(Number));
+        }} className={className}>
         <option value="">{includeAll ? allLabel : placeholder}</option>
         {value && !currentExists && <option value={value}>{value}</option>}
         {options.map((item) => <option key={item.id} value={item.session_name}>{item.session_name}</option>)}
