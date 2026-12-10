@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import {
   createChatSession,
   createTeacherDirective,
@@ -63,6 +64,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
 
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
+  const closeNewSessionModal = useBackDismiss(showNewSessionModal, () => setShowNewSessionModal(false));
+  const closeDirectiveModal = useBackDismiss(showDirectiveModal, () => setShowDirectiveModal(false));
   const [sessionForm, setSessionForm] = useState({
     title: '',
     topic: '',
@@ -185,7 +188,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       const session = await createChatSession(sessionForm, currentUser!);
       await refreshWorkspace();
       setSelectedSessionId(session.id);
-      setShowNewSessionModal(false);
+      closeNewSessionModal();
       setSessionForm({ title: '', topic: '', semester: 'সকল বর্ষ' });
       showFeedback('শিক্ষক-পরিচালিত নতুন আলোচনা সেশন সফলভাবে খোলা হয়েছে।', 'success');
     } catch (error) {
@@ -274,7 +277,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       await createTeacherDirective(directiveForm, currentUser!);
       await refreshWorkspace();
       showFeedback('শিক্ষকের প্রাতিষ্ঠানিক বার্তা প্রকাশ করা হয়েছে।', 'success');
-      setShowDirectiveModal(false);
+      closeDirectiveModal();
       setDirectiveForm({ title: '', body: '', semester: 'সকল বর্ষ', is_urgent: false });
     } catch (error) {
       showFeedback(getChatErrorMessage(error, 'শিক্ষকের বার্তা প্রকাশ করা যায়নি।'), 'error');
@@ -805,7 +808,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               </h3>
               <button
                 type="button"
-                onClick={() => setShowNewSessionModal(false)}
+                onClick={() => closeNewSessionModal()}
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -860,7 +863,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setShowNewSessionModal(false)}
+                  onClick={() => closeNewSessionModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md text-stone-700 cursor-pointer"
                 >
                   বাতিল
@@ -888,7 +891,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               </h3>
               <button
                 type="button"
-                onClick={() => setShowDirectiveModal(false)}
+                onClick={() => closeDirectiveModal()}
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -956,7 +959,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setShowDirectiveModal(false)}
+                  onClick={() => closeDirectiveModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md text-stone-700 cursor-pointer"
                 >
                   বাতিল
