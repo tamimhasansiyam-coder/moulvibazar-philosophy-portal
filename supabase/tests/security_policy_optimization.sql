@@ -23,6 +23,12 @@ BEGIN
   IF has_function_privilege('anon', 'public.get_student_management_page(text,text,text,integer,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not execute student-management RPC.';
   END IF;
+  IF NOT has_function_privilege('authenticated', 'public.update_student_profile(uuid,text,text,text,text,text,text,text,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated staff must be able to execute the restricted student update RPC.';
+  END IF;
+  IF has_function_privilege('anon', 'public.update_student_profile(uuid,text,text,text,text,text,text,text,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute the student update RPC.';
+  END IF;
   IF NOT has_function_privilege('authenticated', 'public.get_attendance_report(text,text,uuid,text,integer,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated staff must be able to execute attendance-report RPC.';
   END IF;
