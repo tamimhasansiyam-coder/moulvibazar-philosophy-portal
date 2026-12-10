@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Archive, CalendarDays, CheckCircle2, Clock3, FileText, Pencil, Plus,
+  Archive, CalendarDays, Clock3, FileText, Pencil, Plus,
   RotateCcw, Save, Star, Trash2, Users, X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
