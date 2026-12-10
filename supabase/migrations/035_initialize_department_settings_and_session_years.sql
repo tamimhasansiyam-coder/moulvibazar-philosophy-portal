@@ -2,6 +2,8 @@
 BEGIN;
 
 -- A single department-wide attendance policy is expected by all attendance workflows.
+ALTER TABLE public.audit_logs ALTER COLUMN actor_id DROP NOT NULL;
+
 CREATE UNIQUE INDEX IF NOT EXISTS attendance_settings_singleton_uidx
   ON public.attendance_settings ((true));
 
