@@ -74,6 +74,24 @@ END;
 $test$;
 RESET ROLE;
 
+DO $test$
+DECLARE
+  teacher_id UUID := NULLIF(current_setting('request.jwt.claim.sub', true), '')::UUID;
+  audit_count INTEGER;
+BEGIN
+  SELECT count(*) INTO audit_count
+  FROM public.audit_logs
+  WHERE actor_id = teacher_id
+    AND action = 'student_profile_updated'
+    AND resource_type = 'student_profile'
+    AND created_at >= transaction_timestamp();
+
+  IF audit_count < 2 THEN
+    RAISE EXCEPTION 'Teacher student changes were not recorded in audit_logs.';
+  END IF;
+END;
+$test$;
+
 -- Only the roles that can open the Attendance Manager may use its limited
 -- student roster and session summary RPCs.
 SELECT set_config(
