@@ -145,6 +145,29 @@ jobs:
                  OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teachers' AND policyname='Public can view active non-private teachers') THEN
                 RAISE EXCEPTION 'Teacher directory private-row policies are not restricted.';
               END IF;
+              IF has_function_privilege('anon','public.current_user_role()','EXECUTE')
+                 OR has_function_privilege('anon','public.is_active_admin()','EXECUTE') THEN
+                RAISE EXCEPTION 'Internal authorization helpers must not be executable by anon.';
+              END IF;
+              IF EXISTS (
+                SELECT 1
+                FROM pg_trigger t
+                JOIN pg_proc p ON p.oid=t.tgfoid
+                JOIN pg_namespace n ON n.oid=p.pronamespace
+                WHERE n.nspname='public' AND NOT t.tgisinternal
+                  AND (has_function_privilege('anon',p.oid,'EXECUTE')
+                    OR has_function_privilege('authenticated',p.oid,'EXECUTE'))
+              ) THEN
+                RAISE EXCEPTION 'A trigger-only function is still directly executable by API roles.';
+              END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_proc p
+                JOIN pg_namespace n ON n.oid=p.pronamespace
+                WHERE n.nspname='public' AND p.proname='guard_chat_message_update'
+                  AND COALESCE(array_to_string(p.proconfig,','),'') LIKE '%search_path=pg_catalog, auth%'
+              ) THEN
+                RAISE EXCEPTION 'Chat message trigger search_path is not hardened.';
+              END IF;
             END \$verify\$"
             echo "RESULT: settings, session/year schema, department-admin write guards, and private Super Admin RLS boundaries verified."
           } | tee "$report"
