@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
-import { UserProfile, Course, AttendanceSession, AttendanceRecord } from '../../types';
+import { Course, AttendanceSession, AttendanceRecord } from '../../types';
 import { 
   toBengaliNumber, 
   formatBengaliPercent, 
@@ -21,9 +21,11 @@ import {
   Building 
 } from 'lucide-react';
 
+type AttendanceReportStudent = { id: string; full_name: string; roll_number?: string; reg_number?: string; session?: string; semester?: string };
+
 export const AttendanceReports: React.FC = () => {
   const [settings, setSettings] = useState({ id: '', late_credit_weight: 0.5, min_attendance_threshold: 75, department_name: 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ', head_of_department: 'বিভাগীয় প্রধান', contact_email: '', contact_phone: '', updated_at: new Date().toISOString() });
-  const [students, setStudents] = useState<UserProfile[]>([]);
+  const [students, setStudents] = useState<AttendanceReportStudent[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -36,17 +38,18 @@ export const AttendanceReports: React.FC = () => {
       if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
       const [workspace, profileResult] = await Promise.all([
         loadAttendanceWorkspace(),
-        supabase.from('profiles').select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,role,status,created_at,updated_at').eq('role', 'student').eq('status', 'active').order('roll_number'),
+        supabase.from('profiles').select('id,full_name,roll_number,reg_number,session,semester').eq('role', 'student').eq('status', 'active').order('roll_number'),
       ]);
       if (profileResult.error) throw profileResult.error;
       if (cancelled) return;
       setSettings(workspace.settings); setCourses(workspace.courses.filter((course) => course.is_active !== false)); setSessions(workspace.sessions); setRecords(workspace.records); setOfferings(workspace.offerings);
       setStudents((profileResult.data || []).map((row: any) => ({
-        id: String(row.id), full_name: String(row.full_name || ''),
-        roll_number: row.roll_number ? String(row.roll_number) : undefined, reg_number: row.reg_number ? String(row.reg_number) : undefined,
-        session: row.session ? String(row.session) : undefined, batch: row.batch ? String(row.batch) : undefined, semester: row.semester ? String(row.semester) : undefined,
-        department: String(row.department || 'দর্শন বিভাগ'), email: String(row.email || ''), phone: row.phone ? String(row.phone) : undefined,
-        role: 'student', status: 'active', created_at: String(row.created_at || new Date().toISOString()), updated_at: String(row.updated_at || new Date().toISOString()),
+        id: String(row.id),
+        full_name: String(row.full_name || ''),
+        roll_number: row.roll_number ? String(row.roll_number) : undefined,
+        reg_number: row.reg_number ? String(row.reg_number) : undefined,
+        session: row.session ? String(row.session) : undefined,
+        semester: row.semester ? String(row.semester) : undefined,
       })));
       setLoading(false);
     };
