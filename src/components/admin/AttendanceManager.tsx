@@ -202,13 +202,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setSelectedCourseId(offering?.course_id || '');
     setCourseTitle(offering?.course.title || '');
     setSelectedSemester(offering ? yearLabels[offering.year - 1] : '');
-    if (!editingSessionId) {
-      setAttendanceMap((previous) => {
-        const next = { ...previous };
-        allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
-        return next;
-      });
-    }
+    // A different academic offering changes the eligible roster. Never carry
+    // attendance marks from the previous roster into a different course/year.
+    setAttendanceMap((previous) => {
+      const next = { ...previous };
+      allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
+      return next;
+    });
   };
 
   // Start editing past session
