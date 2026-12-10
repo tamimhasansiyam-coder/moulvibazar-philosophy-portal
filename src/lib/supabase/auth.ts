@@ -16,6 +16,7 @@ function mapProfile(row: Record<string, unknown>): UserProfile {
   return {
     id: String(row.id),
     full_name: String(row.full_name ?? ''),
+    designation: row.designation ? String(row.designation) : undefined,
     roll_number: row.roll_number ? String(row.roll_number) : undefined,
     reg_number: row.reg_number ? String(row.reg_number) : undefined,
     session: row.session ? String(row.session) : undefined,
@@ -58,6 +59,14 @@ async function profileFor(user: User): Promise<AuthResult> {
   }
 
   const profile = mapProfile(rawProfile);
+  if (profile.role === 'teacher' || profile.role === 'department_admin') {
+    const { data: application } = await supabase
+      .from('teacher_applications')
+      .select('designation')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    profile.designation = application?.designation ? String(application.designation) : undefined;
+  }
   profile.email_verified = Boolean(user.email_confirmed_at);
   profile.phone_verified = Boolean(user.phone_confirmed_at);
   profile.is_verified = profile.email_verified || profile.phone_verified;
