@@ -197,11 +197,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setSelectedCourseId(offering?.course_id || '');
     setCourseTitle(offering?.course.title || '');
     setSelectedSemester(offering ? yearLabels[offering.year - 1] : '');
-    setAttendanceMap((previous) => {
-      const next = { ...previous };
-      allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
-      return next;
-    });
+    if (!editingSessionId) {
+      setAttendanceMap((previous) => {
+        const next = { ...previous };
+        allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
+        return next;
+      });
+    }
   };
 
   // Start editing past session
