@@ -113,6 +113,34 @@ jobs:
           set -euo pipefail
           supabase db query -f tests/sql/synthetic-load-test.sql
 
+      - name: Prepare 700-student concurrent load fixture
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/concurrent-load-setup.sql
+
+      - name: Run 20-client concurrent database workload
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=["]\\?\\(.*\\)["]\\?$/\\1/p')"
+          test -n "$DB_URL"
+          DEVELOPER_ID="a0000000-0000-0000-0000-000000000001"
+          COURSE_ID="$(psql "$DB_URL" -Atqc "SELECT id FROM public.courses WHERE code='CONCURRENT-LOAD-001'")"
+          test -n "$COURSE_ID"
+          pgbench --no-password --exit-on-abort -n -r -c 20 -j 4 -T 30 \
+            -D developer_id="$DEVELOPER_ID" \
+            -D course_id="$COURSE_ID" \
+            -f tests/sql/concurrent-load-workload.sql "$DB_URL"
+
+      - name: Clean up concurrent synthetic load fixture
+        if: always()
+        run: |
+          set -euo pipefail
+          if supabase status >/dev/null 2>&1; then
+            supabase db query -f tests/sql/concurrent-load-teardown.sql
+          fi
+
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
