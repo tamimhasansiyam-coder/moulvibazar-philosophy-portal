@@ -208,18 +208,17 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const handleEditPastSession = (sessionId: string) => {
     const sess = sessions.find((item) => item.id === sessionId);
     if (!sess) return;
-    if (!sess.course_offering_id) {
-      setMessage({ text: 'এটি পুরোনো হাজিরার রেকর্ড; এর সেশন ও বর্ষ এখনো যাচাই করে Offering-এর সঙ্গে যুক্ত করা হয়নি। ভুল তথ্য এড়াতে সম্পাদনা বন্ধ রাখা হয়েছে।', type: 'error' });
-      return;
-    }
     const records = attendanceRecords.filter((record) => record.session_id === sessionId);
 
     setEditingSessionId(sessionId);
     setClassDate(sess.class_date);
     setSelectedCourseId(sess.course_id);
-    setSelectedOfferingId(sess.course_offering_id);
+    setSelectedOfferingId(sess.course_offering_id || '');
     setCourseTitle(sess.course_title);
-    setSelectedSemester(sess.semester);
+    setSelectedSemester(sess.course_offering_id ? sess.semester : '');
+    if (!sess.course_offering_id) {
+      setMessage({ text: 'এটি পুরোনো রেকর্ড। সম্পাদনার আগে সঠিক কোর্স, সেশন ও বর্ষের Offering হাতে নির্বাচন করুন; সংরক্ষণের সময় সার্ভার শিক্ষার্থীদের সেশন-বর্ষ মিলিয়ে যাচাই করবে।', type: 'error' });
+    }
     setStartTime(sess.start_time);
 
     const map: Record<string, { status: AttendanceStatus | 'unmarked'; note: string }> = {};
