@@ -1,3 +1,4 @@
+-- Diagnostic detail is included in failures to identify the exact policy and expression.
 -- Post-migration checks for 032/033.
 -- Read-only assertions; run after applying migrations in a staging/test database.
 
