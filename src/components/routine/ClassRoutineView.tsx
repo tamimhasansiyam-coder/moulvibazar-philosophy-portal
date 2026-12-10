@@ -133,12 +133,6 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     (item.is_active && item.session_is_active && item.course_is_active) ||
     item.id === formData.course_offering_id
   );
-  const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
-  const selectedOfferingLabel = selectedOffering
-    ? `${selectedOffering.course.code} · ${selectedOffering.course.title} · ${selectedOffering.session.session_name} · ${['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][selectedOffering.year - 1] || ''}`
-    : 'কোর্স অফারিং নির্বাচন করুন';
-
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.day_of_week || !formData.course_code.trim() || !formData.course_title.trim() || !formData.course_offering_id || !formData.teacher_name.trim() || !formData.start_time.trim() || !formData.end_time.trim() || !formData.room_number.trim() || !formData.semester.trim()) {
