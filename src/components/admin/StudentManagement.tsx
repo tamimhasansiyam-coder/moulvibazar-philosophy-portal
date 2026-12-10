@@ -39,6 +39,7 @@ export const StudentManagement: React.FC = () => {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +122,7 @@ export const StudentManagement: React.FC = () => {
 
     void loadStudentPage();
     return () => { cancelled = true; };
-  }, [page, search, filterSession, filterSemester]);
+  }, [page, search, filterSession, filterSemester, refreshKey]);
 
   // Edit Modal
   const [editingStudent, setEditingStudent] = useState<UserProfile | null>(null);
@@ -195,6 +196,7 @@ export const StudentManagement: React.FC = () => {
       return;
     }
     setStudents((previous) => previous.map((student) => student.id === editingStudent.id ? { ...student, ...updates } : student));
+    setRefreshKey((value) => value + 1);
     closeEditModal();
   };
 
@@ -226,6 +228,7 @@ export const StudentManagement: React.FC = () => {
         return;
       }
       setStudents((previous) => previous.map((item) => item.id === student.id ? { ...item, status: nextStatus } : item));
+      setRefreshKey((value) => value + 1);
     }
   };
 
