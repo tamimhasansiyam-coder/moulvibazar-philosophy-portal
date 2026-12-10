@@ -21,7 +21,7 @@ function db() {
 export async function loadCourseOfferings(includeArchived = false): Promise<{ sessions: AcademicSessionOption[]; offerings: CourseOffering[] }> {
   const client = db();
   const [sessionResult, offeringResult] = await Promise.all([
-    client.from('academic_sessions').select('id,session_name,is_active,available_years').order('session_name', { ascending: false }),
+    client.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false }),
     client.from('course_offerings').select('id,course_id,academic_session_id,year,is_active,courses(id,code,title,credits,is_active),academic_sessions(id,session_name)').order('academic_session_id').order('year'),
   ]);
   if (sessionResult.error) throw sessionResult.error;
