@@ -4,6 +4,20 @@
 
 BEGIN;
 
+-- Anonymous visitors must not be able to enumerate private profile data.
+SET LOCAL ROLE anon;
+DO $test$
+DECLARE
+  visible_count INTEGER;
+BEGIN
+  SELECT count(*) INTO visible_count FROM public.profiles;
+  IF visible_count <> 0 THEN
+    RAISE EXCEPTION 'Anonymous role unexpectedly read profile rows.';
+  END IF;
+END;
+$test$;
+RESET ROLE;
+
 -- Student: only the student's own profile; no other student or Developer row.
 SELECT set_config(
   'request.jwt.claim.sub',
