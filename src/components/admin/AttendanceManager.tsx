@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { loadAttendanceWorkspace, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
+import { CourseOfferingSelect } from '../shared/CourseOfferingSelect';
+import { AcademicSessionOption, CourseOffering } from '../../lib/academic/offerings';
 import { 
   toBengaliNumber, 
   formatBengaliDate, 
@@ -34,7 +36,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     head_of_department: 'বিভাগীয় প্রধান', contact_email: '', contact_phone: '', updated_at: new Date().toISOString(),
   });
   const [courses, setCourses] = useState<import('../../types').Course[]>([]);
-  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
+  const [offerings, setOfferings] = useState<CourseOffering[]>([]);
+  const [academicSessions, setAcademicSessions] = useState<AcademicSessionOption[]>([]);
+  const [selectedOfferingSession, setSelectedOfferingSession] = useState('');
+  const [selectedOfferingYear, setSelectedOfferingYear] = useState('');
   const [sessions, setSessions] = useState<import('../../types').AttendanceSession[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
@@ -218,6 +223,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setSelectedOfferingId(sess.course_offering_id || '');
     setCourseTitle(sess.course_title);
     setSelectedSemester(sess.course_offering_id ? sess.semester : '');
+    const existingOffering = offerings.find((item) => item.id === sess.course_offering_id);
+    setSelectedOfferingSession(existingOffering?.academic_session_id || '');
+    setSelectedOfferingYear(existingOffering ? String(existingOffering.year) : '');
     if (!sess.course_offering_id) {
       setMessage({ text: 'এটি পুরোনো রেকর্ড। সম্পাদনার আগে সঠিক কোর্স, সেশন ও বর্ষের Offering হাতে নির্বাচন করুন; সংরক্ষণের সময় সার্ভার শিক্ষার্থীদের সেশন-বর্ষ মিলিয়ে যাচাই করবে।', type: 'error' });
     }
@@ -417,24 +425,25 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 />
               </div>
 
-              {/* Course offering */}
-              <div className="sm:col-span-2">
-                <label className="block font-medium text-stone-700 mb-1">
-                  কোর্স · সেশন · বর্ষ <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  required
+              {/* Academic selection: Session → Year → Course */}
+              <div className="sm:col-span-2 lg:col-span-4">
+                <CourseOfferingSelect
+                  sessions={academicSessions}
+                  offerings={offerings}
                   value={selectedOfferingId}
-                  onChange={(e) => handleOfferingChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
-                >
-                  <option value="">কোর্স অফারিং নির্বাচন করুন</option>
-                  {offerings.filter((item) => (item.is_active && item.session_is_active && item.course_is_active) || item.id === selectedOfferingId).map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.course.code}: {item.course.title} · {item.session.session_name} · {yearLabels[item.year - 1]}
-                    </option>
-                  ))}
-                </select>
+                  selectedSessionId={selectedOfferingSession}
+                  selectedYear={selectedOfferingYear}
+                  onSessionChange={(value) => {
+                    setSelectedOfferingSession(value);
+                    setSelectedOfferingYear('');
+                    handleOfferingChange('');
+                  }}
+                  onYearChange={(value) => {
+                    setSelectedOfferingYear(value);
+                    handleOfferingChange('');
+                  }}
+                  onOfferingChange={handleOfferingChange}
+                />
               </div>
 
               {/* Course title */}
