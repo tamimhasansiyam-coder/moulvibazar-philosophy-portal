@@ -31,7 +31,7 @@ export const EmailVerificationModal: React.FC<EmailVerificationModalProps> = ({ 
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: currentUser.email,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: 'https://moulvibazar-philosophy-portal.pages.dev/' },
     });
     setIsSending(false);
     if (error) {
