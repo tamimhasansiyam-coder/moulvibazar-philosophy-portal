@@ -129,11 +129,20 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       course_title: offering?.course.title || '', semester: offering?.session.session_name || '',
     }));
   };
+  const selectableOfferings = offerings.filter((item) =>
+    (item.is_active && item.session_is_active && item.course_is_active) ||
+    item.id === formData.course_offering_id
+  );
+  const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
+  const selectedOfferingLabel = selectedOffering
+    ? `${selectedOffering.course.code} · ${selectedOffering.course.title} · ${selectedOffering.session.session_name} · ${['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][selectedOffering.year - 1] || ''}`
+    : 'কোর্স অফারিং নির্বাচন করুন';
+
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.day_of_week || !formData.course_code.trim() || !formData.course_title.trim() || !formData.course_offering_id || !formData.teacher_name.trim() || !formData.start_time.trim() || !formData.end_time.trim() || !formData.room_number.trim() || !formData.semester.trim()) {
-      setLoadError('সংরক্ষণের আগে দিন, কোর্স, কোর্সের নাম, শিক্ষক, সময়, স্থান ও শিক্ষাবর্ষ / সেশন পূরণ করুন।');
+      setLoadError('সংরক্ষণের আগে দিন, কোর্স অফারিং, শিক্ষক, সময় ও স্থান পূরণ করুন।');
       return;
     }
     const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
@@ -339,11 +348,16 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     onChange={(e) => handleCourseChange(e.target.value)}
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
-                    <option value="">কোর্স নির্বাচন করুন</option>
-                    {offerings.filter((item) => (item.is_active && item.session_is_active && item.course_is_active) || item.id === formData.course_offering_id).map((item) => (
+                    <option value="">{selectableOfferings.length ? 'কোর্স অফারিং নির্বাচন করুন' : 'কোনো সক্রিয় কোর্স অফারিং নেই'}</option>
+                    {selectableOfferings.map((item) => (
                       <option key={item.id} value={item.id}>{item.course.code} · {item.course.title} · {item.session.session_name} · {['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][item.year - 1]}</option>
                     ))}
                   </select>
+                  {!selectableOfferings.length && (
+                    <p className="mt-1.5 text-[10px] leading-relaxed text-amber-700">
+                      আগে কোর্স ও অফারিং ব্যবস্থাপনা থেকে একটি সক্রিয় কোর্স, সেশন ও বর্ষ নির্বাচন করে কোর্স অফারিং তৈরি করুন। তারপর এখানে কোর্সের নাম স্বয়ংক্রিয়ভাবে দেখাবে।
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -409,8 +423,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
 
                 <div className="col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">সেশন:</label>
-                  <p className="w-full px-3 py-2 border border-stone-200 rounded-lg bg-stone-50">{formData.semester || 'কোর্স অফারিং নির্বাচন করুন'}</p>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্স অফারিং:</label>
+                  <p className="w-full px-3 py-2 border border-stone-200 rounded-lg bg-stone-50">{selectedOfferingLabel}</p>
                 </div>
               </div>
 
