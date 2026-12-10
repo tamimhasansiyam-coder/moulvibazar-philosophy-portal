@@ -59,7 +59,7 @@ INSERT INTO public.attendance_settings (
   head_of_department, contact_email, contact_phone
 )
 SELECT 0.50, 75, 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ',
-       'বিভাগীয় প্রধান', 'philosophy.mgc@gmail.com', '+8801712345678'
+       'বিভাগীয় প্রধান', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM public.attendance_settings);
 
 INSERT INTO public.site_public_info (id)
