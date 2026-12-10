@@ -26,17 +26,17 @@ ALTER TABLE public.study_materials
 
 DO $constraints$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attendance_sessions_course_offering_id_fkey') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.attendance_sessions'::regclass AND conname = 'attendance_sessions_course_offering_id_fkey') THEN
     ALTER TABLE public.attendance_sessions
       ADD CONSTRAINT attendance_sessions_course_offering_id_fkey
       FOREIGN KEY (course_offering_id) REFERENCES public.course_offerings(id) ON DELETE RESTRICT;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'class_routines_course_offering_id_fkey') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.class_routines'::regclass AND conname = 'class_routines_course_offering_id_fkey') THEN
     ALTER TABLE public.class_routines
       ADD CONSTRAINT class_routines_course_offering_id_fkey
       FOREIGN KEY (course_offering_id) REFERENCES public.course_offerings(id) ON DELETE RESTRICT;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'study_materials_course_offering_id_fkey') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.study_materials'::regclass AND conname = 'study_materials_course_offering_id_fkey') THEN
     ALTER TABLE public.study_materials
       ADD CONSTRAINT study_materials_course_offering_id_fkey
       FOREIGN KEY (course_offering_id) REFERENCES public.course_offerings(id) ON DELETE RESTRICT;
@@ -67,6 +67,68 @@ USING (
       AND p.role IN ('teacher', 'department_admin', 'super_admin')
   )
 );
+
+
+-- Enforce active session/offering and course identity on all new academic records.
+-- NULL offering_id remains valid only for preserved legacy rows.
+CREATE OR REPLACE FUNCTION public.validate_academic_course_offering()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $trigger$
+DECLARE
+  offering_course_id UUID;
+  offering_code TEXT;
+  offering_session TEXT;
+  offering_year SMALLINT;
+  offering_active BOOLEAN;
+  session_active BOOLEAN;
+BEGIN
+  IF NEW.course_offering_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT co.course_id, c.code, s.session_name, co.year, co.is_active, s.is_active
+    INTO offering_course_id, offering_code, offering_session, offering_year, offering_active, session_active
+  FROM public.course_offerings co
+  JOIN public.courses c ON c.id = co.course_id
+  JOIN public.academic_sessions s ON s.id = co.academic_session_id
+  WHERE co.id = NEW.course_offering_id;
+
+  IF offering_course_id IS NULL OR NOT offering_active OR NOT session_active THEN
+    RAISE EXCEPTION 'The selected course offering or academic session is inactive or unavailable.';
+  END IF;
+
+  IF TG_TABLE_NAME = 'attendance_sessions' THEN
+    IF NEW.course_id IS DISTINCT FROM offering_course_id
+       OR NEW.semester IS DISTINCT FROM (CASE offering_year WHEN 1 THEN '১ম বর্ষ' WHEN 2 THEN '২য় বর্ষ' WHEN 3 THEN '৩য় বর্ষ' ELSE '৪র্থ বর্ষ' END) THEN
+      RAISE EXCEPTION 'Attendance course and year must match the selected course offering.';
+    END IF;
+  ELSIF TG_TABLE_NAME = 'class_routines' OR TG_TABLE_NAME = 'study_materials' THEN
+    IF upper(trim(NEW.course_code)) IS DISTINCT FROM upper(trim(offering_code))
+       OR NEW.semester IS DISTINCT FROM offering_session THEN
+      RAISE EXCEPTION 'Course code and session must match the selected course offering.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$trigger$;
+
+DROP TRIGGER IF EXISTS attendance_sessions_validate_offering ON public.attendance_sessions;
+CREATE TRIGGER attendance_sessions_validate_offering
+BEFORE INSERT OR UPDATE OF course_offering_id, course_id, semester ON public.attendance_sessions
+FOR EACH ROW EXECUTE FUNCTION public.validate_academic_course_offering();
+
+DROP TRIGGER IF EXISTS class_routines_validate_offering ON public.class_routines;
+CREATE TRIGGER class_routines_validate_offering
+BEFORE INSERT OR UPDATE OF course_offering_id, course_code, semester ON public.class_routines
+FOR EACH ROW EXECUTE FUNCTION public.validate_academic_course_offering();
+
+DROP TRIGGER IF EXISTS study_materials_validate_offering ON public.study_materials;
+CREATE TRIGGER study_materials_validate_offering
+BEFORE INSERT OR UPDATE OF course_offering_id, course_code, semester ON public.study_materials
+FOR EACH ROW EXECUTE FUNCTION public.validate_academic_course_offering();
 
 CREATE OR REPLACE FUNCTION public.manage_course_offering(
   p_action TEXT,
