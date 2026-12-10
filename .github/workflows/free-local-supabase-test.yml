@@ -1,0 +1,59 @@
+name: Free Local Supabase Migration Test
+
+on:
+  push:
+    branches: [test/local-db-ci-harness]
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/seed.sql"
+      - "tests/sql/**"
+      - ".github/workflows/free-local-supabase-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: free-local-supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-database:
+    name: Disposable local database (no hosted Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Initialize local-only Supabase configuration
+        run: |
+          set -euo pipefail
+          supabase init --force
+          test -f supabase/config.toml || test -f supabase/config.jsonc
+
+      - name: Start disposable local Supabase services
+        run: |
+          set -euo pipefail
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+
+      - name: Apply repository migrations to the disposable database
+        run: |
+          set -euo pipefail
+          supabase db reset
+
+      - name: Verify core schema and RLS
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/local-schema-smoke.sql
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
