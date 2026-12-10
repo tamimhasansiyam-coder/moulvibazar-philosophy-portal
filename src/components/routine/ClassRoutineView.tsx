@@ -137,7 +137,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       return;
     }
     const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
-    if (!selectedOffering || ((!selectedOffering.is_active || !selectedOffering.session_is_active) && selectedOffering.id !== editingRoutine?.course_offering_id)) {
+    if (!selectedOffering || ((!selectedOffering.is_active || !selectedOffering.session_is_active || !selectedOffering.course_is_active) && selectedOffering.id !== editingRoutine?.course_offering_id)) {
       setLoadError('সক্রিয় সেশন ও বর্ষের একটি কোর্স অফারিং নির্বাচন করুন।');
       return;
     }
@@ -340,7 +340,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
                   >
                     <option value="">কোর্স নির্বাচন করুন</option>
-                    {offerings.filter((item) => (item.is_active && item.session_is_active) || item.id === formData.course_offering_id).map((item) => (
+                    {offerings.filter((item) => (item.is_active && item.session_is_active && item.course_is_active) || item.id === formData.course_offering_id).map((item) => (
                       <option key={item.id} value={item.id}>{item.course.code} · {item.course.title} · {item.session.session_name} · {['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][item.year - 1]}</option>
                     ))}
                   </select>
