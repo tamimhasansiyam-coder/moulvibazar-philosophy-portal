@@ -1,94 +1,123 @@
-# দর্শন বিভাগ প্রাতিষ্ঠানিক ব্যবস্থাপনা ও শিক্ষার্থী পোর্টাল
-### মৌলভীবাজার সরকারি কলেজ (Moulvibazar Government College)
-**বিভাগ:** দর্শন বিভাগ (Philosophy Department)  
-**অবস্থান:** মৌলভীবাজার, সিলেট বিভাগ, বাংলাদেশ  
+# মৌলভীবাজার সরকারি কলেজ — দর্শন বিভাগ পোর্টাল
 
----
+দর্শন বিভাগের শিক্ষার্থী, শিক্ষক ও বিভাগীয় প্রশাসনের জন্য একটি বাংলা-ভিত্তিক একাডেমিক ব্যবস্থাপনা পোর্টাল।
 
-## ১. ভূমিকা ও প্রকল্প পরিচিতি
-এটি মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের শিক্ষার্থীদের দৈনন্দিন ক্লাসের উপস্থিতি (হাজিরা) ব্যবস্থাপনা, কোর্স ভিত্তিক ফলাফল ও উপস্থিতির হার পর্যবেক্ষণ, সেমিস্টার রুটিন, পরীক্ষার নোটিশ, স্টাডি ম্যাটেরিয়াল সংগ্রহ এবং শিক্ষক-শিক্ষার্থী সমন্বিত শ্রেণি চ্যাটের জন্য একটি পূর্ণাঙ্গ, উৎপাদনমুখী ওয়েব প্ল্যাটফর্ম।
+**Production:** https://moulvibazar-philosophy-portal.pages.dev  
+**Hosting:** Cloudflare Pages  
+**Backend:** Supabase (PostgreSQL, Auth, RLS ও Realtime)
 
-অ্যাপ্লিকেশনটির সমগ্র ইউজার ইন্টারফেস ও নোটিফিকেশন প্রাকৃতিক ও নির্ভুল **বাংলা ভাষায়** তৈরি করা হয়েছে।
+## কী কী কাজ করে
 
----
+- শিক্ষার্থী ও শিক্ষক নিবন্ধন, লগইন এবং অনুমোদন-ভিত্তিক অ্যাকাউন্ট ব্যবস্থাপনা
+- সেশন ও বর্ষভিত্তিক কোর্স নির্বাচন এবং কোর্স অফারিং ব্যবস্থাপনা
+- ক্লাসের হাজিরা গ্রহণ, হাজিরার হার ও রিপোর্ট
+- ক্লাস রুটিন, স্টাডি ম্যাটেরিয়াল ও নোটিশ
+- শিক্ষক ডিরেক্টরি এবং শিক্ষক-শিক্ষার্থী যোগাযোগ
+- প্রশাসনিক পরিবর্তনের অডিট লগ
 
-## ২. সিস্টেম আর্কিটেকচার (System Architecture)
-- **ফ্রন্টএন্ড:** React, TypeScript, Tailwind CSS, Lucide Icons, Vite
-- **ব্যাকএন্ড ও ডেটাবেজ:** PostgreSQL (Supabase Architecture), Row Level Security (RLS), Supabase Auth, Realtime
-- **হোস্টিং ও ডিপ্লয়মেন্ট:** Vercel (Frontend) ও Supabase Free Tier (PostgreSQL + Auth + Storage)
-- **নিরাপত্তা:** 
-  - সার্ভার-সাইড রোল ভ্যালিডেশন (`is_admin()` Security Definer ফাংশন)
-  - ক্লায়েন্ট ইনপুট স্যানিটাইজেশন ও এক্সেল ফর্মুলা ইনজেকশন প্রতিরোধ (CSV Formula Injection Protection)
-  - অভিভাবক যোগাযোগে গোপনীয়তা রক্ষা (শুধুমাত্র সংশ্লিষ্ট শিক্ষার্থী ও অ্যাডমিন অভিভাবকের নম্বর দেখতে পারেন)
+জাতীয় বিশ্ববিদ্যালয়ের একাডেমিক কাঠামো অনুযায়ী UI-তে **সেশন** এবং **বর্ষ** ব্যবহার করা হয়; সেমিস্টারভিত্তিক UI নয়। পুরোনো ডেটাবেস কলাম বা ঐতিহাসিক রেকর্ডে `semester` নামটি সামঞ্জস্যের জন্য থাকতে পারে—এটি UI-তে সেমিস্টার চালু থাকার অর্থ নয়।
 
----
+## প্রযুক্তি
 
-## ৩. ডেটাবেজ স্কিমা ও টেবিলসমূহ
-সম্পূর্ণ স্কিমা স্ক্রিপ্ট পাওয়া যাবে `supabase/migrations/001_initial_schema.sql` ও `002_rls_policies.sql` ফাইলে:
-1. `profiles`: ব্যবহারকারীর আইডি, পূর্ণ নাম, রোল, রেজিস্ট্রেশন নম্বর, সেশন, ব্যাচ, সেমিস্টার, ইমেইল, মোবাইল, অভিভাবকের মোবাইল, ভূমিকা (`student` / `admin`), অ্যাকাউন্ট স্থিতি (`active` / `pending` / `inactive`)।
-2. `courses`: কোর্স কোড, শিরোনাম, সেমিস্টার, ক্রেডিট।
-3. `attendance_settings`: দেরিতে উপস্থিতির ক্রেডিট ওয়েট (যেমন: ০.৫০ বা ৫০%), সর্বনিম্ন উপস্থিতির শতকরা হার (৭৫%), প্রাতিষ্ঠানিক তথ্য।
-4. `attendance_sessions`: ক্লাসের তারিখ, কোর্সের নাম, সেমিস্টার, শুরুর সময়, তৈরিকারী অ্যাডমিনের আইডি, কার্যকর ক্রেডিট নীতি।
-5. `attendance_records`: সেশন আইডি, শিক্ষার্থী আইডি, স্থিতি (`present` / `late` / `absent`), মন্তব্য (Note), ইউনিক কনস্ট্রেইন্ট `(session_id, student_id)` যাতে একই সেশনে ডুপ্লিকেট হাজিরা না হয়।
-6. `notices`: নোটিশের শিরোনাম, বিবরণ, গুরুত্বপূর্ণ ফ্ল্যাগ, প্রকাশনা স্থিতি (`published` / `draft`), সংযুক্তি পিডিএফ ফাইলের তথ্য।
-7. `notice_comments`: নোটিশ আইডি, লেখক আইডি, রোল, মন্তব্যের মূল বিষয়বস্তু।
-8. `study_materials`: কোর্স কোড, সেমিস্টার, শিরোনাম, বিবরণ, ফাইল ইউআরএল, ফাইলের আকার।
-9. `class_routines`: সপ্তাহের দিন (রবিবার-বৃহস্পতিবার), শুরুর সময়, শেষের সময়, শিক্ষক, কক্ষ নম্বর, সেমিস্টার।
-10. `class_chat_messages`: লেখক আইডি, নাম, ভূমিকা, বার্তা, সময়।
-11. `audit_logs`: প্রশাসনিক অডিট ট্রেইল (লগইন, হাজিরা গ্রহণ, নোটিশ পরিবর্তন ইত্যাদি)।
+- React, TypeScript, Vite
+- Tailwind CSS, Lucide Icons
+- Supabase PostgreSQL, Supabase Auth, Row Level Security (RLS), Realtime
+- Cloudflare Pages
 
----
+## অ্যাকাউন্টের ভূমিকা
 
-## ৪. উপস্থিতি গণনা ও প্রাতিষ্ঠানিক নীতি (Attendance Calculation Formula)
-জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের নীতি অনুযায়ী উপস্থিতি নিম্নোক্ত প্রামাণ্য সূত্রের মাধ্যমে নির্ধারিত হয়:
+| ভূমিকা | কাজের সীমা |
+|---|---|
+| Designated Developer / Super Admin | একমাত্র সর্বোচ্চ প্রশাসনিক পরিচয়; Department Admin নিয়োগ ও সিস্টেম-স্তরের নিয়ন্ত্রণ |
+| Department Admin | বিভাগীয় প্রশাসন, শিক্ষক/শিক্ষার্থী ব্যবস্থাপনা ও একাডেমিক সেটিংস |
+| Teacher | অনুমোদিত শিক্ষক-কার্যক্রম, শিক্ষার্থী ব্যবস্থাপনার নির্দিষ্ট কাজ ও একাডেমিক কনটেন্ট |
+| Student | নিজের প্রোফাইল, হাজিরা, নোটিশ ও অনুমোদিত শিক্ষাসামগ্রী দেখা |
 
-$$\text{উপস্থিতির শতকরা হার} = \left( \frac{\text{উপস্থিত ক্লাসের সংখ্যা} + (\text{দেরিতে উপস্থিত ক্লাসের সংখ্যা} \times \text{Late Credit Weight})}{\text{মোট অনুষ্ঠিত ক্লাস সংখ্যা}} \right) \times ১০০\%$$
+**গুরুত্বপূর্ণ:** Super Admin পরিচয় সাধারণ SQL দিয়ে তৈরি বা পরিবর্তন করা যাবে না। নির্ধারিত Developer identity ডেটাবেসে সুরক্ষিতভাবে bind করা আছে। কোনো শিক্ষার্থী বা শিক্ষক নিবন্ধন থেকে প্রশাসনিক Role পাওয়া যায় না।
 
-- **দেরিতে উপস্থিতির কনফিগারেশন:**
-  - পূর্ণ ক্রেডিট ($১.০$ বা ১০০%)
-  - অর্ধেক ক্রেডিট ($০.৫০$ বা ৫০% - ডিফল্ট মানদণ্ড)
-  - কোনো ক্রেডিট নেই ($০.০$ বা ০%)
-- **জাতীয় বিশ্ববিদ্যালয় মানদণ্ড:** পরীক্ষায় অংশগ্রহণের জন্য ন্যূনতম **৭৫%** উপস্থিতি থাকা আবশ্যক। উপস্থিতি ৭৫% এর নিচে নামলে সিস্টেমে সতর্কবার্তা ও অভিভাবকের কাছে নোটিফিকেশন পাঠানোর ব্যবস্থা রয়েছে।
+শিক্ষক ও শিক্ষার্থীর নিবন্ধন প্রশাসনিক অনুমোদনের অধীন। অ্যাকাউন্টের Role এবং ডেটা-অ্যাক্সেস UI-তে লুকিয়ে রাখার ওপর নির্ভর করে না; Supabase RLS ও server-side function দিয়ে নিয়ন্ত্রিত হয়।
 
----
+## হাজিরা নীতি
 
-## ৫. অভিভাবক যোগাযোগ (WhatsApp & SMS)
-- শিক্ষার্থীর প্রোফাইলে সংরক্ষিত অভিভাবকের মোবাইল নম্বরে সরাসরি প্রাক-নির্ধারিত বার্তা প্রেরণের সুবিধা।
-- URL ফরম্যাট:
-  - **হোয়াটসঅ্যাপ:** `https://wa.me/8801XXXXXXXXX?text=...`
-  - **সরাসরি এসএমএস:** `sms:+8801XXXXXXXXX?body=...`
-- স্বয়ংক্রিয় স্প্যামিং রোধে ব্যবহারকারী নিজে মেসেজিং অ্যাপে বার্তা দেখে নিশ্চিত হয়ে সেন্ড বাটনে চাপ প্রদান করবেন।
+হাজিরার হিসাব:
 
----
+\[
+\text{উপস্থিতির হার} =
+\frac{\text{Present} + (\text{Late} \times \text{Late Credit Weight})}
+{\text{মোট অনুষ্ঠিত ক্লাস}} \times 100
+\]
 
-## ৬. প্রথম অ্যাডমিনের সুরক্ষিত অন্তর্ভুক্তি (Secure Admin Provisioning)
-শিক্ষার্থী নিবন্ধনের মাধ্যমে কোনো অবস্থাতেই অ্যাডমিন রোল পাওয়া যায় না (ডিফল্ট রোল সর্বদা `student`)।
-প্রথম অ্যাডমিন (বিভাগীয় প্রধান) তৈরি করতে Supabase SQL এডিটরে গিয়ে নিচের কমান্ডটি রান করুন:
+Late Credit Weight এবং ন্যূনতম হাজিরার হার বিভাগীয় সেটিংস থেকে নিয়ন্ত্রণ করা হয়। বর্তমান ডিফল্ট threshold ৭৫%; এটিকে জাতীয় বিশ্ববিদ্যালয়ের সর্বজনীন বাধ্যতামূলক নিয়ম হিসেবে এই README-তে দাবি করা হচ্ছে না। চূড়ান্ত নীতি বিভাগীয় প্রশাসন নির্ধারণ করবে।
 
-```sql
--- নতুন অথ ব্যবহারকারী তৈরি করার পর তাকে অ্যাডমিন সুবিধা প্রদান:
-UPDATE public.profiles 
-SET role = 'admin', status = 'active'
-WHERE email = 'head.philosophy@mgc.ac.bd';
-```
+অভিভাবকের WhatsApp/SMS যোগাযোগ লিংক ব্যবহারকারীর ডিভাইসের মেসেজিং অ্যাপ খুলতে পারে; ব্যবহারকারী নিজে বার্তা যাচাই করে পাঠাবেন। পোর্টাল নিজে থেকে অননুমোদিত স্বয়ংক্রিয় SMS পাঠায় না।
 
----
+## স্থানীয়ভাবে চালানো
 
-## ৭. স্থানীয় উন্নয়ন ও ডিপ্লয়মেন্ট নির্দেশিকা (Local Development & Deployment)
+প্রয়োজন: Node.js 20 বা পরবর্তী LTS সংস্করণ এবং npm।
 
-### স্থানীয়ভাবে রান করতে:
 ```bash
-# ডিপেন্ডেন্সি ইনস্টল করুন
 npm install
-
-# ডেভেলপমেন্ট সার্ভার চালু করুন
 npm run dev
 ```
 
-### Vercel-এ ফ্রিতে ডিপ্লয় করতে:
-1. কোডটি আপনার GitHub রিপোজিটরিতে পুশ করুন।
-2. [Vercel](https://vercel.com)-এ নতুন প্রোজেক্ট হিসেবে রিপোজিটরিটি ইমপোর্ট করুন।
-3. Environment Variables সেকশনে নিচের ভেরিয়েবলগুলো যুক্ত করুন:
-   - `VITE_SUPABASE_URL`: আপনার Supabase প্রজেক্টের ইউআরএল
-   - `VITE_SUPABASE_ANON_KEY`: আপনার Supabase প্রজেক্টের Anon পাবলিক কী
-4. "Deploy" বাটনে ক্লিক করুন। কয়েক সেকেন্ডের মধ্যে `moulvibazar-philosophy-portal.vercel.app` বা অনুরূপ সাবডোমেনে সাইট লাইভ হয়ে যাবে।
+TypeScript যাচাই ও Production build:
+
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+## Environment variables
+
+স্থানীয় development বা Cloudflare Pages build environment-এ প্রয়োজনীয় public client settings:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` অথবা `VITE_SUPABASE_ANON_KEY`
+
+**কখনোই** `SUPABASE_SERVICE_ROLE_KEY`, database password বা backup encryption key `VITE_*` variable হিসেবে, frontend code-এ বা Git repository-তে রাখবেন না। Server-side/backup ব্যবহারের secret কেবল অনুমোদিত GitHub Actions Secret বা নিরাপদ server environment-এ রাখতে হবে।
+
+## Deployment
+
+Production deploy হয় Cloudflare Pages-এর `main` branch থেকে।
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+
+GitHub Actions-এ TypeScript/build validation এবং Cloudflare Pages Preview checks চালানো হয়। Preview সফল হওয়া মানেই Supabase Production migration প্রয়োগ হয়েছে—এমন নয়।
+
+## Database migrations — সতর্কতা
+
+Migration ফাইলগুলো `supabase/migrations/`-এ রাখা আছে। তবে repository migration files এবং Supabase Production migration ledger পুরোপুরি reconciled নয়। বিশেষ করে কিছু পুরোনো migration file Git-এ থাকলেও remote ledger-এ নেই, এবং migration 029-এর SQL Production-এ যাচাই করা হলেও ledger entry নেই।
+
+তাই:
+
+- Production-এ অন্ধভাবে `supabase db push` চালাবেন না।
+- সব migration 001 থেকে ধারাবাহিকভাবে replay করবেন না।
+- কোনো migration file GitHub-এ আছে মানেই সেটি Production-এ প্রয়োগ হয়েছে—এমন ধরে নেবেন না।
+- নতুন migration প্রয়োগের আগে live schema, functions, triggers, grants, indexes ও RLS policy-এর সঙ্গে তুলনা করতে হবে।
+
+বর্তমান ledger discrepancy ও নিরাপদ reconciliation ধাপের বিস্তারিত: `docs/PRODUCTION_MIGRATION_LEDGER_AUDIT.md`।
+
+## নিরাপত্তা ও ডেটা নীতি
+
+- Profile, attendance ও একাডেমিক ডেটার অ্যাক্সেস Supabase RLS ও অনুমোদিত RPC দ্বারা নিয়ন্ত্রিত।
+- Developer/Super Admin-এর পরিচয় ও ব্যক্তিগত রেকর্ড সুরক্ষিত; অন্য কোনো Role তাকে দেখতে বা পরিবর্তন করতে পারে না।
+- শিক্ষার্থীর হাজিরার ইতিহাস থাকলে অ্যাকাউন্ট নিষ্ক্রিয় করা স্থায়ী মুছে ফেলার চেয়ে নিরাপদ। Production-এ নতুন attendance-retention migration প্রয়োগের আগে migration ledger reconciliation আবশ্যক।
+- কোনো বাস্তব শিক্ষার্থী-ডেটা, password, API secret বা ব্যক্তিগত backup key GitHub-এ commit করবেন না।
+
+## Backup status
+
+Encrypted database backup workflow এবং আলাদা Supabase Storage backup workflow রয়েছে; GitHub Actions artifact ৯০ দিন রাখা হয়। বর্তমান Supabase project-এ Storage bucket নেই। Database archive তৈরি ও archive-list validation সফল হয়েছে, কিন্তু isolated full database restore test এখনো পুনরায় সফলভাবে যাচাই করা হয়নি। তাই পূর্ণ disaster-recovery readiness দাবি করা হচ্ছে না।
+
+Backup encryption passphrase-এর একটি নিরাপদ offline copy রাখতে হবে। শুধু GitHub Secret-এ রেখে দিলে repository access হারালে backup decrypt করা নাও যেতে পারে।
+
+## Repository structure
+
+- `src/` — React application, components, repositories ও Supabase client
+- `supabase/migrations/` — database schema, functions, triggers ও RLS changes
+- `supabase/tests/` — rollback-only SQL regression tests
+- `supabase/diagnostics/` — read-only database diagnostics
+- `.github/workflows/` — build, deployment, backup ও database audit workflows
+- `docs/` — operational/security audit notes
+
