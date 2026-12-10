@@ -429,7 +429,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
                 >
                   <option value="">কোর্স অফারিং নির্বাচন করুন</option>
-                  {offerings.filter((item) => (item.is_active && item.session_is_active) || item.id === selectedOfferingId).map((item) => (
+                  {offerings.filter((item) => (item.is_active && item.session_is_active && item.course_is_active) || item.id === selectedOfferingId).map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.course.code}: {item.course.title} · {item.session.session_name} · {yearLabels[item.year - 1]}
                     </option>
