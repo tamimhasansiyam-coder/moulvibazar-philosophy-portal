@@ -82,21 +82,32 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
         return;
       }
 
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id,full_name,roll_number,reg_number,session,semester')
-        .eq('role', 'student')
-        .eq('status', 'active')
-        .order('roll_number', { ascending: true });
+      const rows: any[] = [];
+      const pageSize = 1000;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id,full_name,roll_number,reg_number,session,semester')
+          .eq('role', 'student')
+          .eq('status', 'active')
+          .order('roll_number', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + pageSize - 1);
 
-      if (cancelled) return;
-      if (error) {
-        setStudentsLoadError('অনুমোদিত শিক্ষার্থীদের তালিকা লোড হয়নি: ' + error.message);
-        setStudentsLoading(false);
-        return;
+        if (cancelled) return;
+        if (error) {
+          setStudentsLoadError('অনুমোদিত শিক্ষার্থীদের তালিকা লোড হয়নি: ' + error.message);
+          setStudentsLoading(false);
+          return;
+        }
+
+        const pageRows = data || [];
+        rows.push(...pageRows);
+        if (pageRows.length < pageSize) break;
       }
 
-      const activeStudents: AttendanceStudent[] = (data || []).map((row: any) => ({
+      if (cancelled) return;
+      const activeStudents: AttendanceStudent[] = rows.map((row: any) => ({
         id: String(row.id),
         full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined,
