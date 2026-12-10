@@ -10,6 +10,10 @@ Audit date: 2026-12-10
 - Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
 - PR #4 is now closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during this audit. Do not reopen or merge that migration without a fresh schema comparison.
 
+## Current Developer identity invariant
+
+A read-only Production check on 2026-12-10 confirmed that the Developer bootstrap binding is complete, exactly one active Super Admin exists, and that account matches the immutable bootstrap binding. The existing Teacher Directory and Teacher Application privacy policies are confirmed as RESTRICTIVE. The repository's rollback-only `single_developer_super_admin.sql` regression script also completed without an SQL error. No Developer identifier is recorded in this report.
+
 ## Backup workflow audit
 
 - The database backup workflow completed successfully on 2026-12-09. It created an encrypted PostgreSQL custom-format artifact (83,479 bytes) with 90-day retention, and the pg_restore --list step verified that the archive is readable.
