@@ -1,5 +1,6 @@
 import { supabase } from '../supabase/client';
 import { ClassRoutine, Course, StudyMaterial } from '../../types';
+import { CourseOffering, loadCourseOfferings } from './offerings';
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured.');
@@ -10,26 +11,42 @@ export interface AcademicWorkspace {
   routines: ClassRoutine[];
   materials: StudyMaterial[];
   courses: Course[];
+  offerings: CourseOffering[];
 }
 
 export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
   const db = client();
-  const [routines, materials, courses] = await Promise.all([
+  const [routines, materials, courses, offeringData] = await Promise.all([
     db.from('class_routines').select('*').order('day_of_week').order('start_time'),
     db.from('study_materials').select('*').order('created_at', { ascending: false }),
     db.from('courses').select('*').order('code'),
+    loadCourseOfferings(true),
   ]);
 
   const failure = routines.error || materials.error || courses.error;
   if (failure) throw failure;
 
+  const offeringById = new Map(offeringData.offerings.map((item) => [item.id, item]));
+  const mapAcademicRow = (row: any) => {
+    const offering = row.course_offering_id ? offeringById.get(String(row.course_offering_id)) : undefined;
+    return offering ? {
+      ...row,
+      academic_session_id: offering.academic_session_id,
+      academic_session: offering.session.session_name,
+      year: offering.year,
+      course_code: offering.course.code,
+      course_title: offering.course.title,
+      semester: offering.session.session_name,
+    } : row;
+  };
   return {
-    routines: (routines.data || []) as ClassRoutine[],
+    routines: (routines.data || []).map(mapAcademicRow) as ClassRoutine[],
     materials: (materials.data || []).map((item) => ({
-      ...item,
+      ...mapAcademicRow(item),
       description: item.description || '',
     })) as StudyMaterial[],
     courses: (courses.data || []).filter((course: any) => course.is_active !== false) as Course[],
+    offerings: offeringData.offerings,
   };
 }
 
