@@ -95,6 +95,12 @@ jobs:
                  OR has_function_privilege('anon','public.manage_academic_session_v2(text,uuid,text,smallint[],date,date,text,boolean)','EXECUTE') THEN
                 RAISE EXCEPTION 'Session management RPC grants are incorrect.';
               END IF;
+              IF position('actor_role NOT IN (''department_admin'', ''super_admin'')' IN
+                   pg_get_functiondef('public.manage_academic_session_v2(text,uuid,text,smallint[],date,date,text,boolean)'::regprocedure)) = 0
+                 OR position('teacher' IN
+                   pg_get_functiondef('public.manage_academic_session_v2(text,uuid,text,smallint[],date,date,text,boolean)'::regprocedure)) > 0 THEN
+                RAISE EXCEPTION 'Session management RPC must be restricted to department administrators.';
+              END IF;
               IF (SELECT is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_id') <> 'YES' THEN
                 RAISE EXCEPTION 'Audit actor_id must allow anonymized system entries.';
               END IF;
