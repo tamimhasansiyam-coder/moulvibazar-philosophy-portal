@@ -229,7 +229,7 @@ CREATE POLICY "Admins can delete attendance records"
 DROP POLICY IF EXISTS "Admins can manage attendance sessions"
   ON public.attendance_sessions;
 
-ALTER POLICY "Active users can view attendance sessions"
+ALTER POLICY "Authenticated users can view attendance sessions"
   ON public.attendance_sessions
   USING (
     (SELECT public.current_user_role()) = ANY (
