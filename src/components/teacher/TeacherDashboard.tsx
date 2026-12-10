@@ -23,7 +23,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser,
         <span>মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ</span>
       </div>
       <h1 className="text-2xl sm:text-3xl font-bold font-serif-bn">স্বাগতম, {currentUser.full_name}</h1>
-      <p className="mt-2 text-sm text-emerald-100">{currentUser.designation?.trim() || 'শিক্ষক'}</p>
+      <p className="mt-2 text-sm text-emerald-100">{currentUser.designation?.trim() && currentUser.designation.trim().toLowerCase() !== 'n/a' ? currentUser.designation : 'শিক্ষক'}</p>
     </section>
 
     <section className="space-y-3">
