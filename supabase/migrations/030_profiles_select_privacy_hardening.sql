@@ -1,8 +1,9 @@
 -- Restrict profile visibility to the account owner and active department staff.
--- Students must not be able to enumerate other students' personal/contact details.
--- Active teachers and department administrators retain the access required for
--- legitimate student management. The designated Developer can still read their
--- own profile, but no other account can read the Developer profile.
+-- Students must not enumerate other students' personal/contact details.
+-- Active teachers and department administrators can read ordinary student/staff
+-- profiles for authorized department operations. Only the designated Developer
+-- receives the super_admin role from current_user_role(); all other Super Admin
+-- profile rows remain hidden from every other account.
 
 BEGIN;
 
@@ -19,8 +20,12 @@ CREATE POLICY "Users read own profile and active staff read ordinary profiles"
   USING (
     id = (SELECT auth.uid())
     OR (
-      role <> 'super_admin'
-      AND (SELECT public.is_active_teacher_or_admin())
+      role IS DISTINCT FROM 'super_admin'
+      AND (SELECT public.current_user_role()) IN (
+        'teacher',
+        'department_admin',
+        'super_admin'
+      )
     )
   );
 
