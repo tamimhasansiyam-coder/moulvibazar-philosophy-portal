@@ -8,6 +8,7 @@ export type CourseOffering = {
   year: number;
   is_active: boolean;
   session_is_active: boolean;
+  course_is_active: boolean;
   course: { id: string; code: string; title: string; credits: number };
   session: { id: string; session_name: string };
 };
@@ -21,7 +22,7 @@ export async function loadCourseOfferings(includeArchived = false): Promise<{ se
   const client = db();
   const [sessionResult, offeringResult] = await Promise.all([
     client.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false }),
-    client.from('course_offerings').select('id,course_id,academic_session_id,year,is_active,courses(id,code,title,credits),academic_sessions(id,session_name)').order('academic_session_id').order('year'),
+    client.from('course_offerings').select('id,course_id,academic_session_id,year,is_active,courses(id,code,title,credits,is_active),academic_sessions(id,session_name)').order('academic_session_id').order('year'),
   ]);
   if (sessionResult.error) throw sessionResult.error;
   if (offeringResult.error) throw offeringResult.error;
@@ -30,9 +31,10 @@ export async function loadCourseOfferings(includeArchived = false): Promise<{ se
     id: String(row.id), course_id: String(row.course_id), academic_session_id: String(row.academic_session_id),
     year: Number(row.year), is_active: row.is_active !== false,
     session_is_active: sessionById.get(String(row.academic_session_id))?.is_active !== false,
+    course_is_active: row.courses?.is_active !== false,
     course: { id: String(row.courses?.id || row.course_id), code: String(row.courses?.code || ''), title: String(row.courses?.title || ''), credits: Number(row.courses?.credits || 0) },
     session: { id: String(row.academic_sessions?.id || row.academic_session_id), session_name: String(row.academic_sessions?.session_name || '') },
-  })).filter((item) => includeArchived || (item.is_active && item.session_is_active));
+  })).filter((item) => includeArchived || (item.is_active && item.session_is_active && item.course_is_active));
   return { sessions: (sessionResult.data || []).map((item: any) => ({ id: String(item.id), session_name: String(item.session_name), is_active: item.is_active !== false })), offerings };
 }
 
