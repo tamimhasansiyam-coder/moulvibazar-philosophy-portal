@@ -138,8 +138,8 @@ BEGIN
   FROM public.profiles
   WHERE id = auth.uid() AND status = 'active';
 
-  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
-    RAISE EXCEPTION 'Only active teachers and department administrators can manage sessions.';
+  IF actor_role IS NULL OR actor_role NOT IN ('department_admin', 'super_admin') THEN
+    RAISE EXCEPTION 'Only active department administrators can manage sessions.';
   END IF;
 
   IF p_action = 'save' THEN
