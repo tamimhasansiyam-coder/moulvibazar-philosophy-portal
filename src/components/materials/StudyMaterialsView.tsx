@@ -131,12 +131,6 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
     (item.is_active && item.session_is_active && item.course_is_active) ||
     item.id === formData.course_offering_id
   );
-  const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
-  const selectedOfferingLabel = selectedOffering
-    ? `${selectedOffering.course.code} · ${selectedOffering.course.title} · ${selectedOffering.session.session_name} · ${['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][selectedOffering.year - 1] || ''}`
-    : 'কোর্স অফারিং নির্বাচন করুন';
-
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.course_code.trim() || !formData.course_title.trim() || !formData.course_offering_id || !formData.semester.trim() || !formData.file_name.trim() || !formData.file_url.trim()) {
