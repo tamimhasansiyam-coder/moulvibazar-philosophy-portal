@@ -521,4 +521,105 @@ WITH CHECK (
 );
 
 
+
+
+-- Teachers may update only a small allowlist of public operational details.
+-- SECURITY DEFINER avoids granting table-wide UPDATE privileges to teacher accounts.
+CREATE OR REPLACE FUNCTION public.update_teacher_general_settings(p_updates JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth
+AS $function$
+DECLARE
+  actor_role TEXT;
+  saved_row public.site_public_info%ROWTYPE;
+  field_name TEXT;
+  field_value TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'A signed-in account is required.';
+  END IF;
+
+  SELECT role INTO actor_role
+  FROM public.profiles
+  WHERE id = auth.uid() AND status = 'active';
+
+  IF actor_role IS DISTINCT FROM 'teacher' THEN
+    RAISE EXCEPTION 'Only active teachers can update general department settings.';
+  END IF;
+
+  IF p_updates IS NULL OR jsonb_typeof(p_updates) <> 'object'
+     OR p_updates = '{}'::jsonb THEN
+    RAISE EXCEPTION 'Provide at least one general setting to update.';
+  END IF;
+
+  FOR field_name IN SELECT jsonb_object_keys(p_updates)
+  LOOP
+    IF field_name NOT IN (
+      'contact_address', 'office_phone', 'public_email',
+      'office_hours', 'help_label', 'help_url'
+    ) THEN
+      RAISE EXCEPTION 'This field is not available to teacher accounts: %', field_name;
+    END IF;
+
+    IF jsonb_typeof(p_updates -> field_name) <> 'string' THEN
+      RAISE EXCEPTION 'General setting values must be text.';
+    END IF;
+
+    field_value := p_updates ->> field_name;
+    IF length(field_value) > CASE field_name
+      WHEN 'public_email' THEN 254
+      WHEN 'help_url' THEN 500
+      WHEN 'office_phone' THEN 80
+      WHEN 'help_label' THEN 80
+      ELSE 300
+    END THEN
+      RAISE EXCEPTION 'The value for % is too long.', field_name;
+    END IF;
+  END LOOP;
+
+  IF p_updates ? 'help_url'
+     AND NULLIF(trim(p_updates ->> 'help_url'), '') IS NOT NULL
+     AND (p_updates ->> 'help_url') !~* '^https://[^[:space:]]+$' THEN
+    RAISE EXCEPTION 'Help URL must use HTTPS.';
+  END IF;
+
+  IF p_updates ? 'public_email'
+     AND NULLIF(trim(p_updates ->> 'public_email'), '') IS NOT NULL
+     AND (p_updates ->> 'public_email') !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' THEN
+    RAISE EXCEPTION 'Enter a valid public email address.';
+  END IF;
+
+  UPDATE public.site_public_info
+  SET contact_address = CASE WHEN p_updates ? 'contact_address' THEN trim(p_updates ->> 'contact_address') ELSE contact_address END,
+      office_phone = CASE WHEN p_updates ? 'office_phone' THEN trim(p_updates ->> 'office_phone') ELSE office_phone END,
+      public_email = CASE WHEN p_updates ? 'public_email' THEN trim(p_updates ->> 'public_email') ELSE public_email END,
+      office_hours = CASE WHEN p_updates ? 'office_hours' THEN trim(p_updates ->> 'office_hours') ELSE office_hours END,
+      help_label = CASE WHEN p_updates ? 'help_label' THEN trim(p_updates ->> 'help_label') ELSE help_label END,
+      help_url = CASE WHEN p_updates ? 'help_url' THEN trim(p_updates ->> 'help_url') ELSE help_url END,
+      updated_by = auth.uid(),
+      updated_at = now()
+  WHERE id = 1
+  RETURNING * INTO saved_row;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Public department settings record was not found.';
+  END IF;
+
+  INSERT INTO public.audit_logs(actor_id, actor_name, action, resource_type, resource_id, details)
+  SELECT auth.uid(), p.full_name, 'update_general_settings', 'site_public_info', '1',
+         jsonb_build_object('updated_fields', (SELECT jsonb_agg(key) FROM jsonb_object_keys(p_updates) AS keys(key)))::text
+  FROM public.profiles p
+  WHERE p.id = auth.uid();
+
+  RETURN to_jsonb(saved_row);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.update_teacher_general_settings(JSONB)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.update_teacher_general_settings(JSONB)
+  TO authenticated;
+
 COMMIT;
