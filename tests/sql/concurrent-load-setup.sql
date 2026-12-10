@@ -54,7 +54,7 @@ BEGIN
   INSERT INTO public.attendance_sessions (
     class_date, course_id, course_title, semester, start_time, creator_id, late_credit_rule
   )
-  SELECT DATE '2026-02-01' + g, course_id, 'Concurrent Synthetic Load Course',
+  SELECT DATE '2026-02-01' + g, v_course_id, 'Concurrent Synthetic Load Course',
     '১ম বর্ষ', '10:00', developer_id, 0.50
   FROM generate_series(1, 30) AS g;
 
