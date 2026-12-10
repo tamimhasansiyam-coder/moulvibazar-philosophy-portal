@@ -1,0 +1,104 @@
+name: Apply Department Settings and Session Years Migration 035
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-035 to authorize the production database migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-department-settings-session-years-035
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-035'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate production database credential
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-035"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-session-years.env"
+          report="$RUNNER_TEMP/session-years-035-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase migration 035 preflight"
+            run_psql -c "DO \$preflight\$ BEGIN
+              IF (SELECT count(*) FROM public.attendance_settings) > 1 THEN
+                RAISE EXCEPTION 'More than one attendance_settings row exists; reconcile before applying the singleton constraint.';
+              END IF;
+              IF to_regclass('public.academic_sessions') IS NULL
+                 OR to_regclass('public.course_offerings') IS NULL
+                 OR to_regclass('public.site_public_info') IS NULL
+                 OR to_regclass('public.audit_logs') IS NULL
+                 OR to_regclass('public.teacher_applications') IS NULL THEN
+                RAISE EXCEPTION 'Required application tables are missing.';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='session') THEN
+                RAISE EXCEPTION 'Student session column is missing.';
+              END IF;
+            END \$preflight\$"
+            run_psql --single-transaction -f /workspace/supabase/migrations/035_initialize_department_settings_and_session_years.sql
+            run_psql -c "DO \$verify\$ BEGIN
+              IF (SELECT count(*) FROM public.attendance_settings) <> 1 THEN
+                RAISE EXCEPTION 'Exactly one department attendance settings row must exist.';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM public.site_public_info WHERE id=1) THEN
+                RAISE EXCEPTION 'Public portal information row was not initialized.';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='academic_sessions' AND column_name='available_years')
+                 OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='academic_sessions' AND column_name='is_current') THEN
+                RAISE EXCEPTION 'Session year/current-session columns are missing.';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.ensure_department_settings()','EXECUTE')
+                 OR has_function_privilege('anon','public.ensure_department_settings()','EXECUTE') THEN
+                RAISE EXCEPTION 'Department settings initializer grants are incorrect.';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.manage_academic_session_v2(text,uuid,text,smallint[],date,date,text,boolean)','EXECUTE')
+                 OR has_function_privilege('anon','public.manage_academic_session_v2(text,uuid,text,smallint[],date,date,text,boolean)','EXECUTE') THEN
+                RAISE EXCEPTION 'Session management RPC grants are incorrect.';
+              END IF;
+              IF (SELECT is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='actor_id') <> 'YES' THEN
+                RAISE EXCEPTION 'Audit actor_id must allow anonymized system entries.';
+              END IF;
+            END \$verify\$"
+            echo "RESULT: settings initialized, session/year schema and restricted RPC privileges verified."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: department-settings-session-years-035-${{ github.run_id }}
+          path: ${{ runner.temp }}/session-years-035-report.txt
+          if-no-files-found: error
+          retention-days: 14
