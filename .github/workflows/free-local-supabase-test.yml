@@ -39,11 +39,6 @@ jobs:
           supabase init --force
           test -f supabase/config.toml || test -f supabase/config.jsonc
 
-      - name: Start disposable local Supabase services
-        run: |
-          set -euo pipefail
-          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
-
       - name: Create CI-only bootstrap identity before strict migration 015
         run: |
           set -euo pipefail
@@ -75,6 +70,11 @@ jobs:
           """
           migration.write_text(source.replace(marker, fixture + marker), encoding="utf-8")
           PY
+
+      - name: Start disposable local Supabase services
+        run: |
+          set -euo pipefail
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
 
       - name: Apply repository migrations to the disposable database
         run: |
