@@ -124,3 +124,37 @@ These are draft code changes only. None has been applied to Production as a comp
 - PR #57 migration 035 now removes the profile, course, and teacher-directory permissive policy overlaps introduced by migrations 030 and 033 before applying its final policies.
 - A dedicated disposable integration branch combines migrations 001–035 and the local-only CI harness. The full sequence is currently being tested; no result is claimed until GitHub Actions completes.
 - These code changes are still unmerged. No Production schema, migration ledger, account, or data was changed.
+
+## Follow-up verification — 2026-12-11
+
+### Disposable migration integration result
+
+- GitHub Actions run [48635669192](https://github.com/tamimhasansiyam-coder/moulvibazar-philosophy-portal/actions/runs/48635669192) passed on the integration branch at commit `01620c1dec2c222e0a8174adff7810252e7a98f1`.
+- The disposable local Supabase database successfully applied migrations 001–035, completed `supabase db reset`, and passed the core schema/RLS smoke test.
+- This verifies fresh-install SQL ordering and syntax on the disposable database only. It does not reconcile the live Production migration ledger or prove that Production matches the fresh-install schema.
+
+### Current read-only teacher-directory snapshot
+
+- Production contains one teacher-directory row with a non-null profile link.
+- There are currently zero active profiles with role `teacher`; the two active profiles are the Department Admin and designated Super Admin.
+- One teacher application is marked `approved`.
+- The Production teacher table has a unique partial index on `profile_id`, and the profile-approval trigger is present.
+- No teacher/profile/application records were changed during this inspection.
+
+### Teacher Directory Sync review
+
+- The existing `sync_approved_teacher_application()` trigger creates or upserts a linked teacher-directory row when a teacher profile transitions to active and a pending application exists.
+- PR #57's Teacher Management screen also provides a recovery path for active teacher profiles that have no linked directory row.
+- Code review found that editing a linked teacher through the manual details form sent `profile_id: null`, which would sever the account-directory link. PR #57 now preserves `profile_id` on updates and assigns NULL only when creating an account-free manual entry (commit `9312aeeb9b9ee08c049b6fa96e9c4917d09ed46d`).
+- A synthetic end-to-end teacher approval/directory sync test has been added to the disposable integration branch. Its result must be checked before claiming Teacher Directory Sync tests have passed.
+
+### Combined PR #55 / #57 review status
+
+- The full 001–035 migration chain now passes on the disposable integration branch.
+- PR #55's privacy/RLS, attendance summaries, pagination, and attendance-history changes remain draft. Its SQL role-matrix and write-permission scripts are not currently executed by the local CI workflow; their assumptions about active student/teacher fixtures need explicit synthetic test fixtures before they can provide meaningful role-matrix coverage.
+- PR #57's migration 035 deployment workflow is manual-only, restricted to `main`, and requires the exact `APPLY-035` confirmation plus the production database secret. Do not dispatch it as part of this audit.
+- The PRs remain unmerged. No Production migration, account, policy, or application data was changed.
+
+### Reconciliation conclusion
+
+The Production migration ledger still contains only the five timestamped entries listed above. Since the live schema includes objects whose creating migrations are missing from the ledger and only some 035 objects are present, a trustworthy baseline reconciliation still requires a schema-only Production snapshot and object-by-object comparison. Do not mark the ledger reconciled and do not run `supabase db push` or replay historical migrations.
