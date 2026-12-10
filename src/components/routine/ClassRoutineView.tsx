@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import { supabase } from '../../lib/supabase/client';
 import { loadAcademicWorkspace, saveClassRoutine, deleteClassRoutine } from '../../lib/academic/repository';
 import { ClassRoutine, DayOfWeek, UserProfile } from '../../types';
@@ -62,6 +63,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
   // Modal for admin
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const closeRoutineModal = useBackDismiss(isModalOpen, () => setIsModalOpen(false));
   const [editingRoutine, setEditingRoutine] = useState<ClassRoutine | null>(null);
   const [formData, setFormData] = useState({
     day_of_week: '' as DayOfWeek,
@@ -160,7 +162,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
         is_published: true,
       } as Omit<ClassRoutine, 'id' | 'author_id' | 'created_at' | 'updated_at'>, editingRoutine?.id);
       await refreshWorkspace();
-      setIsModalOpen(false);
+      closeRoutineModal();
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'রুটিন সংরক্ষণ করা যায়নি।');
     }
@@ -317,7 +319,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => closeRoutineModal()}
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -421,7 +423,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => closeRoutineModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
                 >
                   বাতিল
