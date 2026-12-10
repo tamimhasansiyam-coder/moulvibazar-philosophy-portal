@@ -21,6 +21,7 @@ const AttendanceManager = lazy(() => import('./components/admin/AttendanceManage
 const AttendanceReports = lazy(() => import('./components/admin/AttendanceReports').then((module) => ({ default: module.AttendanceReports })));
 const StudentManagement = lazy(() => import('./components/admin/StudentManagement').then((module) => ({ default: module.StudentManagement })));
 const DepartmentSettings = lazy(() => import('./components/admin/DepartmentSettings').then((module) => ({ default: module.DepartmentSettings })));
+const TeacherGeneralSettings = lazy(() => import('./components/teacher/TeacherGeneralSettings').then((module) => ({ default: module.TeacherGeneralSettings })));
 const TeacherManagement = lazy(() => import('./components/admin/TeacherManagement').then((module) => ({ default: module.TeacherManagement })));
 const AccountRoleManagement = lazy(() => import('./components/admin/AccountRoleManagement').then((module) => ({ default: module.AccountRoleManagement })));
 const NoticeList = lazy(() => import('./components/notices/NoticeList').then((module) => ({ default: module.NoticeList })));
@@ -210,7 +211,11 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
-    if (['chat', 'notices', 'routine', 'materials', 'course-management', 'session-management'].includes(view) && !currentUser) {
+    if (view === 'teacher-settings' && currentUser?.role !== 'teacher') {
+      setCurrentView('home');
+      return;
+    }
+    if (['chat', 'notices', 'routine', 'materials', 'course-management', 'session-management', 'teacher-settings'].includes(view) && !currentUser) {
       setShowLoginModal(true);
       return;
     }
@@ -366,6 +371,10 @@ export default function App() {
 
         {currentView === 'teacher-dashboard' && currentUser && currentUser.role === 'teacher' && (
           <TeacherDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+        )}
+
+        {currentView === 'teacher-settings' && currentUser && currentUser.role === 'teacher' && (
+          <TeacherGeneralSettings currentUser={currentUser} />
         )}
 
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
