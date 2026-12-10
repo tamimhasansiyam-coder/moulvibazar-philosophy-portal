@@ -113,13 +113,19 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     setSavingId(account.id);
     setError('');
     setNotice('');
-    const { error: updateError } = await supabase
+    const { data: updatedAccount, error: updateError } = await supabase
       .from('profiles')
       .update({ role: draft.role, status: draft.status, updated_at: new Date().toISOString() })
-      .eq('id', account.id);
+      .eq('id', account.id)
+      .select('id,role,status')
+      .maybeSingle();
     setSavingId('');
     if (updateError) {
       setError('পরিবর্তন সংরক্ষণ হয়নি: ' + updateError.message);
+      return;
+    }
+    if (!updatedAccount) {
+      setError('কোনো অ্যাকাউন্ট আপডেট হয়নি। আপনার অনুমতি বা অ্যাকাউন্টের বর্তমান অবস্থা যাচাই করুন।');
       return;
     }
     setNotice(account.full_name + ' — ভূমিকা ও অ্যাকাউন্টের অবস্থা সংরক্ষিত হয়েছে।');
