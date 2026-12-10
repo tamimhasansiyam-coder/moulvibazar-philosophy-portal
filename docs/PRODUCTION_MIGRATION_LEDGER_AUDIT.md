@@ -5,10 +5,10 @@ Audit date: 2026-12-10
 ## Verified facts
 
 - The repository contains migrations 001, 002, and 004 through 029. There is no checked-in 003 migration on main.
-- The Supabase migration listing for project vhwoehyydvgkkooozzrt currently returns only five entries: managed_course_catalog_024, academic_session_management_025, normalized_course_offerings_026, attendance_course_offerings_027, and grant_admin_update_site_public_info (migration 028).
+- The Supabase migration ledger currently contains five timestamped entries: `20261210060207` (managed_course_catalog_024), `20261210060215` (academic_session_management_025), `20261210060224` (normalized_course_offerings_026), `20261210060232` (attendance_course_offerings_027), and `20261210070738` (grant_admin_update_site_public_info, migration 028).
 - Migration 029's split academic-session policies are present in the live database and were previously verified by a read-only policy query and an anon-role test, but migration 029 does not appear in the Supabase migration listing.
 - Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
-- The open draft PR #4 proposes a migration named 003_auth_security_baseline.sql. It checks for a notice_comments SELECT policy named Authenticated users can read comments on accessible notices; that exact policy name was not present in the live policy inventory during this audit.
+- PR #4 is now closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during this audit. Do not reopen or merge that migration without a fresh schema comparison.
 
 ## Deployment blocker
 
