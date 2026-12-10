@@ -204,6 +204,11 @@ export async function signUpTeacher(input: {
   };
 }
 
+export async function getAuthProfileForUser(user: User): Promise<AuthResult> {
+  if (!supabase) return unavailable();
+  return profileFor(user);
+}
+
 export async function getCurrentAuthProfile(): Promise<AuthResult> {
   if (!supabase) return unavailable();
   const { data, error } = await supabase.auth.getUser();
