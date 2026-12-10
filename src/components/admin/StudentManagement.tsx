@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
 import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
@@ -154,6 +155,8 @@ export const StudentManagement: React.FC = () => {
 
   // Guardian contact modal
   const [guardianModalStudent, setGuardianModalStudent] = useState<UserProfile | null>(null);
+  const closeEditModal = useBackDismiss(Boolean(editingStudent), () => setEditingStudent(null));
+  const closeGuardianModal = useBackDismiss(Boolean(guardianModalStudent), () => setGuardianModalStudent(null));
 
   // Filter students
   const filtered = students.filter((s) => {
@@ -212,7 +215,7 @@ export const StudentManagement: React.FC = () => {
       return;
     }
     setStudents((previous) => previous.map((student) => student.id === editingStudent.id ? { ...student, ...updates } : student));
-    setEditingStudent(null);
+    closeEditModal();
   };
 
   const handleToggleStatus = async (student: UserProfile) => {
@@ -436,15 +439,15 @@ export const StudentManagement: React.FC = () => {
 
       {/* Edit Student Modal */}
       {editingStudent && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 border border-stone-200 my-8 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-4 sm:p-6 border border-stone-200 my-2 sm:my-8 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-bold text-stone-900 font-serif-bn">
                 শিক্ষার্থীর তথ্য সম্পাদনা
               </h3>
               <button
                 type="button"
-                onClick={() => setEditingStudent(null)}
+                onClick={() => closeEditModal()}
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -538,7 +541,7 @@ export const StudentManagement: React.FC = () => {
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setEditingStudent(null)}
+                  onClick={() => closeEditModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
                 >
                   বাতিল
@@ -558,8 +561,8 @@ export const StudentManagement: React.FC = () => {
 
       {/* Guardian Communication Modal for Admin */}
       {guardianModalStudent && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <div className="flex items-center gap-2 text-stone-900 font-bold font-serif-bn text-base">
                 <Share2 className="w-5 h-5 text-emerald-800" />
@@ -567,7 +570,7 @@ export const StudentManagement: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setGuardianModalStudent(null)}
+                onClick={() => closeGuardianModal()}
                 className="p-1 text-stone-400 hover:text-stone-600 rounded-md"
               >
                 <X className="w-5 h-5" />
