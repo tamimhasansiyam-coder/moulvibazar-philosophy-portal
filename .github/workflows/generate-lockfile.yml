@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - fix/reproducible-dependency-lockfile
-    paths:
-      - package.json
 
 permissions:
   contents: write
