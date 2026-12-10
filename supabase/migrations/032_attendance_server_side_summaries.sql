@@ -181,11 +181,16 @@ BEGIN
     RAISE EXCEPTION 'You are not authorized to view the attendance dashboard.';
   END IF;
 
-  SELECT COALESCE(setting.late_credit_weight, 0.5)
-    INTO late_weight
-  FROM public.attendance_settings AS setting
-  ORDER BY setting.updated_at DESC
-  LIMIT 1;
+  SELECT COALESCE(
+    (
+      SELECT setting.late_credit_weight
+      FROM public.attendance_settings AS setting
+      ORDER BY setting.updated_at DESC
+      LIMIT 1
+    ),
+    0.5
+  )
+  INTO late_weight;
 
   RETURN QUERY
   WITH student_totals AS (
