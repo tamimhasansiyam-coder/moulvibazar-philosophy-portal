@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
+import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
 import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
 import { UserProfile, Course, AttendanceSession, AttendanceRecord } from '../../types';
 import { 
@@ -38,7 +39,7 @@ export const AttendanceReports: React.FC = () => {
       ]);
       if (profileResult.error) throw profileResult.error;
       if (cancelled) return;
-      setSettings(workspace.settings); setCourses(workspace.courses); setSessions(workspace.sessions); setRecords(workspace.records);
+      setSettings(workspace.settings); setCourses(workspace.courses.filter((course) => course.is_active !== false)); setSessions(workspace.sessions); setRecords(workspace.records);
       setStudents((profileResult.data || []).map((row: any) => ({
         id: String(row.id), full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined, reg_number: row.reg_number ? String(row.reg_number) : undefined,
@@ -51,23 +52,27 @@ export const AttendanceReports: React.FC = () => {
     load().catch((error: unknown) => { if (!cancelled) { setLoadError(error instanceof Error ? error.message : 'রিপোর্টের তথ্য লোড করা যায়নি।'); setLoading(false); } });
     return () => { cancelled = true; };
   }, []);
-  const [selectedSemester, setSelectedSemester] = useState('সকল সেমিস্টার');
-  const [selectedSession, setSelectedSession] = useState('সকল শিক্ষাবর্ষ');
+  const [selectedSemester, setSelectedSemester] = useState('');
+  const [selectedSession, setSelectedSession] = useState('');
   const [selectedCourse, setSelectedCourse] = useState('সকল কোর্স');
   const [searchStudent, setSearchStudent] = useState('');
-  const availableSessions = Array.from(new Set(students.map((s) => s.session).filter(Boolean)));
-  const availableSemesters = Array.from(new Set(students.map((s) => s.semester).filter(Boolean)));
   const filteredStudents = students.filter((student) => {
-    if (selectedSemester !== 'সকল সেমিস্টার' && student.semester !== selectedSemester) return false;
-    if (selectedSession !== 'সকল শিক্ষাবর্ষ' && student.session !== selectedSession) return false;
+    if (selectedSemester && student.semester !== selectedSemester) return false;
+    if (selectedSession && student.session !== selectedSession) return false;
     if (searchStudent.trim()) { const q = searchStudent.toLowerCase(); if (!student.full_name.toLowerCase().includes(q) && !student.roll_number?.includes(q)) return false; }
     return true;
   });
   const reportData = filteredStudents.map((student) => {
     const applicableSessions = sessions.filter((session) => {
-      if (selectedSemester !== 'সকল সেমিস্টার' && session.semester !== selectedSemester) return false;
+      if (selectedSemester && session.semester !== selectedSemester) return false;
       if (selectedCourse !== 'সকল কোর্স' && session.course_id !== selectedCourse) return false;
       const hasRecord = records.some((record) => record.session_id === session.id && record.student_id === student.id);
+      const sameAdmissionSession = !student.session
+        ? hasRecord
+        : session.academic_session
+          ? session.academic_session === student.session
+          : hasRecord;
+      if (!sameAdmissionSession) return false;
       return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
     });
     let presentCount = 0; let lateCount = 0; let absentCount = 0;
@@ -87,8 +92,8 @@ export const AttendanceReports: React.FC = () => {
       'শিক্ষার্থীর নাম',
       'রোল নম্বর',
       'রেজিস্ট্রেশন নম্বর',
-      'শিক্ষাবর্ষ',
-      'সেমিস্টার',
+      'সেশন',
+      'বর্ষ',
       'মোট ক্লাস',
       'উপস্থিত',
       'দেরি',
@@ -180,32 +185,17 @@ export const AttendanceReports: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           {/* Semester */}
           <div>
-            <label className="block text-stone-600 font-medium mb-1">সেমিস্টার / বর্ষ:</label>
-            <select
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
-            >
-              <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
-              {availableSemesters.map((sem) => (
-                <option key={sem} value={sem}>{sem}</option>
-              ))}
+            <label className="block text-stone-600 font-medium mb-1">বর্ষ:</label>
+            <select value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white">
+              <option value="">সকল বর্ষ</option>
+              {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </div>
 
           {/* Session */}
           <div>
-            <label className="block text-stone-600 font-medium mb-1">শিক্ষাবর্ষ:</label>
-            <select
-              value={selectedSession}
-              onChange={(e) => setSelectedSession(e.target.value)}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
-            >
-              <option value="সকল শিক্ষাবর্ষ">সকল শিক্ষাবর্ষ</option>
-              {availableSessions.map((ses) => (
-                <option key={ses} value={ses}>{ses}</option>
-              ))}
-            </select>
+            <label className="block text-stone-600 font-medium mb-1">সেশন:</label>
+            <AcademicSessionSelect value={selectedSession} onChange={setSelectedSession} includeAll className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white" />
           </div>
 
           {/* Course */}
@@ -271,7 +261,7 @@ export const AttendanceReports: React.FC = () => {
                 <tr className="bg-stone-100/70 border-b border-stone-200 text-stone-700 font-semibold">
                   <th className="p-3 text-center w-12">রোল</th>
                   <th className="p-3">শিক্ষার্থীর নাম</th>
-                  <th className="p-3">সেমিস্টার ও শিক্ষাবর্ষ</th>
+                  <th className="p-3">বর্ষ ও সেশন</th>
                   <th className="p-3 text-center">মোট ক্লাস</th>
                   <th className="p-3 text-center">উপস্থিত</th>
                   <th className="p-3 text-center">দেরি</th>

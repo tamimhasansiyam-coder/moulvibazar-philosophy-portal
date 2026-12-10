@@ -66,7 +66,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [sessionForm, setSessionForm] = useState({
     title: '',
     topic: '',
-    semester: 'সকল সেমিস্টার',
+    semester: 'সকল বর্ষ',
   });
 
   // Directives state
@@ -75,7 +75,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [directiveForm, setDirectiveForm] = useState({
     title: '',
     body: '',
-    semester: 'সকল সেমিস্টার',
+    semester: 'সকল বর্ষ',
     is_urgent: false,
   });
 
@@ -186,7 +186,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       await refreshWorkspace();
       setSelectedSessionId(session.id);
       setShowNewSessionModal(false);
-      setSessionForm({ title: '', topic: '', semester: 'সকল সেমিস্টার' });
+      setSessionForm({ title: '', topic: '', semester: 'সকল বর্ষ' });
       showFeedback('শিক্ষক-পরিচালিত নতুন আলোচনা সেশন সফলভাবে খোলা হয়েছে।', 'success');
     } catch (error) {
       showFeedback(getChatErrorMessage(error, 'সেশন তৈরি করা যায়নি।'), 'error');
@@ -275,7 +275,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       await refreshWorkspace();
       showFeedback('শিক্ষকের প্রাতিষ্ঠানিক বার্তা প্রকাশ করা হয়েছে।', 'success');
       setShowDirectiveModal(false);
-      setDirectiveForm({ title: '', body: '', semester: 'সকল সেমিস্টার', is_urgent: false });
+      setDirectiveForm({ title: '', body: '', semester: 'সকল বর্ষ', is_urgent: false });
     } catch (error) {
       showFeedback(getChatErrorMessage(error, 'শিক্ষকের বার্তা প্রকাশ করা যায়নি।'), 'error');
     }
@@ -829,18 +829,18 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  নির্দিষ্ট সেমিস্টার / বর্ষ:
+                  নির্দিষ্ট বর্ষ:
                 </label>
                 <select
                   value={sessionForm.semester}
                   onChange={(e) => setSessionForm({ ...sessionForm, semester: e.target.value })}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
                 >
-                  <option value="সকল সেমিস্টার">সকল সেমিস্টার</option>
-                  <option value="১ম বর্ষ / ১ম সেমিস্টার">১ম বর্ষ / ১ম সেমিস্টার</option>
-                  <option value="২য় বর্ষ / ৩য় সেমিস্টার">২য় বর্ষ / ৩য় সেমিস্টার</option>
-                  <option value="৩য় বর্ষ / ৫ম সেমিস্টার">৩য় বর্ষ / ৫ম সেমিস্টার</option>
-                  <option value="৪র্থ বর্ষ / ৭ম সেমিস্টার">৪র্থ বর্ষ / ৭ম সেমিস্টার</option>
+                  <option value="সকল বর্ষ">সকল বর্ষ</option>
+                  <option value="১ম বর্ষ">১ম বর্ষ</option>
+                  <option value="২য় বর্ষ">২য় বর্ষ</option>
+                  <option value="৩য় বর্ষ">৩য় বর্ষ</option>
+                  <option value="৪র্থ বর্ষ">৪র্থ বর্ষ</option>
                 </select>
               </div>
 
@@ -912,18 +912,18 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
               <div>
                 <label className="block font-medium text-stone-700 mb-1">
-                  নির্দিষ্ট সেমিস্টার / বর্ষ:
+                  নির্দিষ্ট বর্ষ:
                 </label>
                 <select
                   value={directiveForm.semester}
                   onChange={(e) => setDirectiveForm({ ...directiveForm, semester: e.target.value })}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
                 >
-                  <option value="সকল সেমিস্টার">সকল সেমিস্টার (সকলের জন্য)</option>
-                  <option value="১ম বর্ষ / ১ম সেমিস্টার">১ম বর্ষ / ১ম সেমিস্টার</option>
-                  <option value="২য় বর্ষ / ৩য় সেমিস্টার">২য় বর্ষ / ৩য় সেমিস্টার</option>
-                  <option value="৩য় বর্ষ / ৫ম সেমিস্টার">৩য় বর্ষ / ৫ম সেমিস্টার</option>
-                  <option value="৪র্থ বর্ষ / ৭ম সেমিস্টার">৪র্থ বর্ষ / ৭ম সেমিস্টার</option>
+                  <option value="সকল বর্ষ">সকল বর্ষ (সকলের জন্য)</option>
+                  <option value="১ম বর্ষ">১ম বর্ষ</option>
+                  <option value="২য় বর্ষ">২য় বর্ষ</option>
+                  <option value="৩য় বর্ষ">৩য় বর্ষ</option>
+                  <option value="৪র্থ বর্ষ">৪র্থ বর্ষ</option>
                 </select>
               </div>
 

@@ -56,6 +56,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       setSettings(workspace.settings);
       const applicableSessions = workspace.sessions.filter((session) => {
         const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === currentUser.id);
+        const sameAdmissionSession = !currentUser.session
+          ? hasRecord
+          : session.academic_session
+            ? session.academic_session === currentUser.session
+            : hasRecord;
+        if (!sameAdmissionSession) return false;
         return hasRecord || (currentUser.semester ? session.semester.includes(currentUser.semester) : true);
       });
       const studentRecords = applicableSessions.map((session) => ({
@@ -105,7 +111,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       }
     });
     return () => { cancelled = true; };
-  }, [currentUser.id, currentUser.semester]);
+  }, [currentUser.id, currentUser.session, currentUser.semester]);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [fullName, setFullName] = useState(currentUser.full_name);
@@ -205,7 +211,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </span>
           </div>
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
-            <span className="text-stone-500 block mb-0.5">শিক্ষাবর্ষ</span>
+            <span className="text-stone-500 block mb-0.5">সেশন</span>
             <span className="font-semibold text-stone-900">
               {currentUser.session || 'তথ্য দেওয়া হয়নি'}
             </span>
@@ -217,7 +223,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </span>
           </div>
           <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
-            <span className="text-stone-500 block mb-0.5">সেমিস্টার</span>
+            <span className="text-stone-500 block mb-0.5">বর্ষ</span>
             <span className="font-semibold text-stone-900">
               {currentUser.semester || 'তথ্য দেওয়া হয়নি'}
             </span>

@@ -45,7 +45,7 @@ export async function createChatSession(
     .insert({
       title: input.title.trim(),
       topic: input.topic.trim(),
-      semester: input.semester || 'সকল সেমিস্টার',
+      semester: input.semester || 'সকল বর্ষ',
       teacher_id: user.id,
       is_active: true,
     })
@@ -119,7 +119,7 @@ export async function createTeacherDirective(
       teacher_id: user.id,
       title: input.title.trim(),
       body: input.body.trim(),
-      semester: input.semester || 'সকল সেমিস্টার',
+      semester: input.semester || 'সকল বর্ষ',
       is_urgent: Boolean(input.is_urgent),
     })
     .select('*')
