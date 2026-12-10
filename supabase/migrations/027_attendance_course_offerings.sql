@@ -69,6 +69,15 @@ BEGIN
     IF existing_offering_id IS NULL AND p_course_offering_id IS NULL THEN
       RAISE EXCEPTION 'This is a legacy attendance record without a verified offering. Map it before editing.';
     END IF;
+    IF existing_offering_id IS NULL AND EXISTS (
+      SELECT 1
+      FROM public.attendance_records ar
+      JOIN public.profiles p ON p.id = ar.student_id
+      WHERE ar.session_id = p_session_id
+        AND (p.session IS DISTINCT FROM offering_session_name OR p.semester IS DISTINCT FROM offering_year_label)
+    ) THEN
+      RAISE EXCEPTION 'The legacy attendance roster contains students from another session/year. It cannot be mapped to this offering; historical records were preserved.';
+    END IF;
   END IF;
 
   SELECT count(*), count(DISTINCT (item->>'student_id')::UUID)
@@ -115,13 +124,17 @@ BEGIN
         course_title = trim(p_course_title), semester = trim(p_semester),
         start_time = trim(p_start_time), course_offering_id = p_course_offering_id
     WHERE id = p_session_id RETURNING id INTO saved_session_id;
-    DELETE FROM public.attendance_records WHERE session_id = saved_session_id;
   END IF;
 
   INSERT INTO public.attendance_records(session_id, student_id, status, recorded_by, note)
   SELECT saved_session_id, (item->>'student_id')::UUID, item->>'status',
          auth.uid(), NULLIF(item->>'note', '')
-  FROM jsonb_array_elements(p_records) AS item;
+  FROM jsonb_array_elements(p_records) AS item
+  ON CONFLICT (session_id, student_id) DO UPDATE
+    SET status = EXCLUDED.status,
+        recorded_by = EXCLUDED.recorded_by,
+        note = EXCLUDED.note,
+        updated_at = now();
 
   RETURN saved_session_id;
 END;
