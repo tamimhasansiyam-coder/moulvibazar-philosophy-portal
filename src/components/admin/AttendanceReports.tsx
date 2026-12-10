@@ -168,7 +168,7 @@ export const AttendanceReports: React.FC = () => {
 
     const rows = reportData.map(({ student, stats }) => {
       const hasAttendanceData = stats.attendancePercentage !== null;
-      const statusLabel = !hasAttendanceData
+      const statusLabel = stats.attendancePercentage === null
         ? 'ক্লাসের তথ্য নেই'
         : stats.attendancePercentage >= settings.min_attendance_threshold
           ? 'নিয়মিত (যোগ্য)'
@@ -185,7 +185,7 @@ export const AttendanceReports: React.FC = () => {
         stats.lateCount,
         stats.absentCount,
         stats.attendanceCredits.toFixed(1),
-        hasAttendanceData ? `${stats.attendancePercentage.toFixed(1)}%` : '—',
+        stats.attendancePercentage !== null ? `${stats.attendancePercentage.toFixed(1)}%` : '—',
         statusLabel,
       ];
     });
@@ -339,7 +339,7 @@ export const AttendanceReports: React.FC = () => {
               <tbody className="divide-y divide-stone-200 text-stone-800">
                 {reportData.map(({ student, stats }) => {
                   const hasAttendanceData = stats.attendancePercentage !== null;
-                  const isEligible = hasAttendanceData && stats.attendancePercentage >= settings.min_attendance_threshold;
+                  const isEligible = stats.attendancePercentage !== null && stats.attendancePercentage >= settings.min_attendance_threshold;
                   return (
                     <tr key={student.id} className="hover:bg-stone-50/80 transition-colors">
                       <td className="p-3 text-center font-bold text-stone-900">
@@ -368,8 +368,8 @@ export const AttendanceReports: React.FC = () => {
                         {toBengaliNumber(stats.absentCount)}
                       </td>
                       <td className="p-3 text-right">
-                        <span className={`font-extrabold text-sm ${!hasAttendanceData ? 'text-stone-500' : isEligible ? 'text-emerald-800' : 'text-rose-700'}`}>
-                          {hasAttendanceData ? formatBengaliPercent(stats.attendancePercentage) : '—'}
+                        <span className={`font-extrabold text-sm ${stats.attendancePercentage === null ? 'text-stone-500' : isEligible ? 'text-emerald-800' : 'text-rose-700'}`}>
+                          {stats.attendancePercentage !== null ? formatBengaliPercent(stats.attendancePercentage) : '—'}
                         </span>
                       </td>
                       <td className="p-3 text-center">
