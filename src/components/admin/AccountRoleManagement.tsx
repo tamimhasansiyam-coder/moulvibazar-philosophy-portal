@@ -143,14 +143,21 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     setSavingId(account.id);
     setError('');
     setNotice('');
-    const { error: updateError } = await supabase
+    const { data: updatedAccount, error: updateError } = await supabase
       .from('profiles')
       .update({ status: accepted ? 'active' : 'inactive', updated_at: new Date().toISOString() })
       .eq('id', account.id)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .select('id,status')
+      .maybeSingle();
     setSavingId('');
     if (updateError) {
       setError('সিদ্ধান্ত সংরক্ষণ হয়নি: ' + updateError.message);
+      return;
+    }
+    if (!updatedAccount) {
+      setError('আবেদনের অবস্থা পরিবর্তিত হয়নি। অ্যাকাউন্টটি আগে থেকেই প্রক্রিয়াকৃত হতে পারে; তালিকা রিফ্রেশ করুন।');
+      await loadAccounts();
       return;
     }
     setNotice(account.full_name + (accepted ? ' — আবেদন গ্রহণ করা হয়েছে।' : ' — আবেদন প্রত্যাখ্যান করা হয়েছে।'));
