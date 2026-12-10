@@ -166,6 +166,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               )}
             </div>
           </div>
+          <p className="text-xs font-semibold text-emerald-200">বিভাগীয় প্রধান</p>
           <p className="text-xs sm:text-sm text-emerald-100 max-w-xl">
             দর্শন বিভাগের শিক্ষার্থীদের উপস্থিতি, ক্লাস রুটিন, স্টাডি ম্যাটেরিয়াল এবং প্রাতিষ্ঠানিক নোটিশ সার্বক্ষণিকভাবে পর্যবেক্ষণ ও পরিচালনা করুন।
           </p>
