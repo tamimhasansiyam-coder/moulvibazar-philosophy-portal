@@ -44,15 +44,15 @@ export const EmailVerificationModal: React.FC<EmailVerificationModalProps> = ({ 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-stone-200">
+    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full my-2 max-h-[calc(100dvh-1rem)] flex flex-col overflow-hidden border border-stone-200">
         <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-950 text-white p-6 relative">
-          <button type="button" onClick={onClose} className="absolute top-4 right-4 p-1.5 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800" title="বন্ধ করুন"><X className="w-5 h-5" /></button>
+          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="absolute top-3 right-3 p-2 text-stone-300 hover:text-white rounded-lg hover:bg-stone-800" title="বন্ধ করুন"><X className="w-5 h-5" /></button>
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold mb-1.5"><GraduationCap className="w-4 h-4" /><span>মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ</span></div>
           <h2 className="text-lg sm:text-xl font-bold font-serif-bn">ইমেইল ও মোবাইল যাচাই</h2>
           <p className="text-emerald-200 text-xs mt-1">প্রকৃত অ্যাকাউন্ট যাচাইয়ের অবস্থা</p>
         </div>
-        <div className="p-5 space-y-4">
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {errorMsg && <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-start gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>{errorMsg}</span></div>}
           {successMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-start gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{successMsg}</span></div>}
           <div className="rounded-xl border border-stone-200 p-3 space-y-3">
