@@ -34,6 +34,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     head_of_department: 'বিভাগীয় প্রধান', contact_email: '', contact_phone: '', updated_at: new Date().toISOString(),
   });
   const [courses, setCourses] = useState<import('../../types').Course[]>([]);
+  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
   const [sessions, setSessions] = useState<import('../../types').AttendanceSession[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
@@ -46,6 +47,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     loadAttendanceWorkspace().then((workspace) => {
       if (cancelled) return;
       setCourses(workspace.courses);
+      setOfferings(workspace.offerings);
       setSettings(workspace.settings);
       setSessions(workspace.sessions);
       setAttendanceRecords(workspace.records);
@@ -123,6 +125,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   // Form states
   const [classDate, setClassDate] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [selectedOfferingId, setSelectedOfferingId] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -141,12 +144,14 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [isSaving, setIsSaving] = useState(false);
 
   // Match attendance roster by both National University year and the selected course's admission session.
+  const selectedOffering = offerings.find((offering) => offering.id === selectedOfferingId);
   const selectedCourse = courses.find((course) => course.id === selectedCourseId);
-  const semesterStudents = allStudents.filter((student) => {
-    const matchesYear = !selectedSemester || student.semester === selectedSemester;
-    const matchesSession = !selectedCourse || student.session === selectedCourse.semester;
-    return matchesYear && matchesSession;
-  });
+  const yearLabels = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'];
+  const semesterStudents = allStudents.filter((student) =>
+    Boolean(selectedOffering) &&
+    student.session === selectedOffering?.session.session_name &&
+    student.semester === yearLabels[(selectedOffering?.year || 1) - 1]
+  );
   const eligibleStudents = semesterStudents.filter((student) =>
     !searchQuery.trim() ||
     student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -186,10 +191,19 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   };
 
   // Handle course change
-  const handleCourseChange = (courseId: string) => {
-    setSelectedCourseId(courseId);
-    const selectedCourse = courses.find((course) => course.id === courseId);
-    setCourseTitle(selectedCourse?.title || '');
+  const handleOfferingChange = (offeringId: string) => {
+    setSelectedOfferingId(offeringId);
+    const offering = offerings.find((item) => item.id === offeringId);
+    setSelectedCourseId(offering?.course_id || '');
+    setCourseTitle(offering?.course.title || '');
+    setSelectedSemester(offering ? yearLabels[offering.year - 1] : '');
+    if (!editingSessionId) {
+      setAttendanceMap((previous) => {
+        const next = { ...previous };
+        allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
+        return next;
+      });
+    }
   };
 
   // Start editing past session
@@ -201,8 +215,12 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setEditingSessionId(sessionId);
     setClassDate(sess.class_date);
     setSelectedCourseId(sess.course_id);
+    setSelectedOfferingId(sess.course_offering_id || '');
     setCourseTitle(sess.course_title);
-    setSelectedSemester(sess.semester);
+    setSelectedSemester(sess.course_offering_id ? sess.semester : '');
+    if (!sess.course_offering_id) {
+      setMessage({ text: 'এটি পুরোনো রেকর্ড। সম্পাদনার আগে সঠিক কোর্স, সেশন ও বর্ষের Offering হাতে নির্বাচন করুন; সংরক্ষণের সময় সার্ভার শিক্ষার্থীদের সেশন-বর্ষ মিলিয়ে যাচাই করবে।', type: 'error' });
+    }
     setStartTime(sess.start_time);
 
     const map: Record<string, { status: AttendanceStatus | 'unmarked'; note: string }> = {};
@@ -223,8 +241,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   // Save attendance session
   const handleSaveAttendance = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCourseId) {
-      setMessage({ text: 'দয়া করে কোর্স নির্বাচন করুন।', type: 'error' });
+    if (!selectedCourseId || !selectedOfferingId || !selectedOffering) {
+      setMessage({ text: 'দয়া করে সেশন ও বর্ষসহ কোর্স অফারিং নির্বাচন করুন।', type: 'error' });
       return;
     }
     if (!courseTitle.trim()) {
@@ -272,6 +290,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
         semester: selectedSemester.trim(),
         startTime,
         records: recordsToSave,
+        courseOfferingId: selectedOfferingId,
       });
       const workspace = await loadAttendanceWorkspace();
       setSessions(workspace.sessions);
@@ -324,6 +343,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               setEditingSessionId(null);
               setClassDate('');
               setSelectedCourseId('');
+              setSelectedOfferingId('');
               setCourseTitle('');
               setSelectedSemester('');
               setStartTime('');
@@ -397,21 +417,21 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 />
               </div>
 
-              {/* Course */}
-              <div>
+              {/* Course offering */}
+              <div className="sm:col-span-2">
                 <label className="block font-medium text-stone-700 mb-1">
-                  কোর্স বা বিষয় <span className="text-rose-600">*</span>
+                  কোর্স · সেশন · বর্ষ <span className="text-rose-600">*</span>
                 </label>
                 <select
                   required
-                  value={selectedCourseId}
-                  onChange={(e) => handleCourseChange(e.target.value)}
+                  value={selectedOfferingId}
+                  onChange={(e) => handleOfferingChange(e.target.value)}
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
                 >
-                  <option value="">কোর্স নির্বাচন করুন</option>
-                  {courses.filter((crs) => crs.is_active !== false || crs.id === selectedCourseId).map((crs) => (
-                    <option key={crs.id} value={crs.id}>
-                      {crs.code}: {crs.title}
+                  <option value="">কোর্স অফারিং নির্বাচন করুন</option>
+                  {offerings.filter((item) => (item.is_active && item.session_is_active && item.course_is_active) || item.id === selectedOfferingId).map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.course.code}: {item.course.title} · {item.session.session_name} · {yearLabels[item.year - 1]}
                     </option>
                   ))}
                 </select>
@@ -423,16 +443,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 <input type="text" required readOnly value={courseTitle} placeholder="কোর্স নির্বাচন করলে নাম দেখাবে" className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50" />
               </div>
 
-              {/* Semester */}
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">
-                  বর্ষ <span className="text-rose-600">*</span>
-                </label>
-                <select required value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden">
-                  <option value="">বর্ষ নির্বাচন করুন</option>
-                  {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
-                </select>
-              </div>
+              <div className="flex items-end text-xs text-stone-600"><span>নির্বাচিত বর্ষ: {selectedOffering ? yearLabels[selectedOffering.year - 1] : '—'} · সেশন: {selectedOffering?.session.session_name || '—'}</span></div>
 
               {/* Start Time */}
               <div>

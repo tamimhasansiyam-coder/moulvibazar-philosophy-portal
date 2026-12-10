@@ -1,0 +1,31 @@
+name: Portal TypeScript and Build Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/course-session-management-clean-main
+  push:
+    branches:
+      - fix/normalized-course-offerings
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript validation
+        run: npm run lint
+      - name: Production build
+        run: npm run build

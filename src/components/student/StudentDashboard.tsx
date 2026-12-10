@@ -56,13 +56,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       setSettings(workspace.settings);
       const applicableSessions = workspace.sessions.filter((session) => {
         const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === currentUser.id);
-        const sameAdmissionSession = !currentUser.session
-          ? hasRecord
-          : session.academic_session
-            ? session.academic_session === currentUser.session
-            : hasRecord;
-        if (!sameAdmissionSession) return false;
-        return hasRecord || (currentUser.semester ? session.semester.includes(currentUser.semester) : true);
+        if (!session.course_offering_id) return hasRecord;
+        const offering = workspace.offerings.find((item) => item.id === session.course_offering_id);
+        if (!offering) return false;
+        const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][offering.year - 1];
+        return offering.session.session_name === currentUser.session
+          && yearLabel === currentUser.semester
+          && hasRecord;
       });
       const studentRecords = applicableSessions.map((session) => ({
         session,

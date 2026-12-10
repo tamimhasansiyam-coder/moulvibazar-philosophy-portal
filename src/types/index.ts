@@ -31,7 +31,7 @@ export interface Course {
   id: string;
   code: string;
   title: string;
-  semester: string;
+  semester?: string | null;
   credits: number;
   is_active?: boolean;
 }
@@ -53,8 +53,11 @@ export interface AttendanceSession {
   class_date: string; // YYYY-MM-DD
   course_id: string;
   course_title: string;
-  semester: string;
+  course_offering_id?: string | null;
+  academic_session_id?: string;
   academic_session?: string;
+  year?: number;
+  semester: string;
   start_time: string;
   creator_id: string;
   late_credit_rule: number;
@@ -104,6 +107,10 @@ export interface StudyMaterial {
   course_code: string;
   course_title: string;
   semester: string;
+  course_offering_id?: string | null;
+  academic_session_id?: string;
+  academic_session?: string;
+  year?: number;
   file_url: string;
   file_name: string;
   file_size?: string;
@@ -128,6 +135,10 @@ export interface ClassRoutine {
   teacher_id?: string;
   room_number: string;
   semester: string;
+  course_offering_id?: string | null;
+  academic_session_id?: string;
+  academic_session?: string;
+  year?: number;
   is_published: boolean;
   author_id: string;
   created_at: string;
