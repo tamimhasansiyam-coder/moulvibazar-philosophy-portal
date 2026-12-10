@@ -99,7 +99,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
     catch (e) { setError(e instanceof Error ? e.message : 'অফারিংয়ের অবস্থা পরিবর্তন করা যায়নি।'); }
   };
 
-  const isStaff = ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
+  const isStaff = ['department_admin', 'super_admin'].includes(currentUser?.role || '');
   const visibleCourses = courses.filter((course) => showArchived ? course.is_active === false : course.is_active !== false);
   const visibleOfferings = offerings.filter((item) => showArchivedOfferings ? (!item.is_active || !item.session_is_active || !item.course_is_active) : (item.is_active && item.session_is_active && item.course_is_active));
 
