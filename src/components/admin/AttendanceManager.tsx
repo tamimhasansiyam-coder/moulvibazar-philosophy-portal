@@ -83,16 +83,12 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       }
 
       const rows: any[] = [];
-      const pageSize = 1000;
+      const pageSize = 500;
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id,full_name,roll_number,reg_number,session,semester')
-          .eq('role', 'student')
-          .eq('status', 'active')
-          .order('roll_number', { ascending: true })
-          .order('id', { ascending: true })
-          .range(offset, offset + pageSize - 1);
+        const { data, error } = await supabase.rpc('get_attendance_student_roster', {
+          p_limit: pageSize,
+          p_offset: offset,
+        });
 
         if (cancelled) return;
         if (error) {
