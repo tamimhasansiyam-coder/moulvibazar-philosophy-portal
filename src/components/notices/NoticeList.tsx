@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import { supabase } from '../../lib/supabase/client';
 import { Notice, UserProfile } from '../../types';
 import { 
@@ -59,6 +60,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
 
   // Admin Create/Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const closeNoticeModal = useBackDismiss(isModalOpen, () => setIsModalOpen(false));
   const [editingNotice, setEditingNotice] = useState<Notice | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -151,7 +153,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
     setNotices((current) => editingNotice
       ? current.map((notice) => notice.id === saved.id ? saved : notice)
       : [saved, ...current]);
-    setIsModalOpen(false);
+    closeNoticeModal();
   };
 
   return (
@@ -306,15 +308,16 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
 
       {/* Admin Notice Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 border border-stone-200 my-8 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-4 sm:p-6 border border-stone-200 my-2 sm:my-8 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-bold text-stone-900 font-serif-bn">
                 {editingNotice ? 'নোটিশ সম্পাদনা করুন' : 'নতুন নোটিশ প্রকাশ করুন'}
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => closeNoticeModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -390,7 +393,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => closeNoticeModal()}
                   className="px-3.5 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
                 >
                   বাতিল

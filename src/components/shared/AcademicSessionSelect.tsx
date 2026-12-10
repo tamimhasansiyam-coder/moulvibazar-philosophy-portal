@@ -21,18 +21,39 @@ export const AcademicSessionSelect: React.FC<Props> = ({
 }) => {
   const [options, setOptions] = useState<SessionOption[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const loadSessions = async (isCancelled: () => boolean = () => false) => {
+    setLoading(true);
+    setLoadError('');
+    if (!supabase) {
+      if (!isCancelled()) setLoadError('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
+      if (!isCancelled()) setLoading(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from('academic_sessions')
+        .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
+      if (isCancelled()) return;
+      if (error) {
+        setOptions([]);
+        setLoadError('সেশন তালিকা আনা যায়নি: ' + error.message);
+      } else {
+        setOptions((data || []) as SessionOption[]);
+      }
+    } catch (error) {
+      if (!isCancelled()) {
+        setOptions([]);
+        setLoadError(error instanceof Error ? error.message : 'সেশন তালিকা আনার সময় সংযোগ বিচ্ছিন্ন হয়েছে।');
+      }
+    } finally {
+      if (!isCancelled()) setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
-      if (!supabase) { setLoadError('সেশন তালিকার সংযোগ পাওয়া যায়নি।'); return; }
-      const { data, error } = await supabase.from('academic_sessions')
-        .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
-      if (cancelled) return;
-      if (error) setLoadError('সেশন তালিকা লোড হয়নি।');
-      else setOptions((data || []) as SessionOption[]);
-    };
-    void load();
+    void loadSessions(() => cancelled);
     return () => { cancelled = true; };
   }, []);
 
@@ -45,8 +66,9 @@ export const AcademicSessionSelect: React.FC<Props> = ({
         {value && !currentExists && <option value={value}>{value}</option>}
         {options.map((item) => <option key={item.id} value={item.session_name}>{item.session_name}</option>)}
       </select>
-      {loadError && <p className="mt-1 text-[10px] text-amber-700">{loadError} Migration 025 প্রয়োগের পর তালিকা পাওয়া যাবে।</p>}
-      {!loadError && options.length === 0 && <p className="mt-1 text-[10px] text-stone-500">এখনো কোনো সক্রিয় সেশন যোগ করা হয়নি। শিক্ষক বা বিভাগীয় প্রধান সেশন ব্যবস্থাপনা থেকে সেশন যোগ করতে পারবেন।</p>}
+      {loading && <p className="mt-1 text-[10px] text-stone-500">সেশন তালিকা লোড হচ্ছে...</p>}
+      {loadError && <div role="alert" className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-rose-700"><span>{loadError}</span><button type="button" onClick={() => void loadSessions()} className="font-semibold underline underline-offset-2">আবার চেষ্টা করুন</button></div>}
+      {!loading && !loadError && options.length === 0 && <p className="mt-1 text-[10px] text-stone-500">এখনো কোনো সক্রিয় সেশন যোগ করা হয়নি। শিক্ষক বা বিভাগীয় প্রধান সেশন ব্যবস্থাপনা থেকে সেশন যোগ করতে পারবেন।</p>}
     </div>
   );
 };

@@ -76,16 +76,16 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ currentUser,
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full my-6 overflow-hidden border border-stone-200">
+    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full my-2 sm:my-6 max-h-[calc(100dvh-1rem)] flex flex-col overflow-hidden border border-stone-200">
         <div className="bg-stone-900 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-emerald-800 text-emerald-200 flex items-center justify-center"><User className="w-5 h-5" /></div>
             <div><h3 className="font-bold text-base">প্রোফাইল এডিট</h3><p className="text-[11px] text-stone-400">{isStudent ? 'শিক্ষার্থী প্রোফাইল' : 'শিক্ষক প্রোফাইল'}</p></div>
           </div>
-          <button type="button" onClick={onClose} className="p-1 text-stone-400 hover:text-white rounded-lg"><X className="w-5 h-5" /></button>
+          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" title="বন্ধ করুন" className="p-2 text-stone-300 hover:text-white rounded-lg"><X className="w-5 h-5" /></button>
         </div>
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-3.5 text-sm">
+        <form onSubmit={handleSubmit} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-3.5 text-sm">
           {msg && <div className={`p-3 rounded-lg flex items-start gap-2 text-xs ${msg.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
             {msg.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}<span>{msg.text}</span>
           </div>}

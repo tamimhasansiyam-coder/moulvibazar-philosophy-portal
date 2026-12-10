@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { UserProfile } from '../../types';
-import { Settings, Save, AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Settings, Save, AlertCircle, CheckCircle2, ShieldCheck, BookOpen, CalendarDays, ClipboardCheck, Layers3 } from 'lucide-react';
 
 interface DepartmentSettingsProps {
   currentUser: UserProfile;
@@ -11,10 +11,6 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
   const [settingsId, setSettingsId] = useState('');
   const [lateCredit, setLateCredit] = useState(0.5);
   const [minThreshold, setMinThreshold] = useState(75);
-  const [deptName, setDeptName] = useState('দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ');
-  const [headName, setHeadName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
   const [publicInfo, setPublicInfo] = useState({
     department_title: 'দর্শন বিভাগ',
     institution_description: 'মৌলভীবাজার সরকারি কলেজ, কুসুমবাগ, মৌলভীবাজার - ৩২০০, সিলেট বিভাগ, বাংলাদেশ। জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত ঐতিহ্যবাহী সর্বোচ্চ বিদ্যাপীঠ।',
@@ -31,6 +27,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
     help_label: 'সহায়তা ডেস্ক', help_url: '',
   });
   const [savingPublicInfo, setSavingPublicInfo] = useState(false);
+  const [summary, setSummary] = useState<{ courses: number | null; sessions: number | null; offerings: number | null; classes: number | null }>({ courses: null, sessions: null, offerings: null, classes: null });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -47,12 +44,19 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       }
       const { data, error } = await supabase
         .from('attendance_settings')
-        .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone')
+        .select('id,late_credit_weight,min_attendance_threshold')
         .limit(1)
         .maybeSingle();
       const { data: publicData, error: publicError } = await supabase
         .from('site_public_info').select('*').eq('id', 1).maybeSingle();
       if (publicData) setPublicInfo((previous) => ({ ...previous, ...publicData }));
+      const [courseCount, sessionCount, offeringCount, classCount] = await Promise.all([
+        supabase.from('courses').select('id', { count: 'exact', head: true }).eq('is_active', true),
+        supabase.from('academic_sessions').select('id', { count: 'exact', head: true }).eq('is_active', true),
+        supabase.from('course_offerings').select('id', { count: 'exact', head: true }).eq('is_active', true),
+        supabase.from('attendance_sessions').select('id', { count: 'exact', head: true }),
+      ]);
+      if (mounted) setSummary({ courses: courseCount.error ? null : courseCount.count ?? 0, sessions: sessionCount.error ? null : sessionCount.count ?? 0, offerings: offeringCount.error ? null : offeringCount.count ?? 0, classes: classCount.error ? null : classCount.count ?? 0 });
       if (publicError) setMessage({ text: 'ওয়েবসাইটের পরিচিতি লোড হয়নি: ' + publicError.message, type: 'error' });
       if (!mounted) return;
       if (error) {
@@ -63,10 +67,6 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
         setSettingsId(data.id);
         setLateCredit(Number(data.late_credit_weight));
         setMinThreshold(Number(data.min_attendance_threshold));
-        setDeptName(data.department_name || '');
-        setHeadName(data.head_of_department || '');
-        setContactEmail(data.contact_email || '');
-        setContactPhone(data.contact_phone || '');
       }
       setLoading(false);
     };
@@ -75,18 +75,49 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
   }, []);
 
   const savePublicInfo = async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setMessage({ text: 'ডেটাবেজ সংযোগ পাওয়া যায়নি।', type: 'error' });
+      return;
+    }
+    if (!['admin', 'department_admin', 'super_admin'].includes(currentUser.role)) {
+      setMessage({ text: 'শুধুমাত্র বিভাগীয় প্রশাসক ওয়েবসাইটের তথ্য পরিবর্তন করতে পারবেন।', type: 'error' });
+      return;
+    }
     setSavingPublicInfo(true);
     setMessage(null);
-    const { data, error } = await supabase.from('site_public_info').update({
-      ...publicInfo,
-      updated_by: currentUser.id,
-      updated_at: new Date().toISOString(),
-    }).eq('id', 1).select('id').maybeSingle();
-    setSavingPublicInfo(false);
-    if (error) setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
-    else if (!data) setMessage({ text: 'কোনো তথ্য পরিবর্তিত হয়নি। ডেটাবেজ অনুমতি যাচাই করুন।', type: 'error' });
-    else setMessage({ text: 'ওয়েবসাইটের পরিচিতি ও ফুটার তথ্য সংরক্ষিত হয়েছে।', type: 'success' });
+    try {
+      const { data, error } = await supabase.from('site_public_info').update({
+        department_title: publicInfo.department_title,
+        institution_description: publicInfo.institution_description,
+        portal_tagline: publicInfo.portal_tagline,
+        contact_address: publicInfo.contact_address,
+        office_phone: publicInfo.office_phone,
+        public_email: publicInfo.public_email,
+        college_code: publicInfo.college_code,
+        academic_policy: publicInfo.academic_policy,
+        office_hours: publicInfo.office_hours,
+        copyright_text: publicInfo.copyright_text,
+        privacy_label: publicInfo.privacy_label,
+        privacy_url: publicInfo.privacy_url,
+        terms_label: publicInfo.terms_label,
+        terms_url: publicInfo.terms_url,
+        help_label: publicInfo.help_label,
+        help_url: publicInfo.help_url,
+        updated_by: currentUser.id,
+        updated_at: new Date().toISOString(),
+      }).eq('id', 1).select('id,department_title,portal_tagline,updated_at').maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('তথ্য আপডেট হয়নি। আপনার প্রশাসনিক অনুমতি যাচাই করুন।');
+      const { data: refreshed, error: refreshError } = await supabase.from('site_public_info').select('*').eq('id', 1).single();
+      if (refreshError) throw refreshError;
+      setPublicInfo((previous) => ({ ...previous, ...refreshed }));
+      window.dispatchEvent(new CustomEvent('site-public-info-updated', { detail: refreshed }));
+      setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষিত হয়েছে।', type: 'success' });
+    } catch (error) {
+      setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষণ হয়নি: ' + (error instanceof Error ? error.message : 'অজানা সমস্যা'), type: 'error' });
+    } finally {
+      setSavingPublicInfo(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -109,23 +140,26 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       return;
     }
     setSaving(true);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('attendance_settings')
       .update({
         late_credit_weight: Number(lateCredit),
         min_attendance_threshold: Number(minThreshold),
-        department_name: deptName.trim(),
-        contact_email: contactEmail.trim(),
-        contact_phone: contactPhone.trim(),
         updated_by: currentUser.id,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', settingsId);
+      .eq('id', settingsId)
+      .select('id,late_credit_weight,min_attendance_threshold')
+      .maybeSingle();
     setSaving(false);
     if (error) {
-      setMessage({ text: 'সেটিংস সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
+      setMessage({ text: 'উপস্থিতি নীতিমালা সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
+    } else if (!data) {
+      setMessage({ text: 'কোনো সেটিংস আপডেট হয়নি। আপনার প্রশাসনিক অনুমতি যাচাই করুন।', type: 'error' });
     } else {
-      setMessage({ text: 'বিভাগীয় সেটিংস Supabase-এ সফলভাবে সংরক্ষিত হয়েছে।', type: 'success' });
+      setLateCredit(Number(data.late_credit_weight));
+      setMinThreshold(Number(data.min_attendance_threshold));
+      setMessage({ text: 'উপস্থিতি গণনার নীতিমালা সফলভাবে সংরক্ষিত হয়েছে।', type: 'success' });
     }
   };
 
@@ -149,6 +183,21 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
           <span>{message.text}</span>
         </div>
       )}
+
+      <section className="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+        <h2 className="text-sm font-bold text-stone-800">বিভাগীয় সারসংক্ষেপ</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: 'সক্রিয় কোর্স', value: summary.courses, icon: BookOpen },
+            { label: 'সক্রিয় সেশন', value: summary.sessions, icon: CalendarDays },
+            { label: 'সক্রিয় কোর্স বরাদ্দ', value: summary.offerings, icon: Layers3 },
+            { label: 'গ্রহণ করা ক্লাস', value: summary.classes, icon: ClipboardCheck },
+          ].map((item) => <div key={item.label} className="rounded-xl bg-stone-50 border border-stone-100 p-3">
+            <div className="flex items-center justify-between text-stone-500"><span className="text-[11px]">{item.label}</span><item.icon className="w-4 h-4" /></div>
+            <div className="text-2xl font-bold text-stone-900 mt-2">{item.value === null ? '—' : item.value.toLocaleString('bn-BD')}</div>
+          </div>)}
+        </div>
+      </section>
 
       {loading ? (
         <div className="bg-white p-6 rounded-2xl border border-stone-200 text-sm text-stone-500">বিভাগীয় সেটিংস লোড হচ্ছে...</div>
@@ -183,34 +232,21 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
                 <span className="text-[11px] text-stone-500 block mt-1">প্রাতিষ্ঠানিক নীতিমালা অনুযায়ী উপস্থিতির সীমা নির্ধারণ করুন।</span>
               </div>
             </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
-            <div className="text-sm font-bold text-stone-800 uppercase tracking-wider font-serif-bn border-b border-stone-200 pb-3">বিভাগীয় প্রাতিষ্ঠানিক তথ্য</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">বিভাগের নাম:</label>
-                <input type="text" required value={deptName} onChange={(e) => setDeptName(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">বিভাগীয় প্রধানের নাম:</label>
-                <input type="text" value={headName} readOnly className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-stone-100 text-stone-500" />
-                <p className="text-[11px] text-stone-500 mt-1">নাম পরিবর্তন করতে “শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা” পৃষ্ঠায় যান।</p>
-              </div>
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">বিভাগীয় ইমেইল:</label>
-                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">অফিস মোবাইল/ফোন:</label>
-                <input type="text" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-stone-100 pt-4">
+              <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">দেরিতে উপস্থিতির মূল্য</div><div className="font-bold text-stone-900 mt-1">{Math.round(Number(lateCredit) * 100).toLocaleString('bn-BD')}% ক্রেডিট</div></div>
+              <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">ন্যূনতম উপস্থিতি</div><div className="font-bold text-stone-900 mt-1">{Number(minThreshold).toLocaleString('bn-BD')}%</div></div>
+              <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">হিসাবের সূত্র</div><div className="font-semibold text-stone-900 mt-1">(উপস্থিতি + দেরি × ক্রেডিট) ÷ মোট ক্লাস × ১০০</div></div>
+            </div>
+            <div className="flex justify-center border-t border-stone-100 pt-4">
+              <button type="submit" disabled={saving || !settingsId} className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors cursor-pointer">
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'উপস্থিতি নীতিমালা সংরক্ষণ করুন'}</span>
+              </button>
             </div>
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
             <div className="text-sm font-bold text-stone-800 border-b border-stone-200 pb-3">ওয়েবসাইটের পরিচিতি ও ফুটার তথ্য</div>
-            <p className="text-[11px] text-stone-500">এখানে পরিবর্তিত তথ্য ওয়েবসাইটের নিচের অংশে সবার জন্য প্রদর্শিত হবে।</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               {([
                 ['department_title', 'বিভাগের শিরোনাম'],
@@ -248,20 +284,14 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
               </label>
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-center border-t border-stone-100 pt-4">
               <button type="button" onClick={() => void savePublicInfo()} disabled={savingPublicInfo || loading}
-                className="py-2.5 px-5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold">
+                className="shrink-0 py-2.5 px-5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold">
                 {savingPublicInfo ? 'সংরক্ষণ হচ্ছে...' : 'ওয়েবসাইটের তথ্য সংরক্ষণ করুন'}
               </button>
             </div>
           </div>
 
-          <div className="flex justify-end pt-2">
-            <button type="submit" disabled={saving || !settingsId} className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors cursor-pointer">
-              <Save className="w-4 h-4" />
-              <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'সেটিংস সংরক্ষণ করুন'}</span>
-            </button>
-          </div>
         </form>
       )}
     </div>

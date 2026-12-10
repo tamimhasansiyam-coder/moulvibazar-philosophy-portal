@@ -1,6 +1,6 @@
 import { supabase } from '../supabase/client';
 import { AttendanceRecord, AttendanceSession, AttendanceSettings, AttendanceStatus, Course } from '../../types';
-import { CourseOffering, loadCourseOfferings } from '../academic/offerings';
+import { AcademicSessionOption, CourseOffering, loadCourseOfferings } from '../academic/offerings';
 
 export interface AttendanceWorkspace {
   courses: Course[];
@@ -8,6 +8,7 @@ export interface AttendanceWorkspace {
   sessions: AttendanceSession[];
   records: AttendanceRecord[];
   offerings: CourseOffering[];
+  academicSessions: AcademicSessionOption[];
 }
 
 export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
@@ -82,7 +83,7 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     updated_at: String(row.updated_at),
   }));
 
-  return { courses, settings, sessions, records, offerings: offeringData.offerings };
+  return { courses, settings, sessions, records, offerings: offeringData.offerings, academicSessions: offeringData.sessions };
 }
 
 export async function saveAttendanceSession(input: {

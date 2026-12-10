@@ -58,13 +58,13 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ curren
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-stone-200">
+    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full my-2 max-h-[calc(100dvh-1rem)] flex flex-col overflow-hidden border border-stone-200">
         <div className="bg-stone-900 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5"><div className="w-9 h-9 rounded-lg bg-emerald-800 text-emerald-200 flex items-center justify-center"><Lock className="w-5 h-5" /></div><div><h2 className="font-bold text-lg">পাসওয়ার্ড ও অ্যাকাউন্ট নিরাপত্তা</h2><p className="text-xs text-stone-400">{currentUser.email}</p></div></div>
-          <button type="button" onClick={onClose} className="p-1 text-stone-400 hover:text-white"><X className="w-5 h-5" /></button>
+          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" title="বন্ধ করুন" className="p-2 text-stone-300 hover:text-white rounded-lg"><X className="w-5 h-5" /></button>
         </div>
-        <div className="p-5 sm:p-6">
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {!isRecovery && <div className="flex gap-2 mb-5">
             <button type="button" onClick={() => { setMode('change'); setMessage(null); }} className={`flex-1 py-2 rounded-lg text-xs font-semibold border ${mode === 'change' ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-stone-600 border-stone-300'}`}>পাসওয়ার্ড পরিবর্তন</button>
             <button type="button" onClick={() => { setMode('forgot'); setMessage(null); }} className={`flex-1 py-2 rounded-lg text-xs font-semibold border ${mode === 'forgot' ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-stone-600 border-stone-300'}`}>পাসওয়ার্ড ভুলে গেছেন?</button>

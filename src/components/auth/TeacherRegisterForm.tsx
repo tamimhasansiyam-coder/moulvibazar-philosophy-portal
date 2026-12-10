@@ -48,23 +48,28 @@ export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
     }
 
     setBusy(true);
-    const result = await signUpTeacher(form);
-    setBusy(false);
-    if (!result.success) {
-      setError(result.message);
-      return;
+    try {
+      const result = await signUpTeacher(form);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      setSuccess(result.message || 'শিক্ষক আবেদন জমা হয়েছে।');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'শিক্ষক আবেদন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setBusy(false);
     }
-    setSuccess(result.message || 'শিক্ষক আবেদন জমা হয়েছে।');
   };
 
   const fieldClass = 'w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden';
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full my-8 overflow-hidden border border-stone-200">
-        <div className="bg-stone-900 text-white p-6 relative">
+    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full my-2 sm:my-8 max-h-[calc(100dvh-1rem)] flex flex-col overflow-hidden border border-stone-200">
+        <div className="bg-stone-900 text-white p-5 sm:p-6 relative shrink-0">
           <button type="button" onClick={onClose}
-            className="absolute top-4 right-4 p-1.5 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800">
+            aria-label="বন্ধ করুন" title="বন্ধ করুন" className="absolute top-3 right-3 p-2 text-stone-300 hover:text-white rounded-lg hover:bg-stone-800 transition-colors">
             <X className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold mb-2">
@@ -75,7 +80,7 @@ export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
           <p className="text-stone-400 text-xs mt-1">শিক্ষক হিসেবে যুক্ত হওয়ার জন্য প্রয়োজনীয় তথ্য দিন</p>
         </div>
 
-        <form onSubmit={submit} className="p-6 space-y-4">
+        <form onSubmit={submit} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           {error && <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
           {success && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{success}</span></div>}
 

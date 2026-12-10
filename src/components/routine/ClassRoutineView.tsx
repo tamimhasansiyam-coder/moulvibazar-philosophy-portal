@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import { supabase } from '../../lib/supabase/client';
 import { loadAcademicWorkspace, saveClassRoutine, deleteClassRoutine } from '../../lib/academic/repository';
 import { ClassRoutine, DayOfWeek, UserProfile } from '../../types';
 import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
+import { CourseOfferingSelect } from '../shared/CourseOfferingSelect';
+import { AcademicSessionOption, CourseOffering } from '../../lib/academic/offerings';
 import { toBengaliNumber } from '../../lib/utils/bengali';
 import { 
   Calendar, 
@@ -26,7 +29,10 @@ const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ�
 export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const [routines, setRoutines] = useState<ClassRoutine[]>([]);
-  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
+  const [offerings, setOfferings] = useState<CourseOffering[]>([]);
+  const [sessions, setSessions] = useState<AcademicSessionOption[]>([]);
+  const [selectedOfferingSession, setSelectedOfferingSession] = useState('');
+  const [selectedOfferingYear, setSelectedOfferingYear] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -35,6 +41,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       const data = await loadAcademicWorkspace();
       setRoutines(data.routines);
       setOfferings(data.offerings);
+      setSessions(data.sessions);
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'ক্লাস রুটিন লোড করা যায়নি।');
@@ -56,6 +63,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
   // Modal for admin
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const closeRoutineModal = useBackDismiss(isModalOpen, () => setIsModalOpen(false));
   const [editingRoutine, setEditingRoutine] = useState<ClassRoutine | null>(null);
   const [formData, setFormData] = useState({
     day_of_week: '' as DayOfWeek,
@@ -79,6 +87,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
   const handleOpenAdd = () => {
     setEditingRoutine(null);
+    setSelectedOfferingSession('');
+    setSelectedOfferingYear('');
     setFormData({
       day_of_week: '' as DayOfWeek,
       start_time: '',
@@ -96,6 +106,9 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
   const handleOpenEdit = (routine: ClassRoutine) => {
     setEditingRoutine(routine);
+    const existingOffering = offerings.find((item) => item.id === routine.course_offering_id);
+    setSelectedOfferingSession(existingOffering?.academic_session_id || '');
+    setSelectedOfferingYear(existingOffering ? String(existingOffering.year) : '');
     setFormData({
       day_of_week: routine.day_of_week,
       start_time: routine.start_time,
@@ -129,10 +142,6 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       course_title: offering?.course.title || '', semester: offering?.session.session_name || '',
     }));
   };
-  const selectableOfferings = offerings.filter((item) =>
-    (item.is_active && item.session_is_active && item.course_is_active) ||
-    item.id === formData.course_offering_id
-  );
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.day_of_week || !formData.course_code.trim() || !formData.course_title.trim() || !formData.course_offering_id || !formData.teacher_name.trim() || !formData.start_time.trim() || !formData.end_time.trim() || !formData.room_number.trim() || !formData.semester.trim()) {
@@ -153,7 +162,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
         is_published: true,
       } as Omit<ClassRoutine, 'id' | 'author_id' | 'created_at' | 'updated_at'>, editingRoutine?.id);
       await refreshWorkspace();
-      setIsModalOpen(false);
+      closeRoutineModal();
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'রুটিন সংরক্ষণ করা যায়নি।');
     }
@@ -302,15 +311,16 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
       {/* Routine Create/Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 my-8 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 sm:my-8 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-bold text-stone-900 font-serif-bn">
                 {editingRoutine ? 'ক্লাস রুটিন সম্পাদনা করুন' : 'নতুন ক্লাস সময়সূচি যুক্ত করুন'}
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => closeRoutineModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -361,14 +371,24 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
 
                 <div className="col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম:</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.course_title}
-                    readOnly
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-stone-50"
+                  <CourseOfferingSelect
+                    sessions={sessions}
+                    offerings={offerings}
+                    value={formData.course_offering_id}
+                    selectedSessionId={selectedOfferingSession}
+                    selectedYear={selectedOfferingYear}
+                    onSessionChange={(value) => { setSelectedOfferingSession(value); setSelectedOfferingYear(''); handleCourseChange(''); }}
+                    onYearChange={(value) => { setSelectedOfferingYear(value); handleCourseChange(''); }}
+                    onOfferingChange={handleCourseChange}
                   />
+                </div>
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্স কোড:</label>
+                  <input type="text" value={formData.course_code} readOnly className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-stone-50" />
+                </div>
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">কোর্সের নাম:</label>
+                  <input type="text" required value={formData.course_title} readOnly className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-stone-50" />
                 </div>
 
                 <div>
@@ -398,21 +418,13 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                   />
                 </div>
 
-                <div className="col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">কোর্স অফারিং <span className="text-rose-600">*</span>:</label>
-                  <select required value={formData.course_offering_id} onChange={(e) => handleCourseChange(e.target.value)} className="w-full px-2.5 py-2 border border-stone-300 rounded-lg bg-white">
-                    <option value="">{selectableOfferings.length ? 'কোর্স অফারিং নির্বাচন করুন' : 'কোনো সক্রিয় কোর্স অফারিং নেই'}</option>
-                    {selectableOfferings.map((item) => <option key={item.id} value={item.id}>{item.course.code} · {item.course.title} · {item.session.session_name} · {['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][item.year - 1]}</option>)}
-                  </select>
-                  {!selectableOfferings.length && <p className="mt-1.5 text-[10px] leading-relaxed text-amber-700">কোর্স ব্যবস্থাপনা থেকে সেশন ও বর্ষসহ সক্রিয় কোর্স অফারিং তৈরি হলে এখানে নির্বাচন করা যাবে।</p>}
-                  <p className="mt-1.5 text-xs text-stone-500">সেশন: {formData.semester || 'কোর্স অফারিং নির্বাচন করলে সেশন দেখাবে'}</p>
-                </div>
+
               </div>
 
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => closeRoutineModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
                 >
                   বাতিল

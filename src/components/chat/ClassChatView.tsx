@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import {
   createChatSession,
   createTeacherDirective,
@@ -63,6 +64,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
 
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
+  const closeNewSessionModal = useBackDismiss(showNewSessionModal, () => setShowNewSessionModal(false));
   const [sessionForm, setSessionForm] = useState({
     title: '',
     topic: '',
@@ -72,6 +74,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   // Directives state
   const [directives, setDirectives] = useState<TeacherDirective[]>([]);
   const [showDirectiveModal, setShowDirectiveModal] = useState(false);
+  const closeDirectiveModal = useBackDismiss(showDirectiveModal, () => setShowDirectiveModal(false));
   const [directiveForm, setDirectiveForm] = useState({
     title: '',
     body: '',
@@ -185,7 +188,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       const session = await createChatSession(sessionForm, currentUser!);
       await refreshWorkspace();
       setSelectedSessionId(session.id);
-      setShowNewSessionModal(false);
+      closeNewSessionModal();
       setSessionForm({ title: '', topic: '', semester: 'সকল বর্ষ' });
       showFeedback('শিক্ষক-পরিচালিত নতুন আলোচনা সেশন সফলভাবে খোলা হয়েছে।', 'success');
     } catch (error) {
@@ -274,7 +277,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       await createTeacherDirective(directiveForm, currentUser!);
       await refreshWorkspace();
       showFeedback('শিক্ষকের প্রাতিষ্ঠানিক বার্তা প্রকাশ করা হয়েছে।', 'success');
-      setShowDirectiveModal(false);
+      closeDirectiveModal();
       setDirectiveForm({ title: '', body: '', semester: 'সকল বর্ষ', is_urgent: false });
     } catch (error) {
       showFeedback(getChatErrorMessage(error, 'শিক্ষকের বার্তা প্রকাশ করা যায়নি।'), 'error');
@@ -796,8 +799,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
       {/* Modal: Teacher opens new discussion session */}
       {showNewSessionModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
                 <Radio className="w-5 h-5 text-emerald-800" />
@@ -805,7 +808,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               </h3>
               <button
                 type="button"
-                onClick={() => setShowNewSessionModal(false)}
+                onClick={() => closeNewSessionModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -860,7 +864,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setShowNewSessionModal(false)}
+                  onClick={() => closeNewSessionModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md text-stone-700 cursor-pointer"
                 >
                   বাতিল
@@ -879,8 +883,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
       {/* Modal: Teacher sends directive */}
       {showDirectiveModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-800" />
@@ -888,7 +892,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               </h3>
               <button
                 type="button"
-                onClick={() => setShowDirectiveModal(false)}
+                onClick={() => closeDirectiveModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -956,7 +961,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setShowDirectiveModal(false)}
+                  onClick={() => closeDirectiveModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md text-stone-700 cursor-pointer"
                 >
                   বাতিল

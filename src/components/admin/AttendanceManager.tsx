@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { loadAttendanceWorkspace, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
+import { CourseOfferingSelect } from '../shared/CourseOfferingSelect';
+import { AcademicSessionOption, CourseOffering } from '../../lib/academic/offerings';
 import { 
   toBengaliNumber, 
   formatBengaliDate, 
@@ -23,6 +25,8 @@ import {
   Search 
 } from 'lucide-react';
 
+type AttendanceStudent = Pick<UserProfile, 'id' | 'full_name' | 'roll_number' | 'reg_number' | 'session' | 'semester'>;
+
 interface AttendanceManagerProps {
   currentUser: UserProfile;
 }
@@ -34,12 +38,15 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     head_of_department: 'বিভাগীয় প্রধান', contact_email: '', contact_phone: '', updated_at: new Date().toISOString(),
   });
   const [courses, setCourses] = useState<import('../../types').Course[]>([]);
-  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
+  const [offerings, setOfferings] = useState<CourseOffering[]>([]);
+  const [academicSessions, setAcademicSessions] = useState<AcademicSessionOption[]>([]);
+  const [selectedOfferingSession, setSelectedOfferingSession] = useState('');
+  const [selectedOfferingYear, setSelectedOfferingYear] = useState('');
   const [sessions, setSessions] = useState<import('../../types').AttendanceSession[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
   const [attendanceDataError, setAttendanceDataError] = useState('');
-  const [allStudents, setAllStudents] = useState<UserProfile[]>([]);
+  const [allStudents, setAllStudents] = useState<AttendanceStudent[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentsLoadError, setStudentsLoadError] = useState('');
   useEffect(() => {
@@ -48,6 +55,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       if (cancelled) return;
       setCourses(workspace.courses);
       setOfferings(workspace.offerings);
+      setAcademicSessions(workspace.academicSessions);
       setSettings(workspace.settings);
       setSessions(workspace.sessions);
       setAttendanceRecords(workspace.records);
@@ -71,10 +79,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('id,full_name,roll_number,reg_number,session,batch,semester,department,email,phone,guardian_phone,address,role,status,created_at,updated_at')
+        .select('id,full_name,roll_number,reg_number,session,semester')
         .eq('role', 'student')
         .eq('status', 'active')
-        .order('created_at', { ascending: true });
+        .order('roll_number', { ascending: true });
 
       if (cancelled) return;
       if (error) {
@@ -83,24 +91,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
         return;
       }
 
-      const activeStudents: UserProfile[] = (data || []).map((row: any) => ({
+      const activeStudents: AttendanceStudent[] = (data || []).map((row: any) => ({
         id: String(row.id),
         full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined,
         reg_number: row.reg_number ? String(row.reg_number) : undefined,
         session: row.session ? String(row.session) : undefined,
-        batch: row.batch ? String(row.batch) : undefined,
         semester: row.semester ? String(row.semester) : undefined,
-        department: String(row.department || 'দর্শন বিভাগ'),
-        email: String(row.email || ''),
-        phone: row.phone ? String(row.phone) : undefined,
-        guardian_phone: row.guardian_phone ? String(row.guardian_phone) : undefined,
-        address: row.address ? String(row.address) : undefined,
-        role: 'student',
-        status: 'active',
-        is_verified: false,
-        created_at: String(row.created_at || new Date().toISOString()),
-        updated_at: String(row.updated_at || new Date().toISOString()),
       }));
 
       setAllStudents(activeStudents);
@@ -197,13 +194,13 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setSelectedCourseId(offering?.course_id || '');
     setCourseTitle(offering?.course.title || '');
     setSelectedSemester(offering ? yearLabels[offering.year - 1] : '');
-    if (!editingSessionId) {
-      setAttendanceMap((previous) => {
-        const next = { ...previous };
-        allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
-        return next;
-      });
-    }
+    // A different academic offering changes the eligible roster. Never carry
+    // attendance marks from the previous roster into a different course/year.
+    setAttendanceMap((previous) => {
+      const next = { ...previous };
+      allStudents.forEach((student) => { next[student.id] = { status: 'unmarked', note: '' }; });
+      return next;
+    });
   };
 
   // Start editing past session
@@ -218,6 +215,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     setSelectedOfferingId(sess.course_offering_id || '');
     setCourseTitle(sess.course_title);
     setSelectedSemester(sess.course_offering_id ? sess.semester : '');
+    const existingOffering = offerings.find((item) => item.id === sess.course_offering_id);
+    setSelectedOfferingSession(existingOffering?.academic_session_id || '');
+    setSelectedOfferingYear(existingOffering ? String(existingOffering.year) : '');
     if (!sess.course_offering_id) {
       setMessage({ text: 'এটি পুরোনো রেকর্ড। সম্পাদনার আগে সঠিক কোর্স, সেশন ও বর্ষের Offering হাতে নির্বাচন করুন; সংরক্ষণের সময় সার্ভার শিক্ষার্থীদের সেশন-বর্ষ মিলিয়ে যাচাই করবে।', type: 'error' });
     }
@@ -344,6 +344,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               setClassDate('');
               setSelectedCourseId('');
               setSelectedOfferingId('');
+              setSelectedOfferingSession('');
+              setSelectedOfferingYear('');
               setCourseTitle('');
               setSelectedSemester('');
               setStartTime('');
@@ -417,24 +419,25 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 />
               </div>
 
-              {/* Course offering */}
-              <div className="sm:col-span-2">
-                <label className="block font-medium text-stone-700 mb-1">
-                  কোর্স · সেশন · বর্ষ <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  required
+              {/* Academic selection: Session → Year → Course */}
+              <div className="sm:col-span-2 lg:col-span-4">
+                <CourseOfferingSelect
+                  sessions={academicSessions}
+                  offerings={offerings}
                   value={selectedOfferingId}
-                  onChange={(e) => handleOfferingChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-700 focus:outline-hidden"
-                >
-                  <option value="">কোর্স অফারিং নির্বাচন করুন</option>
-                  {offerings.filter((item) => (item.is_active && item.session_is_active && item.course_is_active) || item.id === selectedOfferingId).map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.course.code}: {item.course.title} · {item.session.session_name} · {yearLabels[item.year - 1]}
-                    </option>
-                  ))}
-                </select>
+                  selectedSessionId={selectedOfferingSession}
+                  selectedYear={selectedOfferingYear}
+                  onSessionChange={(value) => {
+                    setSelectedOfferingSession(value);
+                    setSelectedOfferingYear('');
+                    handleOfferingChange('');
+                  }}
+                  onYearChange={(value) => {
+                    setSelectedOfferingYear(value);
+                    handleOfferingChange('');
+                  }}
+                  onOfferingChange={handleOfferingChange}
+                />
               </div>
 
               {/* Course title */}
