@@ -258,30 +258,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
 
               </div>
             ) : (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center">
                 <span className="text-stone-600 font-medium">কোনো ব্যবহারকারী লগইন নেই</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenRegister();
-                    }}
-                    className="px-2.5 py-1 text-xs font-medium text-stone-700 bg-white border border-stone-300 rounded-md hover:bg-stone-100 cursor-pointer"
-                  >
-                    নিবন্ধন
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenLogin();
-                    }}
-                    className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-800 rounded-md hover:bg-emerald-900 cursor-pointer"
-                  >
-                    লগইন
-                  </button>
-                </div>
               </div>
             )}
           </div>
@@ -616,7 +594,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   className="py-2 px-3 text-xs font-medium text-stone-700 bg-white border border-stone-300 rounded-xl hover:bg-stone-100 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>শিক্ষার্থী নিবন্ধন</span>
+                  <span>নিবন্ধন</span>
                 </button>
                 <button
                   type="button"

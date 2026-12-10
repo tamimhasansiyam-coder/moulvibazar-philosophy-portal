@@ -7,6 +7,7 @@ const Header = lazy(() => import('./components/layout/Header').then((module) => 
 const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
 const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
 const LoginForm = lazy(() => import('./components/auth/LoginForm').then((module) => ({ default: module.LoginForm })));
+const RegistrationChoice = lazy(() => import('./components/auth/RegistrationChoice').then((module) => ({ default: module.RegistrationChoice })));
 const RegisterForm = lazy(() => import('./components/auth/RegisterForm').then((module) => ({ default: module.RegisterForm })));
 const TeacherRegisterForm = lazy(() => import('./components/auth/TeacherRegisterForm').then((module) => ({ default: module.TeacherRegisterForm })));
 const StudentDashboard = lazy(() => import('./components/student/StudentDashboard').then((module) => ({ default: module.StudentDashboard })));
@@ -40,6 +41,7 @@ export default function App() {
   // Modals & Drawers
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showRegistrationChoice, setShowRegistrationChoice] = useState(false);
   const [showTeacherRegisterModal, setShowTeacherRegisterModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
@@ -49,7 +51,7 @@ export default function App() {
   const [showVerticalMenu, setShowVerticalMenu] = useState(false);
   const overlayHistoryOpen = useRef(false);
   const suppressNextPop = useRef(false);
-  const anyOverlayOpen = showLoginModal || showRegisterModal || showTeacherRegisterModal || showProfileModal || showChangePasswordModal || showVerificationModal || pendingApprovalNotice || showVerticalMenu;
+  const anyOverlayOpen = showLoginModal || showRegisterModal || showRegistrationChoice || showTeacherRegisterModal || showProfileModal || showChangePasswordModal || showVerificationModal || pendingApprovalNotice || showVerticalMenu;
 
   const closeOverlay = (close: () => void) => {
     close();
@@ -69,6 +71,7 @@ export default function App() {
       else if (showVerificationModal) closeOverlay(() => setShowVerificationModal(false));
       else if (showProfileModal) closeOverlay(() => setShowProfileModal(false));
       else if (showTeacherRegisterModal) closeOverlay(() => setShowTeacherRegisterModal(false));
+      else if (showRegistrationChoice) closeOverlay(() => setShowRegistrationChoice(false));
       else if (showRegisterModal) closeOverlay(() => setShowRegisterModal(false));
       else if (showLoginModal) closeOverlay(() => setShowLoginModal(false));
       else if (pendingApprovalNotice) closeOverlay(() => setPendingApprovalNotice(false));
@@ -106,6 +109,7 @@ export default function App() {
         setViewHistory([]);
         setShowLoginModal(false);
         setShowRegisterModal(false);
+        setShowRegistrationChoice(false);
         setShowTeacherRegisterModal(false);
         setShowProfileModal(false);
         setShowChangePasswordModal(false);
@@ -164,6 +168,7 @@ export default function App() {
         else if (showVerificationModal) setShowVerificationModal(false);
         else if (showProfileModal) setShowProfileModal(false);
         else if (showTeacherRegisterModal) setShowTeacherRegisterModal(false);
+        else if (showRegistrationChoice) setShowRegistrationChoice(false);
         else if (showRegisterModal) setShowRegisterModal(false);
         else if (showLoginModal) setShowLoginModal(false);
         else if (pendingApprovalNotice) setPendingApprovalNotice(false);
@@ -282,7 +287,7 @@ export default function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
         onOpenLogin={() => setShowLoginModal(true)}
-        onOpenRegister={() => setShowRegisterModal(true)}
+        onOpenRegister={() => setShowRegistrationChoice(true)}
         onNavigate={handleNavigate}
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenVerticalMenu={() => setShowVerticalMenu(true)}
@@ -299,7 +304,7 @@ export default function App() {
             currentUser={currentUser}
             onNavigate={handleNavigate}
             onOpenLogin={() => setShowLoginModal(true)}
-            onOpenRegister={() => setShowRegisterModal(true)}
+            onOpenRegister={() => setShowRegistrationChoice(true)}
             onSelectNotice={handleSelectNotice}
           />
         )}
@@ -419,12 +424,16 @@ export default function App() {
           onClose={() => closeOverlay(() => setShowLoginModal(false))}
           onSwitchToRegister={() => {
             setShowLoginModal(false);
-            setShowRegisterModal(true);
+            setShowRegistrationChoice(true);
           }}
-          onSwitchToTeacher={() => {
-            setShowLoginModal(false);
-            setShowTeacherRegisterModal(true);
-          }}
+        />
+      )}
+
+      {showRegistrationChoice && (
+        <RegistrationChoice
+          onClose={() => closeOverlay(() => setShowRegistrationChoice(false))}
+          onStudent={() => { setShowRegistrationChoice(false); setShowRegisterModal(true); }}
+          onTeacher={() => { setShowRegistrationChoice(false); setShowTeacherRegisterModal(true); }}
         />
       )}
 
@@ -490,7 +499,7 @@ export default function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
         onOpenLogin={() => setShowLoginModal(true)}
-        onOpenRegister={() => setShowRegisterModal(true)}
+        onOpenRegister={() => setShowRegistrationChoice(true)}
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenChangePassword={() => setShowChangePasswordModal(true)}
         onOpenVerification={() => setShowVerificationModal(true)}
