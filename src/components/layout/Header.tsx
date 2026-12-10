@@ -52,11 +52,11 @@ export const Header: React.FC<HeaderProps> = ({
             <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-200" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-serif-bn text-stone-900 tracking-tight leading-tight truncate sm:whitespace-normal">
-              মৌলভীবাজার সরকারি কলেজ
-            </h1>
-            <h2 className="text-sm sm:text-base md:text-lg font-bold font-serif-bn text-emerald-800 leading-snug">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-serif-bn text-emerald-900 tracking-tight leading-tight truncate sm:whitespace-normal">
               দর্শন বিভাগ
+            </h1>
+            <h2 className="text-xs sm:text-sm md:text-base font-semibold font-serif-bn text-stone-600 leading-snug">
+              মৌলভীবাজার সরকারি কলেজ
             </h2>
           </div>
           </div>
