@@ -1,7 +1,5 @@
 -- Synthetic load regression test: 700 students x 30 classes = 21,000 attendance rows.
--- Disposable local Supabase only. Entire transaction is rolled back.
-BEGIN;
-
+-- Disposable local Supabase only. Synthetic rows are deleted before commit.
 DO $load_test$
 DECLARE
   developer_id UUID;
