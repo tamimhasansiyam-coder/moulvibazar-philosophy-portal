@@ -10,6 +10,10 @@ Audit date: 2026-12-10
 - Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
 - PR #4 is now closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during this audit. Do not reopen or merge that migration without a fresh schema comparison.
 
+## Attendance policy configuration check
+
+The current Production `attendance_settings` row is configured with a 100% minimum attendance threshold and a 0.00 late-credit weight. This may be intentional test configuration; it was not changed. The README was corrected not to claim a fixed 75% default or a universal National University requirement. The Department Admin should confirm the institution's approved threshold and late-credit policy before real attendance records are entered.
+
 ## Capacity verification boundary
 
 The current Production fixture has six profiles: one Department Admin, one Teacher, one designated Developer, and three Students. The candidate code adds server-side filtering, 50-row student-management pages, 500-row attendance/report batches, and bounded attendance-session loading. This is an architectural improvement for the expected 600–700 students, but no synthetic 700-student dataset or concurrent-user load test was run against Production. Do not present the portal as having passed a 700-user capacity test. A separate isolated load test should be performed before a large-scale rollout.
