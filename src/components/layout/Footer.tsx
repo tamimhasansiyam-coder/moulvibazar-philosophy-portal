@@ -97,6 +97,7 @@ export const Footer: React.FC = () => {
               <GraduationCap className="w-6 h-6 text-emerald-400" />
               <span>{info.department_title}</span>
             </div>
+            <p className="text-stone-300 text-xs font-semibold">মৌলভীবাজার সরকারি কলেজ</p>
             <p className="text-stone-400 text-xs sm:text-sm leading-relaxed">{info.institution_description}</p>
             <div className="pt-2 text-xs text-stone-400 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
