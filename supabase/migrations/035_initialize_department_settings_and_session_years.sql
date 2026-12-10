@@ -622,4 +622,45 @@ REVOKE ALL ON FUNCTION public.update_teacher_general_settings(JSONB)
 GRANT EXECUTE ON FUNCTION public.update_teacher_general_settings(JSONB)
   TO authenticated;
 
+
+-- Harden trigger-only functions: they are invoked by PostgreSQL triggers, never by
+-- browser/API callers. Removing client EXECUTE privileges also closes direct RPC
+-- exposure where PostgREST would otherwise expose a public-schema function.
+REVOKE ALL ON FUNCTION public.broadcast_public_portal_stats_change()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_academic_catalog_parent_delete()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_chat_message_update()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_course_offering_identity_update()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_private_developer_teacher_row()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_profile_role_and_status_changes()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.prevent_super_admin_bootstrap_state_mutation()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.set_academic_content_author()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.set_chat_academic_author_metadata()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.set_notice_comment_author_metadata()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.sync_approved_teacher_application()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.sync_auth_user_email_to_profile()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.validate_academic_course_offering()
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.validate_course_offering_session_year()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+-- These authorization helpers are only needed by authenticated policies.
+REVOKE EXECUTE ON FUNCTION public.current_user_role() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.is_active_admin() FROM anon;
+
+-- The chat update trigger uses only qualified auth and built-in functions.
+ALTER FUNCTION public.guard_chat_message_update()
+  SET search_path = pg_catalog, auth;
+
 COMMIT;
