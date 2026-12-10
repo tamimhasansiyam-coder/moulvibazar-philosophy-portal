@@ -41,7 +41,8 @@ export const Footer: React.FC = () => {
   const [info, setInfo] = useState<PublicInfo>(defaults);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
 
     let mounted = true;
     const applyPublicInfo = (data: Partial<PublicInfo>) => {
@@ -49,7 +50,7 @@ export const Footer: React.FC = () => {
     };
 
     const loadPublicInfo = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('site_public_info')
         .select('*')
         .eq('id', 1)
@@ -66,7 +67,7 @@ export const Footer: React.FC = () => {
     window.addEventListener('site-public-info-updated', handleLocalUpdate);
     void loadPublicInfo();
 
-    const channel = supabase
+    const channel = client
       .channel('site-public-info-footer')
       .on('postgres_changes', {
         event: 'UPDATE',
@@ -79,7 +80,7 @@ export const Footer: React.FC = () => {
     return () => {
       mounted = false;
       window.removeEventListener('site-public-info-updated', handleLocalUpdate);
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, []);
 
