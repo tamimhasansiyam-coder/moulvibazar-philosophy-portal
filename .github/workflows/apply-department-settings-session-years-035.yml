@@ -119,12 +119,12 @@ jobs:
                  OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='profiles' AND policyname='Users read own profile or admins read non-super-admin profiles') THEN
                 RAISE EXCEPTION 'Super Admin profile visibility policy is not restricted.';
               END IF;
-              IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teacher_applications' AND policyname='Applicants and admins can view teacher applications')
+              IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teacher_applications' AND policyname IN ('Applicants and admins can view teacher applications','Hide private Developer teacher application'))
                  OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teacher_applications' AND policyname='Applicants and admins view non-private teacher applications') THEN
                 RAISE EXCEPTION 'Private teacher application visibility policy is not restricted.';
               END IF;
               IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teachers' AND policyname='Admins manage teachers')
-                 OR EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teachers' AND policyname IN ('Protect private Developer teacher directory delete','Protect private Developer teacher directory insert','Protect private Developer teacher directory update'))
+                 OR EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teachers' AND policyname IN ('Hide private Developer teacher directory row','Protect private Developer teacher directory delete','Protect private Developer teacher directory insert','Protect private Developer teacher directory update'))
                  OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teachers' AND policyname='Department admins manage non-private teachers and developer manages all')
                  OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='teachers' AND policyname='Public can view active non-private teachers') THEN
                 RAISE EXCEPTION 'Teacher directory private-row policies are not restricted.';
