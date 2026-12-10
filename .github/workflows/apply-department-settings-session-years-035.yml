@@ -161,7 +161,7 @@ jobs:
                  ) THEN
                 RAISE EXCEPTION 'Public read policies must not depend on privileged role helpers.';
               END IF;
-              IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='notice_comments' AND policyname='Admins can read all notice comments' AND cmd='SELECT') THEN
+              IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='notice_comments' AND policyname='Authenticated users can read accessible notice comments' AND cmd='SELECT' AND 'authenticated' = ANY(roles)) THEN
                 RAISE EXCEPTION 'Authenticated administrators must retain access to comments on draft notices.';
               END IF;
               IF EXISTS (
