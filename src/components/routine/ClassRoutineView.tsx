@@ -137,7 +137,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       return;
     }
     const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
-    if (!selectedOffering || (!selectedOffering.is_active && selectedOffering.id !== editingRoutine?.course_offering_id)) {
+    if (!selectedOffering || ((!selectedOffering.is_active || !selectedOffering.session_is_active) && selectedOffering.id !== editingRoutine?.course_offering_id)) {
       setLoadError('সক্রিয় সেশন ও বর্ষের একটি কোর্স অফারিং নির্বাচন করুন।');
       return;
     }
@@ -251,7 +251,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </h3>
 
                 <div className="text-xs text-stone-500">
-                  {routine.semester}
+                  {routine.academic_session || routine.semester}{routine.year ? ` · ${['১ম বর্ষ','২য় বর্ষ','৩য় বর্ষ','৪র্থ বর্ষ'][routine.year - 1]}` : ''}
                 </div>
               </div>
 
