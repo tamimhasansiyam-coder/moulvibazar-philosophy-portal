@@ -368,7 +368,7 @@ export const AttendanceReports: React.FC = () => {
                         {toBengaliNumber(stats.absentCount)}
                       </td>
                       <td className="p-3 text-right">
-                        <span className={`font-extrabold text-sm ${isEligible ? 'text-emerald-800' : 'text-rose-700'}`}>
+                        <span className={`font-extrabold text-sm ${!hasAttendanceData ? 'text-stone-500' : isEligible ? 'text-emerald-800' : 'text-rose-700'}`}>
                           {hasAttendanceData ? formatBengaliPercent(stats.attendancePercentage) : '—'}
                         </span>
                       </td>
