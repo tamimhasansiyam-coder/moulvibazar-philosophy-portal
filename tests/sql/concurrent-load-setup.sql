@@ -3,7 +3,7 @@
 DO $fixture$
 DECLARE
   developer_id UUID;
-  course_id UUID;
+  v_course_id UUID;
 BEGIN
   SELECT completed_user_id INTO developer_id
   FROM public.super_admin_bootstrap_state
@@ -21,7 +21,7 @@ BEGIN
 
   INSERT INTO public.courses (code, title, semester, credits)
   VALUES ('CONCURRENT-LOAD-001', 'Concurrent Synthetic Load Course', '১ম বর্ষ', 3.0)
-  RETURNING id INTO course_id;
+  RETURNING id INTO v_course_id;
 
   INSERT INTO auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -66,13 +66,13 @@ BEGIN
     developer_id
   FROM public.attendance_sessions s
   CROSS JOIN public.profiles p
-  WHERE s.course_id = course_id
+  WHERE s.course_id = v_course_id
     AND s.course_title = 'Concurrent Synthetic Load Course'
     AND p.email LIKE 'concurrent-load-%@local.test';
 
   IF (SELECT count(*) FROM public.attendance_records r
       JOIN public.attendance_sessions s ON s.id=r.session_id
-      WHERE s.course_id=course_id) <> 21000 THEN
+      WHERE s.course_id=v_course_id) <> 21000 THEN
     RAISE EXCEPTION 'Expected exactly 21,000 synthetic attendance records.';
   END IF;
 END;
