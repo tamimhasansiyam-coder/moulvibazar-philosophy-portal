@@ -128,7 +128,6 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
     setBusy(true);
     const payload = {
       ...form,
-      profile_id: null,
       full_name: form.full_name.trim(),
       designation: form.designation.trim(),
       academic_qualification: form.academic_qualification.trim(),
@@ -139,8 +138,10 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
       updated_at: new Date().toISOString(),
     };
     const result = editingId
+      // Keep the existing profile_id link when editing a registered teacher.
+      // Only account-free manual entries should be inserted with profile_id = NULL.
       ? await supabase.from('teachers').update(payload).eq('id', editingId)
-      : await supabase.from('teachers').insert(payload);
+      : await supabase.from('teachers').insert({ ...payload, profile_id: null });
     setBusy(false);
     if (result.error) return notify('error', 'সংরক্ষণ হয়নি: ' + result.error.message);
     setForm(emptyForm);
