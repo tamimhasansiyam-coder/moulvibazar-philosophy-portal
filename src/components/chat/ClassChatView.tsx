@@ -799,8 +799,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
       {/* Modal: Teacher opens new discussion session */}
       {showNewSessionModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
                 <Radio className="w-5 h-5 text-emerald-800" />
@@ -809,6 +809,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <button
                 type="button"
                 onClick={() => closeNewSessionModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -882,8 +883,8 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
       {/* Modal: Teacher sends directive */}
       {showDirectiveModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-800" />
@@ -892,6 +893,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <button
                 type="button"
                 onClick={() => closeDirectiveModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
