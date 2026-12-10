@@ -310,6 +310,23 @@ BEGIN
     END IF;
   END IF;
 
+  -- Column grants are shared by the authenticated database role. Prevent a
+  -- student from changing their own institutional identity fields now that
+  -- staff receive permission to edit those same columns.
+  IF auth.uid() = OLD.id AND OLD.role = 'student' THEN
+    IF NEW.roll_number IS DISTINCT FROM OLD.roll_number
+       OR NEW.reg_number IS DISTINCT FROM OLD.reg_number
+       OR NEW.session IS DISTINCT FROM OLD.session
+       OR NEW.batch IS DISTINCT FROM OLD.batch
+       OR NEW.semester IS DISTINCT FROM OLD.semester
+       OR NEW.department IS DISTINCT FROM OLD.department
+       OR NEW.email IS DISTINCT FROM OLD.email
+       OR NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.status IS DISTINCT FROM OLD.status THEN
+      RAISE EXCEPTION 'Students cannot change institution-managed academic identity or account status fields.';
+    END IF;
+  END IF;
+
   RETURN NEW;
 END;
 $function$;
