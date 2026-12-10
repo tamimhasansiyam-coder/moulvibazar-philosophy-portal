@@ -3,6 +3,11 @@
 
 BEGIN;
 
+-- The attendance report filters by course_id; index this high-value FK.
+CREATE INDEX IF NOT EXISTS attendance_sessions_course_id_idx
+  ON public.attendance_sessions (course_id);
+
+
 CREATE OR REPLACE FUNCTION public.get_attendance_session_summaries(
   p_session_ids UUID[]
 )
