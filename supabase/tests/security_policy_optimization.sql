@@ -14,6 +14,21 @@ BEGIN
   IF has_function_privilege('anon', 'public.guard_academic_catalog_parent_delete()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not execute trigger-only functions.';
   END IF;
+  IF has_function_privilege('authenticated', 'public.guard_academic_catalog_parent_delete()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must not execute trigger-only functions.';
+  END IF;
+  IF has_function_privilege('anon', 'public.guard_course_offering_identity_update()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.guard_course_offering_identity_update()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.prevent_self_role_escalation()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.prevent_self_role_escalation()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.protect_profile_privileges()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.protect_profile_privileges()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.sync_auth_user_email_to_profile()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.sync_auth_user_email_to_profile()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.validate_academic_course_offering()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.validate_academic_course_offering()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'A trigger-only SECURITY DEFINER function is exposed to an API role.';
+  END IF;
   IF NOT has_function_privilege('anon', 'public.get_public_portal_stats()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Public portal statistics must remain available to anon.';
   END IF;
@@ -28,6 +43,14 @@ BEGIN
   END IF;
   IF has_function_privilege('anon', 'public.update_student_profile(uuid,text,text,text,text,text,text,text,text,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not execute the student update RPC.';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.get_attendance_student_roster(integer,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_attendance_student_roster(integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Attendance roster RPC grants are incorrect.';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.get_attendance_session_summaries(uuid[])', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_attendance_session_summaries(uuid[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Attendance summary RPC grants are incorrect.';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.get_attendance_report(text,text,uuid,text,integer,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated staff must be able to execute attendance-report RPC.';
@@ -61,6 +84,20 @@ BEGIN
 
   IF duplicate_policy_count > 0 THEN
     RAISE EXCEPTION 'Found % overlapping permissive policy groups.', duplicate_policy_count;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND (
+        (qual ILIKE '%auth.uid()%' AND qual NOT ILIKE '%SELECT auth.uid%')
+        OR (with_check ILIKE '%auth.uid()%' AND with_check NOT ILIKE '%SELECT auth.uid%')
+        OR (qual ILIKE '%current_user_role()%' AND qual NOT ILIKE '%SELECT current_user_role%')
+        OR (with_check ILIKE '%current_user_role()%' AND with_check NOT ILIKE '%SELECT current_user_role%')
+      )
+  ) THEN
+    RAISE EXCEPTION 'An RLS policy still evaluates auth.uid()/current_user_role() per row.';
   END IF;
 END;
 $test$;
