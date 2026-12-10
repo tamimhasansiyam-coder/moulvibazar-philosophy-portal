@@ -343,6 +343,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               setEditingSessionId(null);
               setClassDate('');
               setSelectedCourseId('');
+              setSelectedOfferingId('');
               setCourseTitle('');
               setSelectedSemester('');
               setStartTime('');
