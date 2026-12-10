@@ -103,14 +103,16 @@ FROM public.profiles;
 DO $test$
 DECLARE
   own_count INTEGER;
+  ordinary_profile_count INTEGER;
   other_super_admin_count INTEGER;
 BEGIN
   SELECT
     count(*) FILTER (WHERE id = auth.uid()),
+    count(*) FILTER (WHERE role <> 'super_admin'),
     count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid())
-  INTO own_count, other_super_admin_count
+  INTO own_count, ordinary_profile_count, other_super_admin_count
   FROM public.profiles;
-  IF own_count <> 1 OR other_super_admin_count <> 0 THEN
+  IF own_count <> 1 OR ordinary_profile_count = 0 OR other_super_admin_count <> 0 THEN
     RAISE EXCEPTION 'Department administrator profile visibility boundary failed.';
   END IF;
 END;
@@ -135,14 +137,16 @@ FROM public.profiles;
 DO $test$
 DECLARE
   own_count INTEGER;
+  ordinary_profile_count INTEGER;
   other_super_admin_count INTEGER;
 BEGIN
   SELECT
     count(*) FILTER (WHERE id = auth.uid()),
+    count(*) FILTER (WHERE role <> 'super_admin'),
     count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid())
-  INTO own_count, other_super_admin_count
+  INTO own_count, ordinary_profile_count, other_super_admin_count
   FROM public.profiles;
-  IF own_count <> 1 OR other_super_admin_count <> 0 THEN
+  IF own_count <> 1 OR ordinary_profile_count = 0 OR other_super_admin_count <> 0 THEN
     RAISE EXCEPTION 'Designated Developer profile visibility boundary failed.';
   END IF;
 END;
