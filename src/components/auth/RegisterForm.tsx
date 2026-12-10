@@ -26,6 +26,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [availableYears, setAvailableYears] = useState<number[]>([1, 2, 3, 4]);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -173,7 +174,13 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
               <label className="block text-xs font-medium text-stone-700 mb-1">
                 সেশন <span className="text-rose-600">*</span>
               </label>
-              <AcademicSessionSelect required value={formData.session} onChange={(value) => setFormData((prev) => ({ ...prev, session: value }))} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white" />
+              <AcademicSessionSelect
+                required
+                value={formData.session}
+                onChange={(value) => setFormData((prev) => ({ ...prev, session: value, semester: '' }))}
+                onAvailableYearsChange={setAvailableYears}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white"
+              />
             </div>
 
             {/* Batch */}
@@ -200,7 +207,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
               <select name="semester" required value={formData.semester} onChange={handleChange}
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden bg-white">
                 <option value="">বর্ষ নির্বাচন করুন</option>
-                {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].map((year) => <option key={year} value={year}>{year}</option>)}
+                {['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'].filter((_, index) => availableYears.includes(index + 1)).map((year) => <option key={year} value={year}>{year}</option>)}
               </select>
             </div>
 

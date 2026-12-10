@@ -24,7 +24,7 @@ interface ClassRoutineViewProps {
   currentUser: UserProfile | null;
 }
 
-const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শনিবার'];
+const DAYS: DayOfWeek[] = ['শনিবার', 'রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার'];
 
 export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
@@ -196,37 +196,51 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
       {loadError && <div role="alert" className="p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs">{loadError}</div>}
 
-      {/* Filter Tabs by Day */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
-        <button
-          type="button"
-          onClick={() => setSelectedDay('সকল দিন')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-            selectedDay === 'সকল দিন'
-              ? 'bg-stone-800 text-white shadow-xs'
-              : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
-          }`}
-        >
-          সকল দিন ({toBengaliNumber(routines.length)})
-        </button>
-        {DAYS.map((day) => {
-          const count = routines.filter((r) => r.day_of_week === day).length;
-          return (
-            <button
-              key={day}
-              type="button"
-              onClick={() => setSelectedDay(day)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                selectedDay === day
-                  ? 'bg-emerald-800 text-white shadow-xs'
-                  : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
-              }`}
-            >
-              {day} ({toBengaliNumber(count)})
-            </button>
-          );
-        })}
-      </div>
+      {/* Weekly day filters */}
+      <section aria-label="দিন অনুযায়ী ক্লাস রুটিন বাছাই" className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 sm:p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-stone-700">
+            <Calendar className="w-4 h-4 text-emerald-800" />
+            <span>দিন অনুযায়ী রুটিন দেখুন</span>
+          </div>
+          <span className="text-[11px] text-stone-500">শনিবার – বৃহস্পতিবার</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedDay('সকল দিন')}
+            aria-pressed={selectedDay === 'সকল দিন'}
+            className={`min-h-11 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+              selectedDay === 'সকল দিন'
+                ? 'bg-stone-800 text-white shadow-sm'
+                : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+            }`}
+          >
+            <span>সকল দিন</span>
+            <span className={`text-[10px] ${selectedDay === 'সকল দিন' ? 'text-stone-200' : 'text-stone-500'}`}>({toBengaliNumber(routines.length)})</span>
+          </button>
+          {DAYS.map((day) => {
+            const count = routines.filter((r) => r.day_of_week === day).length;
+            const active = selectedDay === day;
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setSelectedDay(day)}
+                aria-pressed={active}
+                className={`min-h-11 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  active
+                    ? 'bg-emerald-800 text-white shadow-sm'
+                    : 'bg-white text-stone-700 hover:bg-emerald-50 hover:border-emerald-300 border border-stone-200'
+                }`}
+              >
+                <span>{day}</span>
+                <span className={`text-[10px] ${active ? 'text-emerald-100' : 'text-stone-500'}`}>({toBengaliNumber(count)})</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Semester Filter */}
       <div className="flex items-center gap-2 text-xs">

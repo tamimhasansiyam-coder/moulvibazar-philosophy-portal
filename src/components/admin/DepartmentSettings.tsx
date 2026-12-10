@@ -42,6 +42,14 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
         }
         return;
       }
+      const { error: initializeError } = await supabase.rpc('ensure_department_settings');
+      if (initializeError) {
+        if (mounted) {
+          setMessage({ text: 'বিভাগীয় সেটিংস প্রস্তুত করা যায়নি: ' + initializeError.message, type: 'error' });
+          setLoading(false);
+        }
+        return;
+      }
       const { data, error } = await supabase
         .from('attendance_settings')
         .select('id,late_credit_weight,min_attendance_threshold')

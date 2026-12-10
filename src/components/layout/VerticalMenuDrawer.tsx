@@ -150,14 +150,14 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
       label: 'কোর্স ব্যবস্থাপনা',
       desc: 'কোর্স যোগ, সম্পাদনা, Archive ও Delete',
       icon: BookOpen,
-      show: ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || ''),
+      show: ['department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
     {
       id: 'session-management',
       label: 'সেশন ব্যবস্থাপনা',
       desc: 'সেশন যোগ, সম্পাদনা, Archive ও Delete',
       icon: Calendar,
-      show: ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || ''),
+      show: ['department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
     {
       id: 'admin-attendance',
@@ -359,6 +359,37 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       );
                     })}
                 </div>
+              </div>
+            )}
+
+            {/* Teacher General Settings */}
+            {isTeacher && (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+                  শিক্ষক সেবা
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleItemClick('teacher-settings')}
+                  className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                    currentView === 'teacher-settings'
+                      ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
+                      : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      currentView === 'teacher-settings' ? 'bg-emerald-800 text-white' : 'bg-stone-100 text-stone-600'
+                    }`}>
+                      <Settings className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs sm:text-sm font-medium">সাধারণ বিভাগীয় সেটিংস</div>
+                      <div className="text-[11px] text-stone-500 line-clamp-1">যোগাযোগ, অফিস সময় ও সহায়তা তথ্য</div>
+                    </div>
+                  </div>
+                  <ChevronRight className={`w-4 h-4 ${currentView === 'teacher-settings' ? 'text-emerald-700' : 'text-stone-300'}`} />
+                </button>
               </div>
             )}
 

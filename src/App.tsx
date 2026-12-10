@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { ShieldCheck, X } from 'lucide-react';
-import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
+import { getAuthProfileForUser, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
@@ -20,6 +21,7 @@ const AttendanceManager = lazy(() => import('./components/admin/AttendanceManage
 const AttendanceReports = lazy(() => import('./components/admin/AttendanceReports').then((module) => ({ default: module.AttendanceReports })));
 const StudentManagement = lazy(() => import('./components/admin/StudentManagement').then((module) => ({ default: module.StudentManagement })));
 const DepartmentSettings = lazy(() => import('./components/admin/DepartmentSettings').then((module) => ({ default: module.DepartmentSettings })));
+const TeacherGeneralSettings = lazy(() => import('./components/teacher/TeacherGeneralSettings').then((module) => ({ default: module.TeacherGeneralSettings })));
 const TeacherManagement = lazy(() => import('./components/admin/TeacherManagement').then((module) => ({ default: module.TeacherManagement })));
 const AccountRoleManagement = lazy(() => import('./components/admin/AccountRoleManagement').then((module) => ({ default: module.AccountRoleManagement })));
 const NoticeList = lazy(() => import('./components/notices/NoticeList').then((module) => ({ default: module.NoticeList })));
@@ -85,8 +87,9 @@ export default function App() {
     let mounted = true;
     let authEventVersion = 0;
 
-    const restoreSession = async (version: number) => {
-      const result = await getCurrentAuthProfile();
+    const restoreSession = async (version: number, authUser: User | null) => {
+      if (!authUser) return;
+      const result = await getAuthProfileForUser(authUser);
       if (!mounted || version !== authEventVersion) return;
       if (result.success && result.user) {
         setCurrentUser(result.user);
@@ -96,10 +99,10 @@ export default function App() {
       }
     };
 
-    void restoreSession(authEventVersion);
-
+    // INITIAL_SESSION below is the single source of the initial restore.
+    // Calling restoreSession here as well duplicated the same auth/profile requests.
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
-    const authListener = supabase?.auth.onAuthStateChange((event) => {
+    const authListener = supabase?.auth.onAuthStateChange((event, session) => {
       authEventVersion += 1;
       const eventVersion = authEventVersion;
 
@@ -117,10 +120,10 @@ export default function App() {
         return;
       }
 
-      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+      if (event === 'INITIAL_SESSION' || event === 'USER_UPDATED') {
         // Defer Supabase queries until the auth-state callback has completed.
         recoveryTimer = setTimeout(() => {
-          void restoreSession(eventVersion);
+          void restoreSession(eventVersion, session?.user ?? null);
         }, 0);
       }
 
@@ -129,7 +132,7 @@ export default function App() {
         setShowChangePasswordModal(true);
         // Defer the profile query until Supabase finishes its auth-state callback.
         recoveryTimer = setTimeout(() => {
-          void restoreSession(eventVersion);
+          void restoreSession(eventVersion, session?.user ?? null);
         }, 0);
       }
     });
@@ -188,7 +191,15 @@ export default function App() {
 
   const handleNavigate = (view: string) => {
     // Route guards
-    if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+    if (view === 'admin-dashboard' && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+      setCurrentView('home');
+      return;
+    }
+    if (
+      view.startsWith('admin-') &&
+      !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '') &&
+      !(view === 'admin-students' && currentUser?.role === 'teacher')
+    ) {
       setShowLoginModal(true);
       return;
     }
@@ -204,12 +215,16 @@ export default function App() {
       setShowLoginModal(true);
       return;
     }
-    if (['chat', 'notices', 'routine', 'materials', 'course-management', 'session-management'].includes(view) && !currentUser) {
+    if (view === 'teacher-settings' && currentUser?.role !== 'teacher') {
+      setCurrentView('home');
+      return;
+    }
+    if (['chat', 'notices', 'routine', 'materials', 'course-management', 'session-management', 'teacher-settings'].includes(view) && !currentUser) {
       setShowLoginModal(true);
       return;
     }
     if (['course-management', 'session-management'].includes(view) &&
-        !['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+        !['department_admin', 'super_admin'].includes(currentUser?.role || '')) {
       setCurrentView('home');
       return;
     }
@@ -325,11 +340,11 @@ export default function App() {
           />
         )}
 
-        {currentView === 'course-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
+        {currentView === 'course-management' && currentUser && ['department_admin', 'super_admin'].includes(currentUser.role) && (
           <CourseManagement currentUser={currentUser} />
         )}
 
-        {currentView === 'session-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
+        {currentView === 'session-management' && currentUser && ['department_admin', 'super_admin'].includes(currentUser.role) && (
           <AcademicSessionManagement />
         )}
 
@@ -362,6 +377,10 @@ export default function App() {
           <TeacherDashboard currentUser={currentUser} onNavigate={handleNavigate} />
         )}
 
+        {currentView === 'teacher-settings' && currentUser && currentUser.role === 'teacher' && (
+          <TeacherGeneralSettings currentUser={currentUser} />
+        )}
+
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
           <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} />
         )}
@@ -382,7 +401,7 @@ export default function App() {
           <AttendanceReports />
         )}
 
-        {currentView === 'admin-students' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
+        {currentView === 'admin-students' && currentUser && (currentUser.role === 'teacher' || currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <StudentManagement />
         )}
 

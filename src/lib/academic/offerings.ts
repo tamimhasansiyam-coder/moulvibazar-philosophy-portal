@@ -1,6 +1,6 @@
 import { supabase } from '../supabase/client';
 
-export type AcademicSessionOption = { id: string; session_name: string; is_active: boolean };
+export type AcademicSessionOption = { id: string; session_name: string; is_active: boolean; available_years: number[] };
 export type CourseOffering = {
   id: string;
   course_id: string;
@@ -35,7 +35,7 @@ export async function loadCourseOfferings(includeArchived = false): Promise<{ se
     course: { id: String(row.courses?.id || row.course_id), code: String(row.courses?.code || ''), title: String(row.courses?.title || ''), credits: Number(row.courses?.credits || 0) },
     session: { id: String(row.academic_sessions?.id || row.academic_session_id), session_name: String(row.academic_sessions?.session_name || '') },
   })).filter((item) => includeArchived || (item.is_active && item.session_is_active && item.course_is_active));
-  return { sessions: (sessionResult.data || []).map((item: any) => ({ id: String(item.id), session_name: String(item.session_name), is_active: item.is_active !== false })), offerings };
+  return { sessions: (sessionResult.data || []).map((item: any) => ({ id: String(item.id), session_name: String(item.session_name), is_active: item.is_active !== false, available_years: (item.available_years || [1,2,3,4]).map(Number) })), offerings };
 }
 
 export async function manageCourseOffering(input: { action: 'save' | 'archive' | 'restore' | 'delete'; offeringId?: string; courseId?: string; sessionId?: string; year?: number }): Promise<void> {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserProfile } from '../../types';
-import { BookOpen, Bell, CalendarDays, MessageSquare, ShieldCheck, GraduationCap } from 'lucide-react';
+import { BookOpen, Bell, CalendarDays, MessageSquare, GraduationCap, Settings } from 'lucide-react';
 
 interface TeacherDashboardProps {
   currentUser: UserProfile;
@@ -9,10 +9,10 @@ interface TeacherDashboardProps {
 
 const actions = [
   { id: 'notices', title: 'বিভাগীয় নোটিশ', description: 'প্রকাশিত নোটিশ ও জরুরি ঘোষণা দেখুন', icon: Bell },
-  { id: 'course-management', title: 'কোর্স ব্যবস্থাপনা', description: 'কোর্স যোগ, সম্পাদনা ও Archive করুন', icon: BookOpen },
   { id: 'routine', title: 'ক্লাস রুটিন', description: 'বিভাগের সাপ্তাহিক ক্লাস সূচি দেখুন', icon: CalendarDays },
   { id: 'materials', title: 'স্টাডি ম্যাটেরিয়াল', description: 'শিক্ষাসামগ্রী ও একাডেমিক রিসোর্স দেখুন', icon: BookOpen },
   { id: 'chat', title: 'শিক্ষক যোগাযোগ', description: 'বিভাগীয় যোগাযোগ ও বার্তা ব্যবহার করুন', icon: MessageSquare },
+  { id: 'teacher-settings', title: 'সাধারণ বিভাগীয় সেটিংস', description: 'যোগাযোগ, অফিস সময় ও সহায়তা তথ্য হালনাগাদ করুন', icon: Settings },
 ];
 
 export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser, onNavigate }) => (
@@ -23,11 +23,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser,
         <span>মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ</span>
       </div>
       <h1 className="text-2xl sm:text-3xl font-bold font-serif-bn">স্বাগতম, {currentUser.full_name}</h1>
-      <p className="mt-2 text-sm text-emerald-100">শিক্ষক ড্যাশবোর্ড</p>
-      <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs">
-        <ShieldCheck className="w-4 h-4 text-emerald-300" />
-        <span>শিক্ষক অ্যাকাউন্ট · বিভাগীয় প্রশাসনিক অনুমতি ছাড়া প্রশাসনিক সেটিংস পরিবর্তন করা যাবে না</span>
-      </div>
+      <p className="mt-2 text-sm text-emerald-100">{currentUser.designation?.trim() && currentUser.designation.trim().toLowerCase() !== 'n/a' ? currentUser.designation : 'শিক্ষক'}</p>
     </section>
 
     <section className="space-y-3">

@@ -6,6 +6,8 @@ export type AuthResult =
   | { success: true; user?: UserProfile; needsEmailConfirmation?: boolean; message?: string }
   | { success: false; message: string };
 
+const AUTH_EMAIL_REDIRECT_URL = 'https://moulvibazar-philosophy-portal.pages.dev/';
+
 function unavailable(): AuthResult {
   return { success: false, message: 'সার্ভার সংযোগ প্রস্তুত নয়। অনুগ্রহ করে পরে চেষ্টা করুন।' };
 }
@@ -14,6 +16,7 @@ function mapProfile(row: Record<string, unknown>): UserProfile {
   return {
     id: String(row.id),
     full_name: String(row.full_name ?? ''),
+    designation: row.designation ? String(row.designation) : undefined,
     roll_number: row.roll_number ? String(row.roll_number) : undefined,
     reg_number: row.reg_number ? String(row.reg_number) : undefined,
     session: row.session ? String(row.session) : undefined,
@@ -56,6 +59,14 @@ async function profileFor(user: User): Promise<AuthResult> {
   }
 
   const profile = mapProfile(rawProfile);
+  if (profile.role === 'teacher' || profile.role === 'department_admin') {
+    const { data: application } = await supabase
+      .from('teacher_applications')
+      .select('designation')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    profile.designation = application?.designation ? String(application.designation) : undefined;
+  }
   profile.email_verified = Boolean(user.email_confirmed_at);
   profile.phone_verified = Boolean(user.phone_confirmed_at);
   profile.is_verified = profile.email_verified || profile.phone_verified;
@@ -98,6 +109,7 @@ export async function signUpStudent(input: {
     email: input.email.trim().toLowerCase(),
     password: input.password,
     options: {
+      emailRedirectTo: AUTH_EMAIL_REDIRECT_URL,
       data: {
         full_name: input.fullName.trim(),
         roll_number: input.rollNumber.trim(),
@@ -161,6 +173,7 @@ export async function signUpTeacher(input: {
     email: input.email.trim().toLowerCase(),
     password: input.password,
     options: {
+      emailRedirectTo: AUTH_EMAIL_REDIRECT_URL,
       data: {
         account_type: 'teacher',
         full_name: input.fullName.trim(),
@@ -198,6 +211,11 @@ export async function signUpTeacher(input: {
     needsEmailConfirmation: true,
     message: 'শিক্ষক আবেদন জমা হয়েছে। বিভাগীয় প্রশাসকের অনুমোদন না পাওয়া পর্যন্ত লগইন করা যাবে না।',
   };
+}
+
+export async function getAuthProfileForUser(user: User): Promise<AuthResult> {
+  if (!supabase) return unavailable();
+  return profileFor(user);
 }
 
 export async function getCurrentAuthProfile(): Promise<AuthResult> {

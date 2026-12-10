@@ -113,13 +113,19 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     setSavingId(account.id);
     setError('');
     setNotice('');
-    const { error: updateError } = await supabase
+    const { data: updatedAccount, error: updateError } = await supabase
       .from('profiles')
       .update({ role: draft.role, status: draft.status, updated_at: new Date().toISOString() })
-      .eq('id', account.id);
+      .eq('id', account.id)
+      .select('id,role,status')
+      .maybeSingle();
     setSavingId('');
     if (updateError) {
       setError('পরিবর্তন সংরক্ষণ হয়নি: ' + updateError.message);
+      return;
+    }
+    if (!updatedAccount) {
+      setError('কোনো অ্যাকাউন্ট আপডেট হয়নি। আপনার অনুমতি বা অ্যাকাউন্টের বর্তমান অবস্থা যাচাই করুন।');
       return;
     }
     setNotice(account.full_name + ' — ভূমিকা ও অ্যাকাউন্টের অবস্থা সংরক্ষিত হয়েছে।');
@@ -137,14 +143,21 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
     setSavingId(account.id);
     setError('');
     setNotice('');
-    const { error: updateError } = await supabase
+    const { data: updatedAccount, error: updateError } = await supabase
       .from('profiles')
       .update({ status: accepted ? 'active' : 'inactive', updated_at: new Date().toISOString() })
       .eq('id', account.id)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .select('id,status')
+      .maybeSingle();
     setSavingId('');
     if (updateError) {
       setError('সিদ্ধান্ত সংরক্ষণ হয়নি: ' + updateError.message);
+      return;
+    }
+    if (!updatedAccount) {
+      setError('আবেদনের অবস্থা পরিবর্তিত হয়নি। অ্যাকাউন্টটি আগে থেকেই প্রক্রিয়াকৃত হতে পারে; তালিকা রিফ্রেশ করুন।');
+      await loadAccounts();
       return;
     }
     setNotice(account.full_name + (accepted ? ' — আবেদন গ্রহণ করা হয়েছে।' : ' — আবেদন প্রত্যাখ্যান করা হয়েছে।'));
@@ -188,8 +201,8 @@ export const AccountRoleManagement: React.FC<AccountRoleManagementProps> = ({ cu
                   <select disabled={isSelf || isProtectedAdmin || savingId === account.id} value={draft.role}
                     onChange={(event) => setDrafts((previous) => ({ ...previous, [account.id]: { ...draft, role: event.target.value as UserRole } }))}
                     className="w-full p-2 border border-stone-300 rounded-lg bg-white text-stone-800">
-                    {(account.role === 'teacher' || teacherApplications.some((item) => item.user_id === account.id)
-                      ? (['teacher', ...(currentUser.role === 'super_admin' && account.role === 'teacher' && account.status === 'active' ? ['department_admin'] : [])] as UserRole[])
+                    {(account.role === 'teacher' || account.role === 'department_admin' || teacherApplications.some((item) => item.user_id === account.id)
+                      ? (['teacher', ...(currentUser.role === 'super_admin' && (account.role === 'teacher' || account.role === 'department_admin') && account.status === 'active' ? ['department_admin'] : [])] as UserRole[])
                       : (['student'] as UserRole[])
                     ).map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
                   </select>
