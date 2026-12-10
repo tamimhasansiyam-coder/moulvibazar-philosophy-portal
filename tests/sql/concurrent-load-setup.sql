@@ -11,6 +11,9 @@ BEGIN
   IF developer_id IS NULL THEN
     RAISE EXCEPTION 'CI Developer bootstrap identity is missing.';
   END IF;
+
+  -- Simulate the authenticated CI Developer request context for guarded DDL fixtures.
+  PERFORM set_config('request.jwt.claim.sub', developer_id::text, TRUE);
   IF EXISTS (SELECT 1 FROM public.profiles WHERE email LIKE 'concurrent-load-%@local.test')
      OR EXISTS (SELECT 1 FROM public.courses WHERE code = 'CONCURRENT-LOAD-001') THEN
     RAISE EXCEPTION 'Concurrent load fixture already exists; refusing to overwrite.';
