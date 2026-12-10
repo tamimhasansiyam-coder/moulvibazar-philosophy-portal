@@ -10,6 +10,10 @@ Audit date: 2026-12-10
 - Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
 - PR #4 is now closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during this audit. Do not reopen or merge that migration without a fresh schema comparison.
 
+## Attendance report correctness
+
+The report RPC previously returned 0% when a student had no recorded classes, and the UI treated that as an actual attendance failure. The candidate migration now returns NULL for the no-class case, and the report UI displays a neutral “ক্লাসের তথ্য নেই” state. This preserves the distinction between missing attendance data and a genuine 0% attendance result.
+
 ## Attendance policy configuration check
 
 The current Production `attendance_settings` row is configured with a 100% minimum attendance threshold and a 0.00 late-credit weight. This may be intentional test configuration; it was not changed. The README was corrected not to claim a fixed 75% default or a universal National University requirement. The Department Admin should confirm the institution's approved threshold and late-credit policy before real attendance records are entered.
