@@ -132,6 +132,59 @@ CREATE TRIGGER study_materials_validate_offering
 BEFORE INSERT OR UPDATE OF course_offering_id, course_code, semester ON public.study_materials
 FOR EACH ROW EXECUTE FUNCTION public.validate_academic_course_offering();
 
+
+-- Prevent deletion of catalog/session parents while offerings still reference them.
+CREATE OR REPLACE FUNCTION public.guard_academic_catalog_parent_delete()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $guard$
+BEGIN
+  IF TG_TABLE_NAME = 'courses' AND EXISTS (
+    SELECT 1 FROM public.course_offerings WHERE course_id = OLD.id
+  ) THEN
+    RAISE EXCEPTION 'This catalog course has session/year offerings. Archive the course instead of deleting it.';
+  ELSIF TG_TABLE_NAME = 'academic_sessions' AND EXISTS (
+    SELECT 1 FROM public.course_offerings WHERE academic_session_id = OLD.id
+  ) THEN
+    RAISE EXCEPTION 'This academic session has course offerings. Archive the session instead of deleting it.';
+  END IF;
+  RETURN OLD;
+END;
+$guard$;
+
+DROP TRIGGER IF EXISTS courses_guard_offering_delete ON public.courses;
+CREATE TRIGGER courses_guard_offering_delete
+BEFORE DELETE ON public.courses
+FOR EACH ROW EXECUTE FUNCTION public.guard_academic_catalog_parent_delete();
+
+DROP TRIGGER IF EXISTS academic_sessions_guard_offering_delete ON public.academic_sessions;
+CREATE TRIGGER academic_sessions_guard_offering_delete
+BEFORE DELETE ON public.academic_sessions
+FOR EACH ROW EXECUTE FUNCTION public.guard_academic_catalog_parent_delete();
+
+-- Once a course has offerings, its identity is immutable; archive it and create a new catalog item.
+CREATE OR REPLACE FUNCTION public.guard_course_offering_identity_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $identity$
+BEGIN
+  IF (NEW.code IS DISTINCT FROM OLD.code OR NEW.title IS DISTINCT FROM OLD.title)
+     AND EXISTS (SELECT 1 FROM public.course_offerings WHERE course_id = OLD.id) THEN
+    RAISE EXCEPTION 'This course already has session/year offerings. Its code and title are locked to preserve academic history.';
+  END IF;
+  RETURN NEW;
+END;
+$identity$;
+
+DROP TRIGGER IF EXISTS courses_guard_offering_identity ON public.courses;
+CREATE TRIGGER courses_guard_offering_identity
+BEFORE UPDATE OF code, title ON public.courses
+FOR EACH ROW EXECUTE FUNCTION public.guard_course_offering_identity_update();
+
 CREATE OR REPLACE FUNCTION public.manage_course_offering(
   p_action TEXT,
   p_offering_id UUID DEFAULT NULL,
