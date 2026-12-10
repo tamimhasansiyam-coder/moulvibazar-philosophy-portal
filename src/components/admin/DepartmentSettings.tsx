@@ -189,7 +189,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
           {[
             { label: 'সক্রিয় কোর্স', value: summary.courses, icon: BookOpen },
             { label: 'সক্রিয় সেশন', value: summary.sessions, icon: CalendarDays },
-            { label: 'কোর্স নির্বাচন', value: summary.offerings, icon: Layers3 },
+            { label: 'সক্রিয় কোর্স বরাদ্দ', value: summary.offerings, icon: Layers3 },
             { label: 'গ্রহণ করা ক্লাস', value: summary.classes, icon: ClipboardCheck },
           ].map((item) => <div key={item.label} className="rounded-xl bg-stone-50 border border-stone-100 p-3">
             <div className="flex items-center justify-between text-stone-500"><span className="text-[11px]">{item.label}</span><item.icon className="w-4 h-4" /></div>
@@ -234,7 +234,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-stone-100 pt-4">
               <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">দেরিতে উপস্থিতির মূল্য</div><div className="font-bold text-stone-900 mt-1">{Math.round(Number(lateCredit) * 100).toLocaleString('bn-BD')}% ক্রেডিট</div></div>
               <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">ন্যূনতম উপস্থিতি</div><div className="font-bold text-stone-900 mt-1">{Number(minThreshold).toLocaleString('bn-BD')}%</div></div>
-              <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">হিসাবের সূত্র</div><div className="font-semibold text-stone-900 mt-1">(উপস্থিতি + দেরি × ক্রেডিট) ÷ মোট ক্লাস</div></div>
+              <div className="rounded-lg bg-stone-50 p-3"><div className="text-[11px] text-stone-500">হিসাবের সূত্র</div><div className="font-semibold text-stone-900 mt-1">(উপস্থিতি + দেরি × ক্রেডিট) ÷ মোট ক্লাস × ১০০</div></div>
             </div>
             <div className="flex justify-center border-t border-stone-100 pt-4">
               <button type="submit" disabled={saving || !settingsId} className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors cursor-pointer">
