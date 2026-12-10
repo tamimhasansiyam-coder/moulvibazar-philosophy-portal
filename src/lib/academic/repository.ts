@@ -1,6 +1,6 @@
 import { supabase } from '../supabase/client';
 import { ClassRoutine, Course, StudyMaterial } from '../../types';
-import { CourseOffering, loadCourseOfferings } from './offerings';
+import { AcademicSessionOption, CourseOffering, loadCourseOfferings } from './offerings';
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured.');
@@ -12,6 +12,7 @@ export interface AcademicWorkspace {
   materials: StudyMaterial[];
   courses: Course[];
   offerings: CourseOffering[];
+  sessions: AcademicSessionOption[];
 }
 
 export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
@@ -47,6 +48,7 @@ export async function loadAcademicWorkspace(): Promise<AcademicWorkspace> {
     })) as StudyMaterial[],
     courses: (courses.data || []).filter((course: any) => course.is_active !== false) as Course[],
     offerings: offeringData.offerings,
+    sessions: offeringData.sessions,
   };
 }
 
