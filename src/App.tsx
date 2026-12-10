@@ -190,6 +190,10 @@ export default function App() {
 
   const handleNavigate = (view: string) => {
     // Route guards
+    if (view === 'admin-dashboard' && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+      setCurrentView('home');
+      return;
+    }
     if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
       setShowLoginModal(true);
       return;
