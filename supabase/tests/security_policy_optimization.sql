@@ -111,18 +111,23 @@ BEGIN
       duplicate_policy_count, duplicate_policy_details;
   END IF;
 
-  IF EXISTS (
-    SELECT 1
-    FROM pg_policies
-    WHERE schemaname = 'public'
-      AND (
-        (qual ILIKE '%auth.uid()%' AND qual NOT ILIKE '%SELECT auth.uid%')
-        OR (with_check ILIKE '%auth.uid()%' AND with_check NOT ILIKE '%SELECT auth.uid%')
-        OR (qual ILIKE '%current_user_role()%' AND qual NOT ILIKE '%SELECT current_user_role%')
-        OR (with_check ILIKE '%current_user_role()%' AND with_check NOT ILIKE '%SELECT current_user_role%')
-      )
-  ) THEN
-    RAISE EXCEPTION 'An RLS policy still evaluates auth.uid()/current_user_role() per row.';
+  SELECT string_agg(
+    format('%I policy=%I qual=%s with_check=%s',
+      tablename, policyname, COALESCE(qual, '<none>'), COALESCE(with_check, '<none>')),
+    E'\\n'
+  )
+  INTO duplicate_policy_details
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND (
+      (qual ILIKE '%auth.uid()%' AND qual NOT ILIKE '%SELECT auth.uid%')
+      OR (with_check ILIKE '%auth.uid()%' AND with_check NOT ILIKE '%SELECT auth.uid%')
+      OR (qual ILIKE '%current_user_role()%' AND qual NOT ILIKE '%SELECT current_user_role%')
+      OR (with_check ILIKE '%current_user_role()%' AND with_check NOT ILIKE '%SELECT current_user_role%')
+    );
+
+  IF duplicate_policy_details IS NOT NULL THEN
+    RAISE EXCEPTION 'RLS per-row identity evaluation found: %', duplicate_policy_details;
   END IF;
 END;
 $test$;
