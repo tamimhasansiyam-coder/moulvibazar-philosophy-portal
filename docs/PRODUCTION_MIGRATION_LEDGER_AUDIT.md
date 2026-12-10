@@ -1,0 +1,36 @@
+# Production migration ledger audit
+
+Audit date: 2026-12-10
+
+## Verified facts
+
+- The repository contains migrations 001, 002, and 004 through 029. There is no checked-in 003 migration on main.
+- The Supabase migration listing for project vhwoehyydvgkkooozzrt currently returns only five entries: managed_course_catalog_024, academic_session_management_025, normalized_course_offerings_026, attendance_course_offerings_027, and grant_admin_update_site_public_info (migration 028).
+- Migration 029's split academic-session policies are present in the live database and were previously verified by a read-only policy query and an anon-role test, but migration 029 does not appear in the Supabase migration listing.
+- Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
+- The open draft PR #4 proposes a migration named 003_auth_security_baseline.sql. It checks for a notice_comments SELECT policy named Authenticated users can read comments on accessible notices; that exact policy name was not present in the live policy inventory during this audit.
+
+## Deployment blocker
+
+The local migration directory and the remote migration ledger are not reconciled. Do not run a blind supabase db push, replay migrations 001–029, or apply candidate migrations 030–033 to Production until the live schema and migration ledger have been reconciled.
+
+A migration file existing in GitHub does not prove it was applied to Production. Likewise, an object existing in Production does not prove the migration that created it is registered in the remote migration ledger.
+
+## Safe reconciliation sequence
+
+1. Create or use a separate Supabase staging branch/project and confirm its cost before creating it.
+2. Capture a schema-only snapshot of the current Production database. Do not copy Production student/account data into staging unless separately authorized and protected.
+3. Compare every live table, column, constraint, index, function, trigger, grant, and RLS policy against migrations 001–029.
+4. Identify which migrations were actually applied manually, which were applied by the Supabase migration system, and which are obsolete or superseded. Do not mark a migration applied based only on its filename.
+5. Establish a verified baseline for the existing live schema, then test migrations 030–033 in order against that baseline.
+6. Run the role-matrix tests and attendance/report RPC tests in staging. Verify public, student, teacher, department administrator, and designated Developer access separately.
+7. Only after staging passes, request explicit approval before applying any new migration to Production.
+
+## Candidate migrations in PR #55
+
+- 030_profiles_select_privacy_hardening.sql
+- 031_student_management_permissions_and_pagination.sql
+- 032_attendance_server_side_summaries.sql
+- 033_security_and_rls_policy_optimization.sql
+
+These are draft code changes only. None has been applied to Production.
