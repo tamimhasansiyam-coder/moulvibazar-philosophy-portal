@@ -15,7 +15,6 @@ import {
   FileText, 
   ArrowRight, 
   ShieldCheck, 
-  Building2, 
   Clock, 
   Download 
 } from 'lucide-react';
@@ -124,16 +123,15 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
         
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400 bg-emerald-950/80 border border-emerald-800/80 py-1 px-3 rounded-md mb-4">
-            <Building2 className="w-3.5 h-3.5" />
-            <span>মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ</span>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif-bn leading-tight tracking-tight">
+              <div className="space-y-1">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold font-serif-bn leading-tight tracking-tight text-emerald-300">দর্শন বিভাগ</h1>
+                <p className="text-sm sm:text-base font-semibold text-stone-300">মৌলভীবাজার সরকারি কলেজ</p>
+              </div>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold font-serif-bn leading-tight tracking-tight">
                 জ্ঞান, যুক্তি ও নীতিবিদ্যার সমন্বয়ে আধুনিক অ্যাকাডেমিক পোর্টাল
-              </h1>
+              </h2>
               <p className="text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl">
                 মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের শিক্ষার্থীদের দৈনন্দিন উপস্থিতি ট্র্যাকিং, বর্ষভিত্তিক ক্লাস রুটিন, পরীক্ষার নোটিশ এবং লেকচার শিট সমন্বয়ের প্রাতিষ্ঠানিক ডিজিটাল মাধ্যম।
               </p>
@@ -146,7 +144,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   className="py-2.5 px-5 bg-emerald-700 hover:bg-emerald-600 text-white font-medium text-sm rounded-lg shadow-md transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>শিক্ষার্থী নিবন্ধন করুন</span>
+                  <span>নিবন্ধন করুন</span>
                 </button>
                 <button
                   type="button"
