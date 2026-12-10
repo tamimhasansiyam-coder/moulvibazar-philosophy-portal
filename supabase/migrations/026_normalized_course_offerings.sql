@@ -61,7 +61,8 @@ DROP POLICY IF EXISTS "Public and staff can view course offerings" ON public.cou
 CREATE POLICY "Public and staff can view course offerings"
 ON public.course_offerings FOR SELECT TO anon, authenticated
 USING (
-  is_active = true OR EXISTS (
+  (is_active = true AND EXISTS (SELECT 1 FROM public.academic_sessions s WHERE s.id = academic_session_id AND s.is_active = true)
+    AND EXISTS (SELECT 1 FROM public.courses c WHERE c.id = course_id AND c.is_active = true)) OR EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id = auth.uid() AND p.status = 'active'
       AND p.role IN ('teacher', 'department_admin', 'super_admin')
@@ -84,19 +85,20 @@ DECLARE
   offering_year SMALLINT;
   offering_active BOOLEAN;
   session_active BOOLEAN;
+  course_active BOOLEAN;
 BEGIN
   IF NEW.course_offering_id IS NULL THEN
     RETURN NEW;
   END IF;
 
-  SELECT co.course_id, c.code, s.session_name, co.year, co.is_active, s.is_active
-    INTO offering_course_id, offering_code, offering_session, offering_year, offering_active, session_active
+  SELECT co.course_id, c.code, s.session_name, co.year, co.is_active, s.is_active, c.is_active
+    INTO offering_course_id, offering_code, offering_session, offering_year, offering_active, session_active, course_active
   FROM public.course_offerings co
   JOIN public.courses c ON c.id = co.course_id
   JOIN public.academic_sessions s ON s.id = co.academic_session_id
   WHERE co.id = NEW.course_offering_id;
 
-  IF offering_course_id IS NULL OR NOT offering_active OR NOT session_active THEN
+  IF offering_course_id IS NULL OR NOT offering_active OR NOT session_active OR NOT course_active THEN
     RAISE EXCEPTION 'The selected course offering or academic session is inactive or unavailable.';
   END IF;
 
