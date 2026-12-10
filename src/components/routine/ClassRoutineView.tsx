@@ -311,8 +311,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
       {/* Routine Create/Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-stone-200 my-8 space-y-4">
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 sm:my-8 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-bold text-stone-900 font-serif-bn">
                 {editingRoutine ? 'ক্লাস রুটিন সম্পাদনা করুন' : 'নতুন ক্লাস সময়সূচি যুক্ত করুন'}
@@ -320,6 +320,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
               <button
                 type="button"
                 onClick={() => closeRoutineModal()}
+                aria-label="বন্ধ করুন" title="বন্ধ করুন"
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
