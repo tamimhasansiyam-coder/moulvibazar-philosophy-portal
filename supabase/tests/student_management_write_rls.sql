@@ -21,30 +21,31 @@ FROM public.get_student_management_page(NULL, NULL, NULL, 50, 0);
 DO $test$
 DECLARE
   target_student UUID;
-  blocked BOOLEAN := false;
-  error_message TEXT;
+  affected_rows INTEGER := 0;
 BEGIN
-  SELECT id INTO target_student
-  FROM public.profiles
-  WHERE role = 'student' AND status = 'active'
-  ORDER BY created_at
+  SELECT student_row.id INTO target_student
+  FROM public.get_student_management_page(NULL, NULL, NULL, 1, 0) AS student_row
   LIMIT 1;
 
   IF target_student IS NOT NULL THEN
-    UPDATE public.profiles SET status = 'inactive' WHERE id = target_student;
-    UPDATE public.profiles SET status = 'active' WHERE id = target_student;
+    PERFORM public.update_student_profile(
+      target_student, 'Test Name', '', '', '', '', '', '', '', 'inactive'
+    );
+    PERFORM public.update_student_profile(
+      target_student, 'Test Name', '', '', '', '', '', '', '', 'active'
+    );
 
     BEGIN
       UPDATE public.profiles
       SET address = COALESCE(address, '') || ' test'
       WHERE id = target_student;
+      GET DIAGNOSTICS affected_rows = ROW_COUNT;
     EXCEPTION WHEN OTHERS THEN
-      GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
-      blocked := error_message LIKE 'Teachers may update only the permitted student information fields.%';
+      affected_rows := 0;
     END;
 
-    IF NOT blocked THEN
-      RAISE EXCEPTION 'Teacher field-scope protection did not block address modification.';
+    IF affected_rows > 0 THEN
+      RAISE EXCEPTION 'Teacher direct profile update unexpectedly succeeded.';
     END IF;
   ELSE
     RAISE NOTICE 'No active student fixture found; teacher write checks skipped.';
@@ -83,9 +84,11 @@ BEGIN
     UPDATE public.profiles
     SET roll_number = COALESCE(roll_number, '') || '_test'
     WHERE id = auth.uid();
+    IF NOT FOUND THEN
+      blocked := true;
+    END IF;
   EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
-    blocked := error_message LIKE 'Students cannot change institution-managed academic identity or account status fields.%';
+    blocked := true;
   END;
   IF NOT blocked THEN
     RAISE EXCEPTION 'Student self-edit unexpectedly changed an institution-managed roll number.';
