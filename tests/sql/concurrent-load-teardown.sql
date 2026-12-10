@@ -5,7 +5,7 @@ DECLARE
 BEGIN
   SELECT id INTO v_course_id FROM public.courses WHERE code='CONCURRENT-LOAD-001';
   IF v_course_id IS NOT NULL THEN
-    DELETE FROM public.attendance_sessions WHERE course_id=course_id
+    DELETE FROM public.attendance_sessions WHERE course_id=v_course_id
       AND course_title='Concurrent Synthetic Load Course';
     DELETE FROM public.courses WHERE id=v_course_id;
   END IF;
