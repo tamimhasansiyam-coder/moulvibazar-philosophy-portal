@@ -11,10 +11,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
   const [settingsId, setSettingsId] = useState('');
   const [lateCredit, setLateCredit] = useState(0.5);
   const [minThreshold, setMinThreshold] = useState(75);
-  const [deptName, setDeptName] = useState('দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ');
   const [headName, setHeadName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
   const [publicInfo, setPublicInfo] = useState({
     department_title: 'দর্শন বিভাগ',
     institution_description: 'মৌলভীবাজার সরকারি কলেজ, কুসুমবাগ, মৌলভীবাজার - ৩২০০, সিলেট বিভাগ, বাংলাদেশ। জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত ঐতিহ্যবাহী সর্বোচ্চ বিদ্যাপীঠ।',
@@ -47,7 +44,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       }
       const { data, error } = await supabase
         .from('attendance_settings')
-        .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone')
+        .select('id,late_credit_weight,min_attendance_threshold,head_of_department')
         .limit(1)
         .maybeSingle();
       const { data: publicData, error: publicError } = await supabase
@@ -63,10 +60,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
         setSettingsId(data.id);
         setLateCredit(Number(data.late_credit_weight));
         setMinThreshold(Number(data.min_attendance_threshold));
-        setDeptName(data.department_name || '');
         setHeadName(data.head_of_department || '');
-        setContactEmail(data.contact_email || '');
-        setContactPhone(data.contact_phone || '');
       }
       setLoading(false);
     };
@@ -114,18 +108,21 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       .update({
         late_credit_weight: Number(lateCredit),
         min_attendance_threshold: Number(minThreshold),
-        department_name: deptName.trim(),
-        contact_email: contactEmail.trim(),
-        contact_phone: contactPhone.trim(),
         updated_by: currentUser.id,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', settingsId);
+      .eq('id', settingsId)
+      .select('id,late_credit_weight,min_attendance_threshold')
+      .maybeSingle();
     setSaving(false);
     if (error) {
-      setMessage({ text: 'সেটিংস সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
+      setMessage({ text: 'উপস্থিতি নীতিমালা সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
+    } else if (!data) {
+      setMessage({ text: 'কোনো সেটিংস আপডেট হয়নি। আপনার প্রশাসনিক অনুমতি যাচাই করুন।', type: 'error' });
     } else {
-      setMessage({ text: 'বিভাগীয় সেটিংস Supabase-এ সফলভাবে সংরক্ষিত হয়েছে।', type: 'success' });
+      setLateCredit(Number(data.late_credit_weight));
+      setMinThreshold(Number(data.min_attendance_threshold));
+      setMessage({ text: 'উপস্থিতি গণনার নীতিমালা সফলভাবে সংরক্ষিত হয়েছে।', type: 'success' });
     }
   };
 
@@ -185,27 +182,8 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
-            <div className="text-sm font-bold text-stone-800 uppercase tracking-wider font-serif-bn border-b border-stone-200 pb-3">বিভাগীয় প্রাতিষ্ঠানিক তথ্য</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">বিভাগের নাম:</label>
-                <input type="text" required value={deptName} onChange={(e) => setDeptName(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">বিভাগীয় প্রধানের নাম:</label>
-                <input type="text" value={headName} readOnly className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-stone-100 text-stone-500" />
-                <p className="text-[11px] text-stone-500 mt-1">নাম পরিবর্তন করতে “শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা” পৃষ্ঠায় যান।</p>
-              </div>
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">বিভাগীয় ইমেইল:</label>
-                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">অফিস মোবাইল/ফোন:</label>
-                <input type="text" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
-              </div>
-            </div>
+          <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-xs text-stone-600">
+            বিভাগীয় প্রধানের নাম “শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা” থেকে পরিচালিত হবে। ওয়েবসাইটে প্রকাশিত বিভাগ, যোগাযোগ ও পরিচিতির তথ্য নিচের আলাদা অংশে সম্পাদনা করুন।
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
@@ -248,9 +226,10 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg" />
               </label>
             </div>
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-3 border-t border-stone-100 pt-4">
+              <p className="text-[11px] text-stone-500">এই বাটনটি শুধু ওয়েবসাইটের প্রকাশিত পরিচিতি ও ফুটার তথ্য সংরক্ষণ করে।</p>
               <button type="button" onClick={() => void savePublicInfo()} disabled={savingPublicInfo || loading}
-                className="py-2.5 px-5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold">
+                className="shrink-0 py-2.5 px-5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold">
                 {savingPublicInfo ? 'সংরক্ষণ হচ্ছে...' : 'ওয়েবসাইটের তথ্য সংরক্ষণ করুন'}
               </button>
             </div>
@@ -259,7 +238,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
           <div className="flex justify-end pt-2">
             <button type="submit" disabled={saving || !settingsId} className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors cursor-pointer">
               <Save className="w-4 h-4" />
-              <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'সেটিংস সংরক্ষণ করুন'}</span>
+              <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'উপস্থিতি নীতিমালা সংরক্ষণ করুন'}</span>
             </button>
           </div>
         </form>
