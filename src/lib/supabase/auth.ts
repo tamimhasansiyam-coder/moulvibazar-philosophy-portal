@@ -6,6 +6,8 @@ export type AuthResult =
   | { success: true; user?: UserProfile; needsEmailConfirmation?: boolean; message?: string }
   | { success: false; message: string };
 
+const AUTH_EMAIL_REDIRECT_URL = 'https://moulvibazar-philosophy-portal.pages.dev/';
+
 function unavailable(): AuthResult {
   return { success: false, message: 'সার্ভার সংযোগ প্রস্তুত নয়। অনুগ্রহ করে পরে চেষ্টা করুন।' };
 }
@@ -98,6 +100,7 @@ export async function signUpStudent(input: {
     email: input.email.trim().toLowerCase(),
     password: input.password,
     options: {
+      emailRedirectTo: AUTH_EMAIL_REDIRECT_URL,
       data: {
         full_name: input.fullName.trim(),
         roll_number: input.rollNumber.trim(),
