@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
-import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
-import { Course, AttendanceSession, AttendanceRecord } from '../../types';
+
+import { Course } from '../../types';
 import { 
   toBengaliNumber, 
   formatBengaliPercent, 
@@ -22,76 +22,133 @@ import {
 } from 'lucide-react';
 
 type AttendanceReportStudent = { id: string; full_name: string; roll_number?: string; reg_number?: string; session?: string; semester?: string };
+type AttendanceReportRow = {
+  student: AttendanceReportStudent;
+  stats: {
+    totalClasses: number;
+    presentCount: number;
+    lateCount: number;
+    absentCount: number;
+    attendanceCredits: number;
+    attendancePercentage: number;
+  };
+};
 
 export const AttendanceReports: React.FC = () => {
   const [settings, setSettings] = useState({ id: '', late_credit_weight: 0.5, min_attendance_threshold: 75, department_name: 'দর্শন বিভাগ, মৌলভীবাজার সরকারি কলেজ', head_of_department: 'বিভাগীয় প্রধান', contact_email: '', contact_phone: '', updated_at: new Date().toISOString() });
-  const [students, setStudents] = useState<AttendanceReportStudent[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [sessions, setSessions] = useState<AttendanceSession[]>([]);
-  const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
+  const [reportData, setReportData] = useState<AttendanceReportRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
-      const [workspace, profileResult] = await Promise.all([
-        loadAttendanceWorkspace(),
-        supabase.from('profiles').select('id,full_name,roll_number,reg_number,session,semester').eq('role', 'student').eq('status', 'active').order('roll_number'),
-      ]);
-      if (profileResult.error) throw profileResult.error;
-      if (cancelled) return;
-      setSettings(workspace.settings); setCourses(workspace.courses.filter((course) => course.is_active !== false)); setSessions(workspace.sessions); setRecords(workspace.records); setOfferings(workspace.offerings);
-      setStudents((profileResult.data || []).map((row: any) => ({
-        id: String(row.id),
-        full_name: String(row.full_name || ''),
-        roll_number: row.roll_number ? String(row.roll_number) : undefined,
-        reg_number: row.reg_number ? String(row.reg_number) : undefined,
-        session: row.session ? String(row.session) : undefined,
-        semester: row.semester ? String(row.semester) : undefined,
-      })));
-      setLoading(false);
-    };
-    load().catch((error: unknown) => { if (!cancelled) { setLoadError(error instanceof Error ? error.message : 'রিপোর্টের তথ্য লোড করা যায়নি।'); setLoading(false); } });
-    return () => { cancelled = true; };
-  }, []);
   const [selectedSemester, setSelectedSemester] = useState('');
   const [selectedSession, setSelectedSession] = useState('');
   const [selectedCourse, setSelectedCourse] = useState('সকল কোর্স');
   const [searchStudent, setSearchStudent] = useState('');
-  const filteredStudents = students.filter((student) => {
-    if (selectedSemester && student.semester !== selectedSemester) return false;
-    if (selectedSession && student.session !== selectedSession) return false;
-    if (searchStudent.trim()) { const q = searchStudent.toLowerCase(); if (!student.full_name.toLowerCase().includes(q) && !student.roll_number?.includes(q)) return false; }
-    return true;
-  });
-  const reportData = filteredStudents.map((student) => {
-    const applicableSessions = sessions.filter((session) => {
-      if (selectedSemester && session.semester !== selectedSemester) return false;
-      if (selectedCourse !== 'সকল কোর্স' && session.course_id !== selectedCourse) return false;
-      const hasRecord = records.some((record) => record.session_id === session.id && record.student_id === student.id);
-      if (!session.course_offering_id) {
-        return hasRecord && (!selectedSession || student.session === selectedSession);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadReport = async () => {
+      if (!supabase) {
+        setLoadError('Supabase সংযোগ পাওয়া যায়নি।');
+        setLoading(false);
+        return;
       }
-      const offering = offerings.find((item) => item.id === session.course_offering_id);
-      if (!offering) return false;
-      const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][offering.year - 1];
-      return offering.session.session_name === student.session
-        && yearLabel === student.semester
-        && (!selectedSession || offering.session.session_name === selectedSession);
-    });
-    let presentCount = 0; let lateCount = 0; let absentCount = 0;
-    for (const session of applicableSessions) {
-      const record = records.find((item) => item.session_id === session.id && item.student_id === student.id);
-      const status = record?.status || 'absent';
-      if (status === 'present') presentCount++; else if (status === 'late') lateCount++; else absentCount++;
-    }
-    const totalClasses = applicableSessions.length;
-    const attendanceCredits = presentCount + lateCount * settings.late_credit_weight;
-    const attendancePercentage = totalClasses ? attendanceCredits / totalClasses * 100 : 0;
-    return { student, stats: { totalClasses, presentCount, lateCount, absentCount, attendanceCredits, attendancePercentage } };
-  });
+
+      setLoading(true);
+      setLoadError('');
+      const [courseResult, settingsResult] = await Promise.all([
+        supabase.from('courses').select('*').order('code'),
+        supabase.from('attendance_settings')
+          .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+
+      if (cancelled) return;
+      const initialError = courseResult.error || settingsResult.error;
+      if (initialError) {
+        setLoadError('রিপোর্টের প্রাথমিক তথ্য লোড হয়নি: ' + initialError.message);
+        setLoading(false);
+        return;
+      }
+      if (!settingsResult.data) {
+        setLoadError('উপস্থিতির নীতিমালা পাওয়া যায়নি।');
+        setLoading(false);
+        return;
+      }
+
+      const policy = {
+        id: String(settingsResult.data.id),
+        late_credit_weight: Number(settingsResult.data.late_credit_weight),
+        min_attendance_threshold: Number(settingsResult.data.min_attendance_threshold),
+        department_name: String(settingsResult.data.department_name || ''),
+        head_of_department: String(settingsResult.data.head_of_department || ''),
+        contact_email: String(settingsResult.data.contact_email || ''),
+        contact_phone: String(settingsResult.data.contact_phone || ''),
+        updated_at: String(settingsResult.data.updated_at),
+      };
+      const activeCourses: Course[] = (courseResult.data || [])
+        .filter((row: any) => row.is_active !== false)
+        .map((row: any) => ({
+          id: String(row.id),
+          code: String(row.code),
+          title: String(row.title),
+          semester: String(row.semester),
+          credits: Number(row.credits ?? 4),
+          is_active: row.is_active !== false,
+        }));
+
+      const rows: any[] = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.rpc('get_attendance_report', {
+          p_session: selectedSession || null,
+          p_year: selectedSemester || null,
+          p_course_id: selectedCourse === 'সকল কোর্স' ? null : selectedCourse,
+          p_search: searchStudent.trim() || null,
+          p_limit: pageSize,
+          p_offset: offset,
+        });
+        if (cancelled) return;
+        if (error) {
+          setLoadError('উপস্থিতি রিপোর্ট লোড হয়নি: ' + error.message);
+          setLoading(false);
+          return;
+        }
+        const pageRows = data || [];
+        rows.push(...pageRows);
+        if (pageRows.length < pageSize) break;
+      }
+
+      if (cancelled) return;
+      setSettings(policy);
+      setCourses(activeCourses);
+      setReportData(rows.map((row: any) => ({
+        student: {
+          id: String(row.student_id),
+          full_name: String(row.full_name || ''),
+          roll_number: row.roll_number ? String(row.roll_number) : undefined,
+          reg_number: row.reg_number ? String(row.reg_number) : undefined,
+          session: row.session ? String(row.session) : undefined,
+          semester: row.semester ? String(row.semester) : undefined,
+        },
+        stats: {
+          totalClasses: Number(row.total_classes || 0),
+          presentCount: Number(row.present_count || 0),
+          lateCount: Number(row.late_count || 0),
+          absentCount: Number(row.absent_count || 0),
+          attendanceCredits: Number(row.attendance_credits || 0),
+          attendancePercentage: Number(row.attendance_percentage || 0),
+        },
+      })));
+      setLoading(false);
+    };
+
+    void loadReport();
+    return () => { cancelled = true; };
+  }, [selectedSemester, selectedSession, selectedCourse, searchStudent]);
+
   // CSV Export handler
   const handleExportCsv = () => {
     const headers = [
