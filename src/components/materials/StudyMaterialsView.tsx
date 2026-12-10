@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useBackDismiss } from '../../hooks/useBackDismiss';
 import { loadAcademicWorkspace, saveStudyMaterial, deleteStudyMaterial } from '../../lib/academic/repository';
 import { StudyMaterial, UserProfile } from '../../types';
 import { AcademicSessionSelect } from '../shared/AcademicSessionSelect';
@@ -57,6 +58,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
 
   // Admin Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const closeMaterialModal = useBackDismiss(isModalOpen, () => setIsModalOpen(false));
   const [editingMaterial, setEditingMaterial] = useState<StudyMaterial | null>(null);
   const [formData, setFormData] = useState({
     title: '',
@@ -159,7 +161,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
         is_published: true,
       }, editingMaterial?.id);
       await refreshWorkspace();
-      setIsModalOpen(false);
+      closeMaterialModal();
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'ম্যাটেরিয়াল সংরক্ষণ করা যায়নি।');
     }
@@ -298,7 +300,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => closeMaterialModal()}
                 className="text-stone-400 hover:text-stone-600"
               >
                 <X className="w-5 h-5" />
@@ -398,7 +400,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
               <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => closeMaterialModal()}
                   className="px-3 py-1.5 border border-stone-300 rounded-md bg-white hover:bg-stone-100 text-stone-700 cursor-pointer"
                 >
                   বাতিল
