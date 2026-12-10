@@ -101,7 +101,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
 
   const isStaff = ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const visibleCourses = courses.filter((course) => showArchived ? course.is_active === false : course.is_active !== false);
-  const visibleOfferings = offerings.filter((item) => showArchivedOfferings ? !item.is_active : item.is_active);
+  const visibleOfferings = offerings.filter((item) => showArchivedOfferings ? (!item.is_active || !item.session_is_active) : (item.is_active && item.session_is_active));
 
   if (!isStaff) return <div className="max-w-3xl mx-auto p-8 text-center text-sm text-stone-600">এই বিভাগ ব্যবহারের অনুমতি নেই।</div>;
 
