@@ -10,6 +10,19 @@ Audit date: 2026-12-10
 - Migrations 001–023 also do not appear in the migration listing, even though their SQL files exist in the repository and the corresponding live schema objects are present.
 - PR #4 is now closed and unmerged. Its proposed migration `003_auth_security_baseline.sql` checks for a `notice_comments` SELECT policy named `Authenticated users can read comments on accessible notices`; that exact policy name was not present in the live policy inventory during this audit. Do not reopen or merge that migration without a fresh schema comparison.
 
+## Remaining Supabase advisories
+
+The current Production advisor snapshot reported no critical findings. It did report:
+
+- Leaked-password protection is disabled in Supabase Auth. This setting was not changed during the audit; it needs a separate Auth configuration/plan review because it can affect password registration and reset behavior.
+- Sixteen foreign keys are currently reported without covering indexes. The candidate migration adds the attendance_sessions(course_id) index because the attendance report filters on that column. The remaining candidates were not indexed blindly: their actual query frequency and table size should justify the extra storage and write cost.
+- Five indexes are currently reported as unused. They were not dropped because this database has very little real workload, so usage statistics are not representative.
+- Security-definer execution warnings exist for functions that are intentionally exposed to authenticated users and enforce role checks internally. The candidate migration revokes API execution from trigger-only functions and removes anon execution from role helpers; its transactional privilege check leaves only get_public_portal_stats() executable by anon.
+- The current Production snapshot reports 26 RLS init-plan warnings and 13 overlapping permissive-policy groups. A transactional dry-run of migrations 030–034 reduced both checks to zero without changing Production.
+- One mutable search_path warning for guard_chat_message_update is addressed by migration 033.
+
+These are advisor findings, not all confirmed vulnerabilities. In particular, an unused index or authenticated SECURITY DEFINER RPC is not automatically unsafe; each must be assessed against its actual workload and authorization logic.
+
 ## Deployment blocker
 
 The local migration directory and the remote migration ledger are not reconciled. Do not run a blind supabase db push, replay migrations 001–029, or apply candidate migrations 030–034 to Production until the live schema and migration ledger have been reconciled.
