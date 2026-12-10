@@ -105,7 +105,7 @@ BEGIN
     COALESCE(attendance.present_count, 0)
       + COALESCE(attendance.late_count, 0) * COALESCE(settings.late_credit_weight, 0.5),
     CASE
-      WHEN COALESCE(attendance.total_classes, 0) = 0 THEN 0::NUMERIC
+      WHEN COALESCE(attendance.total_classes, 0) = 0 THEN NULL::NUMERIC
       ELSE ROUND(
         (
           COALESCE(attendance.present_count, 0)
