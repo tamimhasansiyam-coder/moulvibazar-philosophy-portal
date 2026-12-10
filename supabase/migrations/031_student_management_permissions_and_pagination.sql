@@ -217,6 +217,9 @@ SET search_path TO public, pg_temp
 AS $function$
 DECLARE
   actor_role TEXT;
+  actor_name TEXT;
+  old_student public.profiles%ROWTYPE;
+  updated_fields TEXT[];
 BEGIN
   actor_role := public.current_user_role();
   IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
@@ -231,6 +234,34 @@ BEGIN
     RAISE EXCEPTION 'Student name cannot be empty.';
   END IF;
 
+  SELECT *
+  INTO old_student
+  FROM public.profiles
+  WHERE id = p_student_id
+    AND role = 'student'
+    AND status IS DISTINCT FROM 'pending'
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Student account was not found or is not eligible for staff management.';
+  END IF;
+
+  updated_fields := ARRAY_REMOVE(ARRAY[
+    CASE WHEN old_student.full_name IS DISTINCT FROM BTRIM(p_full_name) THEN 'full_name' END,
+    CASE WHEN old_student.roll_number IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_roll_number, '')), '') THEN 'roll_number' END,
+    CASE WHEN old_student.reg_number IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_reg_number, '')), '') THEN 'reg_number' END,
+    CASE WHEN old_student.session IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_session, '')), '') THEN 'session' END,
+    CASE WHEN old_student.batch IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_batch, '')), '') THEN 'batch' END,
+    CASE WHEN old_student.semester IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_year, '')), '') THEN 'year' END,
+    CASE WHEN old_student.phone IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_phone, '')), '') THEN 'phone' END,
+    CASE WHEN old_student.guardian_phone IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), '') THEN 'guardian_phone' END,
+    CASE WHEN old_student.status IS DISTINCT FROM p_status THEN 'status' END
+  ], NULL);
+
+  IF CARDINALITY(updated_fields) = 0 THEN
+    RETURN;
+  END IF;
+
   UPDATE public.profiles
   SET
     full_name = BTRIM(p_full_name),
@@ -243,13 +274,29 @@ BEGIN
     guardian_phone = NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), ''),
     status = p_status,
     updated_at = NOW()
-  WHERE id = p_student_id
-    AND role = 'student'
-    AND status IS DISTINCT FROM 'pending';
+  WHERE id = p_student_id;
 
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Student account was not found or is not eligible for staff management.';
-  END IF;
+  SELECT profile.full_name
+  INTO actor_name
+  FROM public.profiles AS profile
+  WHERE profile.id = auth.uid();
+
+  INSERT INTO public.audit_logs (
+    actor_id, actor_name, action, resource_type, resource_id, details
+  )
+  VALUES (
+    auth.uid(),
+    COALESCE(actor_name, 'Authorized staff'),
+    'student_profile_updated',
+    'student_profile',
+    p_student_id::TEXT,
+    jsonb_build_object(
+      'updated_fields', updated_fields,
+      'previous_status', old_student.status,
+      'new_status', p_status,
+      'actor_role', actor_role
+    )::TEXT
+  );
 END;
 $function$;
 
