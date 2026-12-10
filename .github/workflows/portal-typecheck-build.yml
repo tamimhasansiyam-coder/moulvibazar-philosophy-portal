@@ -29,3 +29,35 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
+
+  local-database:
+    name: Disposable local Supabase migration test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+      - name: Initialize local-only Supabase configuration
+        run: |
+          set -euo pipefail
+          supabase init --force
+          test -f supabase/config.toml || test -f supabase/config.jsonc
+      - name: Start disposable local Supabase services
+        run: |
+          set -euo pipefail
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+      - name: Apply repository migrations
+        run: |
+          set -euo pipefail
+          supabase db reset
+      - name: Verify core schema and RLS
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/local-schema-smoke.sql
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
