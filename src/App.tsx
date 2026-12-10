@@ -136,6 +136,10 @@ export default function App() {
         suppressNextPop.current = false;
         return;
       }
+      const overlayBackEvent = new Event('portal:beforeback', { cancelable: true });
+      window.dispatchEvent(overlayBackEvent);
+      if (overlayBackEvent.defaultPrevented) return;
+
       if (anyOverlayOpen) {
         overlayHistoryOpen.current = false;
         if (showVerticalMenu) setShowVerticalMenu(false);
