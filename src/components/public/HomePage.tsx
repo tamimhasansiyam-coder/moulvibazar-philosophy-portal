@@ -96,13 +96,20 @@ export const HomePage: React.FC<HomePageProps> = ({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_sessions' }, () => { void refreshHomeData(); })
       .subscribe();
 
-    // Realtime is the primary path; this short fallback also refreshes aggregate
-    // counts for anonymous visitors whose profile rows are intentionally private.
-    const fallbackRefresh = window.setInterval(() => { void refreshHomeData(); }, 15000);
+    // Realtime is the primary path. A low-frequency, visibility-aware fallback
+    // keeps anonymous visitor data fresh without repeatedly querying in background tabs.
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshHomeData();
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const fallbackRefresh = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshHomeData();
+    }, 120000);
 
     return () => {
       mounted = false;
       window.clearInterval(fallbackRefresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
       void supabase!.removeChannel(channel);
       void supabase!.removeChannel(statsChannel);
     };
