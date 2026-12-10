@@ -33,14 +33,26 @@ export const AcademicSessionSelect: React.FC<Props> = ({
       return;
     }
     try {
-      const { data, error } = await supabase.from('academic_sessions')
-        .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
+      let { data, error } = await supabase.from('academic_sessions')
+        .select('id,session_name,available_years').eq('is_active', true).order('session_name', { ascending: false });
+      if (error && /available_years|schema cache|column/i.test(error.message)) {
+        const legacy = await supabase.from('academic_sessions')
+          .select('id,session_name').eq('is_active', true).order('session_name', { ascending: false });
+        data = (legacy.data || []).map((item: any) => ({ ...item, available_years: [1, 2, 3, 4] })) as any;
+        error = legacy.error;
+      }
       if (isCancelled()) return;
       if (error) {
         setOptions([]);
         setLoadError('সেশন তালিকা আনা যায়নি: ' + error.message);
       } else {
-        setOptions((data || []).map((item: any) => ({ ...item, available_years: [1, 2, 3, 4] })) as SessionOption[]);
+        const sessions = (data || []).map((item: any) => ({
+          ...item,
+          available_years: (item.available_years || [1, 2, 3, 4]).map(Number),
+        })) as SessionOption[];
+        setOptions(sessions);
+        const selected = sessions.find((item) => item.session_name === value);
+        if (selected) onAvailableYearsChange?.(selected.available_years);
       }
     } catch (error) {
       if (!isCancelled()) {
