@@ -714,8 +714,19 @@ REVOKE ALL ON FUNCTION public.guard_profile_role_and_status_changes()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.prevent_super_admin_bootstrap_state_mutation()
   FROM PUBLIC, anon, authenticated, service_role;
--- prevent_self_role_escalation() is absent from migrations 001–034.
--- protect_profile_privileges() is absent from migrations 001–034.
+-- These legacy trigger helpers exist in the live Production schema but are not
+-- created by the clean-install migration chain. Revoke API execution when present,
+-- while keeping fresh local installs replayable.
+DO $optional_legacy_revokes$
+BEGIN
+  IF to_regprocedure('public.prevent_self_role_escalation()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.prevent_self_role_escalation() FROM PUBLIC, anon, authenticated, service_role';
+  END IF;
+  IF to_regprocedure('public.protect_profile_privileges()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.protect_profile_privileges() FROM PUBLIC, anon, authenticated, service_role';
+  END IF;
+END;
+$optional_legacy_revokes$;
 REVOKE ALL ON FUNCTION public.set_academic_content_author()
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.set_chat_academic_author_metadata()
