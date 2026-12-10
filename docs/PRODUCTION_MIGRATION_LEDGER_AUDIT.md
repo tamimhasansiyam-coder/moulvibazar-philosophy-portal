@@ -174,3 +174,34 @@ The read-only advisor snapshot observed:
 - PR #55/PR #57 address some of these findings, but the advisor must be rerun after a schema-faithful reconciliation and any approved deployment. Unused indexes were not removed and foreign-key indexes were not added blindly.
 
 Migration 035 now conditionally revokes the two legacy trigger helpers only when they exist in the target database. This allows clean local migration replay while also closing their direct API execution if the migration is later applied to a Production baseline that contains those legacy functions. This change has been added to PR #57 and the disposable integration branch.
+
+## Fresh combined review — 2026-12-10 20:20 UTC
+
+### Verified disposable integration run
+
+- GitHub Actions run [48638481620](https://github.com/tamimhasansiyam-coder/moulvibazar-philosophy-portal/actions/runs/48638481620) completed successfully on `test/combined-migration-reconciliation`.
+- Migrations 001–035 applied successfully to a disposable local Supabase database.
+- Core schema/RLS smoke checks and the synthetic teacher signup → pending application → approval → linked directory row test all passed.
+- The local Supabase services stopped successfully. No hosted Supabase Production database was used by this workflow.
+- This proves the checked-in migration chain can build a fresh local database. It does not prove that Production is equivalent to that clean schema.
+
+### Fresh read-only Production policy-name discrepancy
+
+A new read-only inspection of `pg_policies` found that Production's `attendance_sessions` SELECT policy is named `Active users can view attendance sessions`. The clean-install migration 002 instead creates `Authenticated users can view attendance sessions`. Migration 033 previously used `ALTER POLICY` against only the clean-install name, which would fail on the observed Production schema.
+
+This is a confirmed migration compatibility blocker. Migration 033 has now been hardened on both PR #55 and the disposable integration branch: it drops both known policy names (and the old admin ALL policy) before creating one canonical authenticated SELECT policy. The combined migration workflow must pass again on this updated commit before the change is considered verified.
+
+The same read-only Production inventory still shows the legacy `Active staff can manage courses` policy, while migration 035 expects to replace it with the Department Admin-only policy. Migration 035 also has to be assessed against the other already-present partial 035 objects listed above; do not apply it blindly.
+
+### Current PR review and test gaps
+
+- PR #55's most recent pre-reconciliation TypeScript/build and dependency-audit checks passed at commit `ac444fb6935f7115b67c2352cbc2aa56e63addb4`. The attendance policy compatibility fix is newer and requires fresh CI results.
+- PR #57's TypeScript/build checks passed at commit `d6f6291f825c501b4990fb51311fe31679846f5b`. Its migration 035 must follow PR #55 migrations 030–034 because 035 replaces policies that 033 creates.
+- PR #55 includes separate role/privacy, write-permission, attendance-retention, and security-policy SQL regression scripts. The current disposable workflow does not execute those scripts; they are not yet evidence of passing role-matrix or write-permission tests. Some scripts require active student/teacher fixtures, and the security-policy script references legacy helper functions that are absent from a clean 001–035 install. These test preconditions need correction and synthetic fixtures before the scripts can be added to CI.
+- PR #55 is one commit behind current `main` because `main` now includes the reproducible `package-lock.json` and `npm ci` workflow updates. Bring the branch up to date before final merge review.
+- PR #55 and PR #57 remain Draft/open. No PR was merged and no Production migration, policy, account, or application data was changed.
+
+### Reconciliation decision
+
+The Production ledger still contains only five timestamped migrations, while the live schema contains legacy and partial objects not represented by that ledger. The live attendance policy-name mismatch above demonstrates why migration replay cannot be inferred from the repository's clean-install success. The Production migration ledger remains **unreconciled**. A schema-only snapshot and object-by-object baseline mapping are still required before any Production migration plan can be approved.
+
