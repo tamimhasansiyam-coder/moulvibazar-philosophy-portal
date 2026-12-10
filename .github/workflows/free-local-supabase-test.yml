@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/seed.sql"
+      - "tests/sql/**"
       - ".github/workflows/free-local-supabase-test.yml"
 
 permissions:
@@ -46,28 +47,10 @@ jobs:
           set -euo pipefail
           supabase db reset
 
-      - name: Verify core schema and migration ledger
+      - name: Verify core schema and RLS
         run: |
           set -euo pipefail
-          supabase db query --local --sql "
-            DO \$\$
-            BEGIN
-              IF to_regclass('public.profiles') IS NULL
-                 OR to_regclass('public.attendance_sessions') IS NULL
-                 OR to_regclass('public.attendance_records') IS NULL
-                 OR to_regclass('public.academic_sessions') IS NULL
-                 OR to_regclass('public.course_offerings') IS NULL THEN
-                RAISE EXCEPTION 'Required portal tables are missing after migrations.';
-              END IF;
-              IF NOT EXISTS (
-                SELECT 1 FROM information_schema.columns
-                WHERE table_schema='public' AND table_name='profiles' AND column_name='role'
-              ) THEN
-                RAISE EXCEPTION 'profiles.role is missing.';
-              END IF;
-            END
-            \$\$;
-          "
+          supabase db query -f tests/sql/local-schema-smoke.sql
 
       - name: Stop local Supabase
         if: always()
