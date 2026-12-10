@@ -1,0 +1,85 @@
+name: Apply Attendance Course Offering Migration 027
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-027 to authorize attendance offering enforcement
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-attendance-offerings-027
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-027'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate database credential and explicit confirmation
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-027"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify attendance RPC
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-attendance-offerings.env"
+          report="$RUNNER_TEMP/attendance-offerings-migration-027-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase Attendance Course Offering Migration 027"
+            run_psql -c "DO \$preflight\$ BEGIN
+              IF to_regclass('public.course_offerings') IS NULL OR to_regclass('public.attendance_sessions') IS NULL THEN
+                RAISE EXCEPTION 'Migration 026 must be applied before Migration 027.';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='attendance_sessions' AND column_name='course_offering_id') THEN
+                RAISE EXCEPTION 'attendance_sessions.course_offering_id is missing.';
+              END IF;
+            END \$preflight\$"
+            run_psql --single-transaction -f /workspace/supabase/migrations/027_attendance_course_offerings.sql
+            run_psql -c "DO \$verify\$ BEGIN
+              IF has_function_privilege('anon','public.save_attendance_session(uuid,date,uuid,text,text,text,jsonb,uuid)','EXECUTE') THEN
+                RAISE EXCEPTION 'Anonymous attendance offering RPC execution must be denied.';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.save_attendance_session(uuid,date,uuid,text,text,text,jsonb,uuid)','EXECUTE') THEN
+                RAISE EXCEPTION 'Authenticated attendance offering RPC execution is missing.';
+              END IF;
+              IF has_function_privilege('authenticated','public.save_attendance_session(uuid,date,uuid,text,text,text,jsonb)','EXECUTE') THEN
+                RAISE EXCEPTION 'Legacy attendance RPC must no longer be executable.';
+              END IF;
+            END \$verify\$"
+            echo "RESULT: offering-aware attendance RPC privileges verified."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attendance-offerings-migration-027-${{ github.run_id }}
+          path: ${{ runner.temp }}/attendance-offerings-migration-027-report.txt
+          if-no-files-found: error
+          retention-days: 14

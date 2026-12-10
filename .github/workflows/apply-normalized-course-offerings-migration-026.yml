@@ -1,0 +1,87 @@
+name: Apply Normalized Course Offerings Migration 026
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY-026 to authorize the normalized course offering migration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-course-offerings-026
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY-026'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Validate database credential and explicit confirmation
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "APPLY-026"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$SUPABASE_DB_PASSWORD"
+      - name: Apply migration and verify normalized offering schema
+        shell: bash
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env_file="$RUNNER_TEMP/pg-course-offerings.env"
+          report="$RUNNER_TEMP/course-offerings-migration-026-report.txt"
+          printf 'PGPASSWORD=%s\nPGSSLMODE=require\n' "$SUPABASE_DB_PASSWORD" > "$env_file"
+          chmod 600 "$env_file"
+          unset SUPABASE_DB_PASSWORD
+          trap 'rm -f "$env_file"' EXIT
+          run_psql() {
+            docker run --rm --env-file "$env_file" -v "$GITHUB_WORKSPACE:/workspace:ro" postgres:17-alpine \
+              psql -X -v ON_ERROR_STOP=1 --host=aws-0-ap-southeast-1.pooler.supabase.com \
+              --port=5432 --username=postgres.vhwoehyydvgkkooozzrt --dbname=postgres --no-password "$@"
+          }
+          {
+            echo "Supabase Normalized Course Offerings Migration 026"
+            run_psql -c "DO \$preflight\$ BEGIN
+              IF to_regclass('public.courses') IS NULL OR to_regclass('public.academic_sessions') IS NULL
+                OR to_regclass('public.attendance_sessions') IS NULL OR to_regclass('public.class_routines') IS NULL
+                OR to_regclass('public.study_materials') IS NULL OR to_regclass('public.audit_logs') IS NULL
+                THEN RAISE EXCEPTION 'Migrations 024 and 025 and their prerequisite tables must exist first.'; END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='is_active')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='courses' AND column_name='semester' AND is_nullable='YES')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='academic_sessions' AND column_name='is_active')
+                THEN RAISE EXCEPTION 'Migrations 024 and 025 must be applied first.'; END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='details' AND data_type='text')
+                THEN RAISE EXCEPTION 'audit_logs.details must be TEXT.'; END IF;
+            END \$preflight\$"
+            run_psql --single-transaction -f /workspace/supabase/migrations/026_normalized_course_offerings.sql
+            run_psql -c "DO \$verify\$ BEGIN
+              IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.course_offerings'::regclass) THEN RAISE EXCEPTION 'Course offerings RLS is disabled.'; END IF;
+              IF (SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('public.attendance_sessions'::regclass,'public.class_routines'::regclass,'public.study_materials'::regclass) AND NOT tgisinternal AND tgname IN ('attendance_sessions_validate_offering','class_routines_validate_offering','study_materials_validate_offering','courses_guard_offering_delete','academic_sessions_guard_offering_delete','courses_guard_offering_identity')) <> 6 THEN RAISE EXCEPTION 'Offering integrity or catalog guard triggers are missing.'; END IF;
+              IF NOT has_function_privilege('authenticated','public.manage_course_offering(text,uuid,uuid,uuid,smallint)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated offering RPC permission is missing.'; END IF;
+              IF has_function_privilege('anon','public.manage_course_offering(text,uuid,uuid,uuid,smallint)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offering RPC execution must be denied.'; END IF;
+              IF has_table_privilege('authenticated','public.course_offerings','INSERT') OR has_table_privilege('authenticated','public.course_offerings','UPDATE') OR has_table_privilege('authenticated','public.course_offerings','DELETE') THEN RAISE EXCEPTION 'Direct authenticated offering writes must be denied.'; END IF;
+              IF has_table_privilege('anon','public.course_offerings','INSERT') OR has_table_privilege('anon','public.course_offerings','UPDATE') OR has_table_privilege('anon','public.course_offerings','DELETE') THEN RAISE EXCEPTION 'Anonymous offering writes must be denied.'; END IF;
+              IF NOT has_table_privilege('anon','public.course_offerings','SELECT') OR NOT has_table_privilege('authenticated','public.course_offerings','SELECT') THEN RAISE EXCEPTION 'Offering reads are missing.'; END IF;
+            END \$verify\$"
+            echo "RESULT: normalized offering schema, RLS, and RPC privileges verified."
+          } | tee "$report"
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-offerings-migration-026-${{ github.run_id }}
+          path: ${{ runner.temp }}/course-offerings-migration-026-report.txt
+          if-no-files-found: error
+          retention-days: 14

@@ -7,6 +7,10 @@ ALTER TABLE public.courses
   ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true,
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
+-- Courses are reusable catalog entries, not tied to an admission session.
+-- Keep legacy values for historical display, but stop requiring or rewriting them.
+ALTER TABLE public.courses ALTER COLUMN semester DROP NOT NULL;
+
 -- Course codes are referenced by routines and study materials; duplicates make those links ambiguous.
 DO $check_codes$
 BEGIN
@@ -106,14 +110,13 @@ BEGIN
   IF p_action = 'save' THEN
     IF NULLIF(trim(p_code), '') IS NULL
        OR NULLIF(trim(p_title), '') IS NULL
-       OR NULLIF(trim(p_semester), '') IS NULL
        OR p_credits IS NULL OR p_credits < 0 OR p_credits > 99 THEN
-      RAISE EXCEPTION 'Course code, title, session/semester and valid credits are required.';
+      RAISE EXCEPTION 'Course code, title, and valid credits are required.';
     END IF;
 
     IF p_course_id IS NULL THEN
       INSERT INTO public.courses(code, title, semester, credits)
-      VALUES (upper(trim(p_code)), trim(p_title), trim(p_semester), p_credits)
+      VALUES (upper(trim(p_code)), trim(p_title), NULL, p_credits)
       RETURNING id INTO saved_id;
     ELSE
       SELECT code, title, semester
@@ -127,8 +130,7 @@ BEGIN
       END IF;
 
       IF (existing_code IS DISTINCT FROM upper(trim(p_code))
-          OR existing_title IS DISTINCT FROM trim(p_title)
-          OR existing_semester IS DISTINCT FROM trim(p_semester))
+          OR existing_title IS DISTINCT FROM trim(p_title))
          AND (
            EXISTS (SELECT 1 FROM public.attendance_sessions WHERE course_id = p_course_id)
            OR EXISTS (SELECT 1 FROM public.class_routines WHERE course_code = existing_code)
@@ -140,7 +142,6 @@ BEGIN
       UPDATE public.courses
       SET code = upper(trim(p_code)),
           title = trim(p_title),
-          semester = trim(p_semester),
           credits = p_credits,
           updated_at = now()
       WHERE id = p_course_id
@@ -155,7 +156,7 @@ BEGIN
     SELECT auth.uid(), p.full_name,
       CASE WHEN p_course_id IS NULL THEN 'create' ELSE 'update' END,
       'course', saved_id::text,
-      jsonb_build_object('code', upper(trim(p_code)), 'title', trim(p_title), 'semester', trim(p_semester))::text
+      jsonb_build_object('code', upper(trim(p_code)), 'title', trim(p_title))::text
     FROM public.profiles p WHERE p.id = auth.uid();
 
     RETURN saved_id;

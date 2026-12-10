@@ -71,12 +71,8 @@ BEGIN
       IF old_name <> trim(p_session_name) THEN
         UPDATE public.profiles SET session = trim(p_session_name), updated_at = now()
           WHERE session = old_name;
-        UPDATE public.courses SET semester = trim(p_session_name), updated_at = now()
-          WHERE semester = old_name;
-        UPDATE public.class_routines SET semester = trim(p_session_name), updated_at = now()
-          WHERE semester = old_name;
-        UPDATE public.study_materials SET semester = trim(p_session_name), updated_at = now()
-          WHERE semester = old_name;
+        -- Session identity is stored in academic_sessions and course_offerings.
+        -- Legacy course/routine/material semester labels are deliberately untouched.
       END IF;
     END IF;
   ELSIF p_action IN ('archive', 'restore') THEN
@@ -90,9 +86,7 @@ BEGIN
     IF old_name IS NULL THEN RAISE EXCEPTION 'Session not found.'; END IF;
 
     IF EXISTS (SELECT 1 FROM public.profiles WHERE session = old_name)
-       OR EXISTS (SELECT 1 FROM public.courses WHERE semester = old_name)
-       OR EXISTS (SELECT 1 FROM public.class_routines WHERE semester = old_name)
-       OR EXISTS (SELECT 1 FROM public.study_materials WHERE semester = old_name) THEN
+       THEN
       RAISE EXCEPTION 'This session is linked to academic records. Archive it instead; records were preserved.';
     END IF;
 

@@ -27,6 +27,7 @@ export const AttendanceReports: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
@@ -39,7 +40,7 @@ export const AttendanceReports: React.FC = () => {
       ]);
       if (profileResult.error) throw profileResult.error;
       if (cancelled) return;
-      setSettings(workspace.settings); setCourses(workspace.courses.filter((course) => course.is_active !== false)); setSessions(workspace.sessions); setRecords(workspace.records);
+      setSettings(workspace.settings); setCourses(workspace.courses.filter((course) => course.is_active !== false)); setSessions(workspace.sessions); setRecords(workspace.records); setOfferings(workspace.offerings);
       setStudents((profileResult.data || []).map((row: any) => ({
         id: String(row.id), full_name: String(row.full_name || ''),
         roll_number: row.roll_number ? String(row.roll_number) : undefined, reg_number: row.reg_number ? String(row.reg_number) : undefined,
@@ -67,13 +68,15 @@ export const AttendanceReports: React.FC = () => {
       if (selectedSemester && session.semester !== selectedSemester) return false;
       if (selectedCourse !== 'সকল কোর্স' && session.course_id !== selectedCourse) return false;
       const hasRecord = records.some((record) => record.session_id === session.id && record.student_id === student.id);
-      const sameAdmissionSession = !student.session
-        ? hasRecord
-        : session.academic_session
-          ? session.academic_session === student.session
-          : hasRecord;
-      if (!sameAdmissionSession) return false;
-      return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
+      if (!session.course_offering_id) {
+        return hasRecord && (!selectedSession || student.session === selectedSession);
+      }
+      const offering = offerings.find((item) => item.id === session.course_offering_id);
+      if (!offering) return false;
+      const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][offering.year - 1];
+      return offering.session.session_name === student.session
+        && yearLabel === student.semester
+        && (!selectedSession || offering.session.session_name === selectedSession);
     });
     let presentCount = 0; let lateCount = 0; let absentCount = 0;
     for (const session of applicableSessions) {

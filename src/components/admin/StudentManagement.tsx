@@ -73,26 +73,26 @@ export const StudentManagement: React.FC = () => {
       }));
       setStudents(remoteStudents);
 
-      const [settingsResult, sessionsResult, recordsResult, coursesResult] = await Promise.all([
+      const [settingsResult, sessionsResult, recordsResult, offeringsResult] = await Promise.all([
         supabase.from('attendance_settings')
           .select('min_attendance_threshold,late_credit_weight')
           .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('attendance_sessions').select('id,semester,course_id'),
+        supabase.from('attendance_sessions').select('id,semester,course_id,course_offering_id'),
         supabase.from('attendance_records').select('session_id,student_id,status'),
-        supabase.from('courses').select('id,semester'),
+        supabase.from('course_offerings').select('id,academic_session_id,year,academic_sessions(session_name)'),
       ]);
       if (cancelled) return;
-      if (settingsResult.error || sessionsResult.error || recordsResult.error || coursesResult.error || !settingsResult.data) {
+      if (settingsResult.error || sessionsResult.error || recordsResult.error || offeringsResult.error || !settingsResult.data) {
         setAttendanceStats({});
         return;
       }
 
       const threshold = Number(settingsResult.data.min_attendance_threshold);
       const lateWeight = Number(settingsResult.data.late_credit_weight);
-      const courseSessionById = new Map<string, string>((coursesResult.data || []).map((course: any): [string, string] => [String(course.id), String(course.semester || '')]));
+      const offeringById = new Map<string, any>((offeringsResult.data || []).map((item: any): [string, any] => [String(item.id), item]));
       const sessions = (sessionsResult.data || []).map((session: any) => ({
         ...session,
-        academic_session: courseSessionById.get(String(session.course_id)) || '',
+        offering: session.course_offering_id ? offeringById.get(String(session.course_offering_id)) : null,
       }));
       const records = recordsResult.data || [];
       const summaries: Record<string, { attendancePercentage: number | null; absentCount: number; totalClasses: number }> = {};
@@ -102,12 +102,11 @@ export const StudentManagement: React.FC = () => {
         const recordedSessionIds = new Set(studentRecords.map((record: any) => String(record.session_id)));
         const applicableSessions = sessions.filter((session: any) => {
           const hasRecord = recordedSessionIds.has(String(session.id));
-          const sameAdmissionSession = !student.session
-            ? hasRecord
-            : session.academic_session
-              ? session.academic_session === student.session
-              : hasRecord;
-          return sameAdmissionSession && (hasRecord || (student.semester ? String(session.semester || '').includes(student.semester) : false));
+          if (!session.offering) return hasRecord;
+          const yearLabel = ['১ম বর্ষ', '২য় বর্ষ', '৩য় বর্ষ', '৪র্থ বর্ষ'][Number(session.offering.year) - 1];
+          return hasRecord
+            && String(session.offering.academic_sessions?.session_name || '') === String(student.session || '')
+            && yearLabel === student.semester;
         });
         let presentCount = 0;
         let lateCount = 0;
