@@ -286,4 +286,41 @@ GRANT EXECUTE ON FUNCTION public.get_student_management_page(TEXT, TEXT, TEXT, I
 COMMENT ON FUNCTION public.get_student_management_page(TEXT, TEXT, TEXT, INTEGER, INTEGER)
   IS 'Returns a bounded, server-paginated student list with per-student attendance aggregates for authorized department staff.';
 
+
+-- RLS controls which rows a teacher may update. This trigger additionally
+-- constrains which columns teachers may change on student rows because
+-- PostgreSQL column grants are shared by the authenticated database role.
+CREATE OR REPLACE FUNCTION public.guard_teacher_student_profile_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path TO public, pg_temp
+AS $function$
+BEGIN
+  IF auth.uid() IS NOT NULL
+     AND public.current_user_role() = 'teacher'
+     AND OLD.role = 'student' THEN
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.department IS DISTINCT FROM OLD.department
+       OR NEW.email IS DISTINCT FROM OLD.email
+       OR NEW.address IS DISTINCT FROM OLD.address
+       OR NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+      RAISE EXCEPTION 'Teachers may update only the permitted student information fields.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS profiles_guard_teacher_student_update ON public.profiles;
+CREATE TRIGGER profiles_guard_teacher_student_update
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_teacher_student_profile_update();
+
+REVOKE ALL ON FUNCTION public.guard_teacher_student_profile_update()
+  FROM PUBLIC, anon, authenticated;
+
 COMMIT;
