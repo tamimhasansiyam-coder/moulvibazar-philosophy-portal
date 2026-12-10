@@ -11,7 +11,6 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
   const [settingsId, setSettingsId] = useState('');
   const [lateCredit, setLateCredit] = useState(0.5);
   const [minThreshold, setMinThreshold] = useState(75);
-  const [headName, setHeadName] = useState('');
   const [publicInfo, setPublicInfo] = useState({
     department_title: 'দর্শন বিভাগ',
     institution_description: 'মৌলভীবাজার সরকারি কলেজ, কুসুমবাগ, মৌলভীবাজার - ৩২০০, সিলেট বিভাগ, বাংলাদেশ। জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত ঐতিহ্যবাহী সর্বোচ্চ বিদ্যাপীঠ।',
@@ -44,7 +43,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       }
       const { data, error } = await supabase
         .from('attendance_settings')
-        .select('id,late_credit_weight,min_attendance_threshold,head_of_department')
+        .select('id,late_credit_weight,min_attendance_threshold')
         .limit(1)
         .maybeSingle();
       const { data: publicData, error: publicError } = await supabase
@@ -60,7 +59,6 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
         setSettingsId(data.id);
         setLateCredit(Number(data.late_credit_weight));
         setMinThreshold(Number(data.min_attendance_threshold));
-        setHeadName(data.head_of_department || '');
       }
       setLoading(false);
     };
@@ -76,11 +74,15 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       ...publicInfo,
       updated_by: currentUser.id,
       updated_at: new Date().toISOString(),
-    }).eq('id', 1).select('id').maybeSingle();
+    }).eq('id', 1).select('*').maybeSingle();
     setSavingPublicInfo(false);
     if (error) setMessage({ text: 'ওয়েবসাইটের তথ্য সংরক্ষণ হয়নি: ' + error.message, type: 'error' });
     else if (!data) setMessage({ text: 'কোনো তথ্য পরিবর্তিত হয়নি। ডেটাবেজ অনুমতি যাচাই করুন।', type: 'error' });
-    else setMessage({ text: 'ওয়েবসাইটের পরিচিতি ও ফুটার তথ্য সংরক্ষিত হয়েছে।', type: 'success' });
+    else if (!data) setMessage({ text: 'কোনো তথ্য আপডেট হয়নি। আপনার প্রশাসনিক অনুমতি যাচাই করুন।', type: 'error' });
+    else {
+      setPublicInfo((previous) => ({ ...previous, ...data }));
+      setMessage({ text: 'ওয়েবসাইটের পরিচিতি ও ফুটার তথ্য সফলভাবে সংরক্ষিত হয়েছে।', type: 'success' });
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -103,7 +105,7 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
       return;
     }
     setSaving(true);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('attendance_settings')
       .update({
         late_credit_weight: Number(lateCredit),
@@ -180,6 +182,12 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
                 <span className="text-[11px] text-stone-500 block mt-1">প্রাতিষ্ঠানিক নীতিমালা অনুযায়ী উপস্থিতির সীমা নির্ধারণ করুন।</span>
               </div>
             </div>
+            <div className="flex justify-end border-t border-stone-100 pt-4">
+              <button type="submit" disabled={saving || !settingsId} className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors cursor-pointer">
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'উপস্থিতি নীতিমালা সংরক্ষণ করুন'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-xs text-stone-600">
@@ -235,12 +243,6 @@ export const DepartmentSettings: React.FC<DepartmentSettingsProps> = ({ currentU
             </div>
           </div>
 
-          <div className="flex justify-end pt-2">
-            <button type="submit" disabled={saving || !settingsId} className="py-2.5 px-6 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors cursor-pointer">
-              <Save className="w-4 h-4" />
-              <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'উপস্থিতি নীতিমালা সংরক্ষণ করুন'}</span>
-            </button>
-          </div>
         </form>
       )}
     </div>
