@@ -1,32 +1,35 @@
 import { supabase } from '../supabase/client';
 import { AttendanceRecord, AttendanceSession, AttendanceSettings, AttendanceStatus, Course } from '../../types';
+import { CourseOffering, loadCourseOfferings } from '../academic/offerings';
 
 export interface AttendanceWorkspace {
   courses: Course[];
   settings: AttendanceSettings;
   sessions: AttendanceSession[];
   records: AttendanceRecord[];
+  offerings: CourseOffering[];
 }
 
 export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
   if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
 
-  const [courseResult, settingsResult, sessionResult, recordResult] = await Promise.all([
+  const [courseResult, settingsResult, sessionResult, recordResult, offeringData] = await Promise.all([
     supabase.from('courses').select('*').order('code'),
     supabase.from('attendance_settings')
       .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
       .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('attendance_sessions')
-      .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at')
+      .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at,course_offering_id')
       .order('class_date', { ascending: false }),
     supabase.from('attendance_records')
       .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at'),
+    loadCourseOfferings(true),
   ]);
 
   const firstError = courseResult.error || settingsResult.error || sessionResult.error || recordResult.error;
   if (firstError) throw firstError;
 
-  const courseSessionById = new Map<string, string>((courseResult.data || []).map((row: any): [string, string] => [String(row.id), String(row.semester || '')]));
+  const offeringById = new Map(offeringData.offerings.map((item) => [item.id, item]));
 
   const courses: Course[] = (courseResult.data || []).map((row: any) => ({
     id: String(row.id),
@@ -58,7 +61,10 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     course_id: String(row.course_id),
     course_title: String(row.course_title),
     semester: String(row.semester),
-    academic_session: courseSessionById.get(String(row.course_id)) || '',
+    course_offering_id: row.course_offering_id ? String(row.course_offering_id) : null,
+    academic_session_id: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.academic_session_id : undefined,
+    academic_session: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.session.session_name : undefined,
+    year: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.year : undefined,
     start_time: String(row.start_time),
     creator_id: String(row.creator_id || ''),
     late_credit_rule: Number(row.late_credit_rule ?? 0.5),
@@ -76,7 +82,7 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     updated_at: String(row.updated_at),
   }));
 
-  return { courses, settings, sessions, records };
+  return { courses, settings, sessions, records, offerings: offeringData.offerings };
 }
 
 export async function saveAttendanceSession(input: {
@@ -87,6 +93,7 @@ export async function saveAttendanceSession(input: {
   semester: string;
   startTime: string;
   records: { studentId: string; status: AttendanceStatus; note?: string }[];
+  courseOfferingId: string;
 }): Promise<string> {
   if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
 
@@ -102,6 +109,7 @@ export async function saveAttendanceSession(input: {
       status: record.status,
       note: record.note || '',
     })),
+    p_course_offering_id: input.courseOfferingId,
   });
 
   if (error) throw error;
