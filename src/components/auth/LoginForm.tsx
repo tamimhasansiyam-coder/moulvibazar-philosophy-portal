@@ -51,13 +51,17 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
     }
 
     setIsLoading(true);
-    const result = await signInWithPassword(email, password);
-    setIsLoading(false);
-
-    if (result.success && result.user) {
-      onSuccess(result.user);
-    } else if (!result.success) {
-      setErrorMsg(result.message);
+    try {
+      const result = await signInWithPassword(email, password);
+      if (result.success && result.user) {
+        onSuccess(result.user);
+      } else if (!result.success) {
+        setErrorMsg(result.message);
+      }
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'লগইন করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setIsLoading(false);
     }
   };
 
