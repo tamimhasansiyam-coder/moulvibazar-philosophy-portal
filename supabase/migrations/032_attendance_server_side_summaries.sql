@@ -24,7 +24,7 @@ SECURITY DEFINER
 SET search_path TO public, pg_temp
 AS $function$
 BEGIN
-  IF public.current_user_role() NOT IN ('department_admin', 'super_admin') THEN
+  IF public.current_user_role() IS NULL OR public.current_user_role() NOT IN ('department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view attendance session summaries.';
   END IF;
 
