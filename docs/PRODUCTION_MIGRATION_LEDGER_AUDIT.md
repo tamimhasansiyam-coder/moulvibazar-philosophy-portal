@@ -12,7 +12,7 @@ Audit date: 2026-12-10
 
 ## Deployment blocker
 
-The local migration directory and the remote migration ledger are not reconciled. Do not run a blind supabase db push, replay migrations 001–029, or apply candidate migrations 030–033 to Production until the live schema and migration ledger have been reconciled.
+The local migration directory and the remote migration ledger are not reconciled. Do not run a blind supabase db push, replay migrations 001–029, or apply candidate migrations 030–034 to Production until the live schema and migration ledger have been reconciled.
 
 A migration file existing in GitHub does not prove it was applied to Production. Likewise, an object existing in Production does not prove the migration that created it is registered in the remote migration ledger.
 
@@ -22,7 +22,7 @@ A migration file existing in GitHub does not prove it was applied to Production.
 2. Capture a schema-only snapshot of the current Production database. Do not copy Production student/account data into staging unless separately authorized and protected.
 3. Compare every live table, column, constraint, index, function, trigger, grant, and RLS policy against migrations 001–029.
 4. Identify which migrations were actually applied manually, which were applied by the Supabase migration system, and which are obsolete or superseded. Do not mark a migration applied based only on its filename.
-5. Establish a verified baseline for the existing live schema, then test migrations 030–033 in order against that baseline.
+5. Establish a verified baseline for the existing live schema, then test migrations 030–034 in order against that baseline.
 6. Run the role-matrix tests and attendance/report RPC tests in staging. Verify public, student, teacher, department administrator, and designated Developer access separately.
 7. Only after staging passes, request explicit approval before applying any new migration to Production.
 
@@ -32,5 +32,6 @@ A migration file existing in GitHub does not prove it was applied to Production.
 - 031_student_management_permissions_and_pagination.sql
 - 032_attendance_server_side_summaries.sql
 - 033_security_and_rls_policy_optimization.sql
+- 034_preserve_student_attendance_history.sql
 
 These are draft code changes only. None has been applied to Production.
