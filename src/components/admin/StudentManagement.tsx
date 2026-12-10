@@ -178,9 +178,18 @@ export const StudentManagement: React.FC = () => {
       setLoadError('Supabase সংযোগ পাওয়া যায়নি। তথ্য সংরক্ষণ করা সম্ভব হয়নি।');
       return;
     }
-    const { error } = await supabase.from('profiles')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('id', editingStudent.id);
+    const { error } = await supabase.rpc('update_student_profile', {
+      p_student_id: editingStudent.id,
+      p_full_name: editForm.full_name,
+      p_roll_number: editForm.roll_number,
+      p_reg_number: editForm.reg_number,
+      p_session: editForm.session,
+      p_batch: editForm.batch,
+      p_year: editForm.semester,
+      p_phone: editForm.phone,
+      p_guardian_phone: editForm.guardian_phone,
+      p_status: editForm.status,
+    });
     if (error) {
       setLoadError('শিক্ষার্থীর তথ্য সংরক্ষণ হয়নি: ' + error.message);
       return;
@@ -200,9 +209,18 @@ export const StudentManagement: React.FC = () => {
         setLoadError('Supabase সংযোগ পাওয়া যায়নি। অ্যাকাউন্টের অবস্থা পরিবর্তন করা সম্ভব হয়নি।');
         return;
       }
-      const { error } = await supabase.from('profiles')
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
-        .eq('id', student.id);
+      const { error } = await supabase.rpc('update_student_profile', {
+        p_student_id: student.id,
+        p_full_name: student.full_name,
+        p_roll_number: student.roll_number || '',
+        p_reg_number: student.reg_number || '',
+        p_session: student.session || '',
+        p_batch: student.batch || '',
+        p_year: student.semester || '',
+        p_phone: student.phone || '',
+        p_guardian_phone: student.guardian_phone || '',
+        p_status: nextStatus,
+      });
       if (error) {
         setLoadError('অ্যাকাউন্টের অবস্থা পরিবর্তন হয়নি: ' + error.message);
         return;
