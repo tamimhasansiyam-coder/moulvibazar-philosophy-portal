@@ -26,7 +26,6 @@ const DAYS: DayOfWeek[] = ['রবিবার', 'সোমবার', 'মঙ�
 export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser }) => {
   const isAdmin = ['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const [routines, setRoutines] = useState<ClassRoutine[]>([]);
-  const [courses, setCourses] = useState<{ id: string; code: string; title: string; semester?: string | null; credits: number }[]>([]);
   const [offerings, setOfferings] = useState<import('../../lib/academic/offerings').CourseOffering[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -35,7 +34,6 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
     try {
       const data = await loadAcademicWorkspace();
       setRoutines(data.routines);
-      setCourses(data.courses);
       setOfferings(data.offerings);
       setLoadError('');
     } catch (error) {
