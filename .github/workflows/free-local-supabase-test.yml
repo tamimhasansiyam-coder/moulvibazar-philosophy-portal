@@ -123,7 +123,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=["]\\?\\(.*\\)["]\\?$/\\1/p')"
+          DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d= -f2- | tr -d '"')"
           test -n "$DB_URL"
           DEVELOPER_ID="a0000000-0000-0000-0000-000000000001"
           COURSE_ID="$(psql "$DB_URL" -Atqc "SELECT id FROM public.courses WHERE code='CONCURRENT-LOAD-001'")"
