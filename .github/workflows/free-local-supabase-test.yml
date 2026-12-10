@@ -108,6 +108,11 @@ jobs:
           set -euo pipefail
           supabase db query -f tests/sql/teacher-directory-sync.sql
 
+      - name: Run 700-student synthetic load test
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/synthetic-load-test.sql
+
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
