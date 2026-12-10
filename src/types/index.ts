@@ -6,6 +6,7 @@ export type PublicationStatus = 'published' | 'draft';
 export interface UserProfile {
   id: string;
   full_name: string;
+  designation?: string;
   roll_number?: string;
   reg_number?: string;
   session?: string;
