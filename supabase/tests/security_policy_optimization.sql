@@ -87,7 +87,7 @@ BEGIN
   END IF;
 
   SELECT COUNT(*), string_agg(
-    format('%I.%I command=%s role=%s policies=%s',
+    format('%I command=%s role=%s policies=%s',
       tablename, policy_command, role_name, policy_names),
     E'\\n'
   )
