@@ -126,11 +126,12 @@ BEGIN
 
     -- Teachers may activate/deactivate student accounts only. Department
     -- administrators and the designated Developer retain their existing scope.
-    IF NOT public.is_department_admin()
-       AND NOT (
+    IF NOT COALESCE(public.is_department_admin(), FALSE)
+       AND NOT COALESCE(
          public.current_user_role() = 'teacher'
          AND OLD.role = 'student'
-         AND NEW.role = 'student'
+         AND NEW.role = 'student',
+         FALSE
        ) THEN
       RAISE EXCEPTION 'Only authorized department staff can change account status.';
     END IF;
@@ -164,11 +165,11 @@ DECLARE
   actor_role TEXT;
 BEGIN
   actor_role := public.current_user_role();
-  IF actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to update student records.';
   END IF;
 
-  IF p_status NOT IN ('active', 'inactive') THEN
+  IF p_status IS NULL OR p_status NOT IN ('active', 'inactive') THEN
     RAISE EXCEPTION 'Student status must be active or inactive.';
   END IF;
 
@@ -238,7 +239,7 @@ SECURITY DEFINER
 SET search_path TO public, pg_temp
 AS $function$
 BEGIN
-  IF public.current_user_role() NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF public.current_user_role() IS NULL OR public.current_user_role() NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view student management data.';
   END IF;
 
