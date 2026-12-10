@@ -42,8 +42,45 @@ export const Footer: React.FC = () => {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.from('site_public_info').select('*').eq('id', 1).maybeSingle()
-      .then(({ data }) => { if (data) setInfo({ ...defaults, ...data }); });
+
+    let mounted = true;
+    const applyPublicInfo = (data: Partial<PublicInfo>) => {
+      if (mounted) setInfo((previous) => ({ ...previous, ...data }));
+    };
+
+    const loadPublicInfo = async () => {
+      const { data, error } = await supabase
+        .from('site_public_info')
+        .select('*')
+        .eq('id', 1)
+        .maybeSingle();
+      if (!error && data) applyPublicInfo(data);
+    };
+
+    const handleLocalUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent<Partial<PublicInfo>>;
+      if (customEvent.detail) applyPublicInfo(customEvent.detail);
+      else void loadPublicInfo();
+    };
+
+    window.addEventListener('site-public-info-updated', handleLocalUpdate);
+    void loadPublicInfo();
+
+    const channel = supabase
+      .channel('site-public-info-footer')
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'site_public_info',
+        filter: 'id=eq.1',
+      }, (payload) => applyPublicInfo(payload.new as Partial<PublicInfo>))
+      .subscribe();
+
+    return () => {
+      mounted = false;
+      window.removeEventListener('site-public-info-updated', handleLocalUpdate);
+      void supabase.removeChannel(channel);
+    };
   }, []);
 
   const renderLink = (label: string, url: string) => url.trim()
