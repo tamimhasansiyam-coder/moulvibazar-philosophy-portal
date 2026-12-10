@@ -38,6 +38,27 @@ SELECT
   count(*) FILTER (WHERE role IN ('teacher', 'department_admin') AND id <> auth.uid()) AS other_staff_profiles_visible,
   count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid()) AS other_super_admin_profiles_visible
 FROM public.profiles;
+
+DO $test$
+DECLARE
+  own_count INTEGER;
+  student_count INTEGER;
+  other_staff_count INTEGER;
+  other_super_admin_count INTEGER;
+BEGIN
+  SELECT
+    count(*) FILTER (WHERE id = auth.uid()),
+    count(*) FILTER (WHERE role = 'student'),
+    count(*) FILTER (WHERE role IN ('teacher', 'department_admin') AND id <> auth.uid()),
+    count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid())
+  INTO own_count, student_count, other_staff_count, other_super_admin_count
+  FROM public.profiles;
+
+  IF own_count <> 1 OR student_count <> 0 OR other_staff_count <> 0 OR other_super_admin_count <> 0 THEN
+    RAISE EXCEPTION 'Teacher profile visibility boundary failed.';
+  END IF;
+END;
+$test$;
 RESET ROLE;
 
 -- Department administrator: ordinary profiles visible; Developer row hidden.
