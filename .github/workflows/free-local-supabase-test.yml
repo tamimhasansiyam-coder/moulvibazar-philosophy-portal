@@ -2,7 +2,7 @@ name: Free Local Supabase Migration Test
 
 on:
   push:
-    branches: [test/local-db-ci-harness]
+    branches: [test/local-db-ci-harness, test/combined-migration-reconciliation]
   pull_request:
     branches: [main]
     paths:
