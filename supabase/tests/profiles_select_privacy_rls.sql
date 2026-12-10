@@ -33,6 +33,7 @@ SELECT set_config(
 SET LOCAL ROLE authenticated;
 SELECT
   'teacher' AS actor,
+  count(*) FILTER (WHERE id = auth.uid()) AS own_profiles_visible,
   count(*) FILTER (WHERE role = 'student') AS student_profiles_visible,
   count(*) FILTER (WHERE role IN ('teacher', 'department_admin') AND id <> auth.uid()) AS other_staff_profiles_visible,
   count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid()) AS other_super_admin_profiles_visible
