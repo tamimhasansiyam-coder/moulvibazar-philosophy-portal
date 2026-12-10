@@ -16,6 +16,15 @@ SET LOCAL ROLE authenticated;
 SELECT count(*) AS teacher_student_rows
 FROM public.get_student_management_page(NULL, NULL, NULL, 50, 0);
 
+-- Teachers also need the least-privilege roster and attendance summaries to
+-- perform daily attendance work after direct profile reads are restricted.
+SELECT count(*) AS teacher_attendance_roster_rows
+FROM public.get_attendance_student_roster(500, 0);
+SELECT count(*) AS teacher_attendance_summary_rows
+FROM public.get_attendance_session_summaries(
+  (SELECT COALESCE(array_agg(id), ARRAY[]::UUID[]) FROM public.attendance_sessions)
+);
+
 -- Teacher may change a student's account status, but may not change private
 -- or institution-controlled fields outside the allowed editor.
 DO $test$
@@ -174,6 +183,15 @@ BEGIN
     blocked := error_message LIKE 'You are not authorized to view attendance session summaries.%';
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'Inactive identity passed attendance-session RPC authorization.'; END IF;
+
+  blocked := false;
+  BEGIN
+    PERFORM 1 FROM public.get_attendance_student_roster(50, 0);
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'You are not authorized to view the attendance student roster.%';
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Inactive identity passed attendance-roster RPC authorization.'; END IF;
 END;
 $test$;
 RESET ROLE;
