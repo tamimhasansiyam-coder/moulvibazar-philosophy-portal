@@ -65,7 +65,6 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const closeNewSessionModal = useBackDismiss(showNewSessionModal, () => setShowNewSessionModal(false));
-  const closeDirectiveModal = useBackDismiss(showDirectiveModal, () => setShowDirectiveModal(false));
   const [sessionForm, setSessionForm] = useState({
     title: '',
     topic: '',
@@ -75,6 +74,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   // Directives state
   const [directives, setDirectives] = useState<TeacherDirective[]>([]);
   const [showDirectiveModal, setShowDirectiveModal] = useState(false);
+  const closeDirectiveModal = useBackDismiss(showDirectiveModal, () => setShowDirectiveModal(false));
   const [directiveForm, setDirectiveForm] = useState({
     title: '',
     body: '',
