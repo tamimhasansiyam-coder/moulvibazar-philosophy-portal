@@ -48,13 +48,18 @@ export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
     }
 
     setBusy(true);
-    const result = await signUpTeacher(form);
-    setBusy(false);
-    if (!result.success) {
-      setError(result.message);
-      return;
+    try {
+      const result = await signUpTeacher(form);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      setSuccess(result.message || 'শিক্ষক আবেদন জমা হয়েছে।');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'শিক্ষক আবেদন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setBusy(false);
     }
-    setSuccess(result.message || 'শিক্ষক আবেদন জমা হয়েছে।');
   };
 
   const fieldClass = 'w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-700 focus:outline-hidden';
