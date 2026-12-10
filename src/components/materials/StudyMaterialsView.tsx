@@ -135,7 +135,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       return;
     }
     const selectedOffering = offerings.find((item) => item.id === formData.course_offering_id);
-    if (!selectedOffering || (!selectedOffering.is_active && selectedOffering.id !== editingMaterial?.course_offering_id)) {
+    if (!selectedOffering || ((!selectedOffering.is_active || !selectedOffering.session_is_active) && selectedOffering.id !== editingMaterial?.course_offering_id)) {
       setLoadError('সক্রিয় সেশন ও বর্ষের একটি কোর্স অফারিং নির্বাচন করুন।');
       return;
     }
