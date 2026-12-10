@@ -15,7 +15,6 @@ import {
   FileText, 
   ArrowRight, 
   ShieldCheck, 
-  Building2, 
   Clock, 
   Download 
 } from 'lucide-react';
@@ -124,11 +123,6 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
         
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400 bg-emerald-950/80 border border-emerald-800/80 py-1 px-3 rounded-md mb-4">
-            <Building2 className="w-3.5 h-3.5" />
-            <span>দর্শন বিভাগ · মৌলভীবাজার সরকারি কলেজ</span>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
               <div className="space-y-1">
