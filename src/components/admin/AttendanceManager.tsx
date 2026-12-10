@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { loadAttendanceWorkspace, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
+import { loadAttendanceWorkspace, loadAttendanceSessionRecords, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
 import { CourseOfferingSelect } from '../shared/CourseOfferingSelect';
@@ -44,6 +44,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [selectedOfferingYear, setSelectedOfferingYear] = useState('');
   const [sessions, setSessions] = useState<import('../../types').AttendanceSession[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
+  const [sessionSummaries, setSessionSummaries] = useState<import('../../lib/attendance/repository').AttendanceSessionSummary[]>([]);
+  const [totalSessionCount, setTotalSessionCount] = useState(0);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
   const [attendanceDataError, setAttendanceDataError] = useState('');
   const [allStudents, setAllStudents] = useState<AttendanceStudent[]>([]);
@@ -58,7 +60,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       setAcademicSessions(workspace.academicSessions);
       setSettings(workspace.settings);
       setSessions(workspace.sessions);
-      setAttendanceRecords(workspace.records);
+      setAttendanceRecords([]);
+      setSessionSummaries(workspace.sessionSummaries);
+      setTotalSessionCount(workspace.totalSessionCount);
       setAttendanceDataLoading(false);
     }).catch((error: unknown) => {
       if (cancelled) return;
@@ -204,10 +208,22 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   };
 
   // Start editing past session
-  const handleEditPastSession = (sessionId: string) => {
+  const handleEditPastSession = async (sessionId: string) => {
     const sess = sessions.find((item) => item.id === sessionId);
     if (!sess) return;
-    const records = attendanceRecords.filter((record) => record.session_id === sessionId);
+
+    let records: import('../../types').AttendanceRecord[];
+    try {
+      setAttendanceDataLoading(true);
+      records = await loadAttendanceSessionRecords(sessionId);
+      setAttendanceRecords(records);
+    } catch (error: unknown) {
+      setMessage({ text: error instanceof Error ? error.message : 'এই ক্লাসের হাজিরা রেকর্ড লোড করা যায়নি।', type: 'error' });
+      setAttendanceDataLoading(false);
+      return;
+    } finally {
+      setAttendanceDataLoading(false);
+    }
 
     setEditingSessionId(sessionId);
     setClassDate(sess.class_date);
@@ -294,7 +310,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       });
       const workspace = await loadAttendanceWorkspace();
       setSessions(workspace.sessions);
-      setAttendanceRecords(workspace.records);
+      setAttendanceRecords([]);
+      setSessionSummaries(workspace.sessionSummaries);
+      setTotalSessionCount(workspace.totalSessionCount);
       setMessage({ text: editingSessionId ? 'হাজিরা সফলভাবে হালনাগাদ করা হয়েছে।' : 'হাজিরা সফলভাবে Supabase-এ সংরক্ষণ করা হয়েছে।', type: 'success' });
       setEditingSessionId(null);
       setTimeout(() => {
@@ -314,7 +332,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       await deleteAttendanceSession(sessionId);
       const workspace = await loadAttendanceWorkspace();
       setSessions(workspace.sessions);
-      setAttendanceRecords(workspace.records);
+      setAttendanceRecords([]);
+      setSessionSummaries(workspace.sessionSummaries);
+      setTotalSessionCount(workspace.totalSessionCount);
       setMessage({ text: 'হাজিরা সেশন সফলভাবে মুছে ফেলা হয়েছে।', type: 'success' });
       setTimeout(() => setMessage(null), 2000);
     } catch (error: unknown) {
@@ -619,7 +639,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               পূর্ববর্তী ক্লাসের হাজিরা রেকর্ড
             </h2>
             <span className="text-xs text-stone-500">
-              সর্বমোট সেশন: {toBengaliNumber(sessions.length)} টি
+              সাম্প্রতিক {toBengaliNumber(sessions.length)} / মোট {toBengaliNumber(totalSessionCount)} টি
             </span>
           </div>
 
@@ -630,10 +650,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           ) : (
             <div className="divide-y divide-stone-200">
               {sessions.map((sess) => {
-                const records = attendanceRecords.filter((record) => record.session_id === sess.id);
-                const presentC = records.filter((r) => r.status === 'present').length;
-                const lateC = records.filter((r) => r.status === 'late').length;
-                const absentC = records.filter((r) => r.status === 'absent').length;
+                const summary = sessionSummaries.find((item) => item.session_id === sess.id);
+                const presentC = summary?.present_count || 0;
+                const lateC = summary?.late_count || 0;
+                const absentC = summary?.absent_count || 0;
 
                 return (
                   <div
