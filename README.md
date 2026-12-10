@@ -90,6 +90,8 @@ GitHub Actions-এ TypeScript/build validation এবং Cloudflare Pages Previe
 
 Migration ফাইলগুলো `supabase/migrations/`-এ রাখা আছে। তবে repository migration files এবং Supabase Production migration ledger পুরোপুরি reconciled নয়। বিশেষ করে কিছু পুরোনো migration file Git-এ থাকলেও remote ledger-এ নেই, এবং migration 029-এর SQL Production-এ যাচাই করা হলেও ledger entry নেই।
 
+PR #55-এ প্রস্তাবিত migrations 030–034 এখনো Draft অবস্থায় আছে এবং Production-এ প্রয়োগ করা হয়নি। ওই migration-গুলোর ওপর নির্ভরশীল নতুন privacy, student-management ও attendance-retention পরিবর্তনকে বর্তমান Production-এ চালু হয়েছে বলে ধরে নেওয়া যাবে না।
+
 তাই:
 
 - Production-এ অন্ধভাবে `supabase db push` চালাবেন না।
