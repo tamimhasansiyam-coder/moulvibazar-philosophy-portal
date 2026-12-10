@@ -436,4 +436,87 @@ USING (public.is_department_admin())
 WITH CHECK (public.is_department_admin());
 
 
+
+-- RLS policies are permissive (OR-combined), so each overlapping policy must
+-- independently preserve the private Super Admin boundary.
+DROP POLICY IF EXISTS "Users read own profile or admins read all" ON public.profiles;
+CREATE POLICY "Users read own profile or admins read non-super-admin profiles"
+ON public.profiles
+FOR SELECT
+TO authenticated
+USING (
+  auth.uid() = id
+  OR (public.is_active_admin() AND role <> 'super_admin')
+);
+
+DROP POLICY IF EXISTS "Applicants and admins can view teacher applications" ON public.teacher_applications;
+CREATE POLICY "Applicants and admins view non-private teacher applications"
+ON public.teacher_applications
+FOR SELECT
+TO authenticated
+USING (
+  user_id = auth.uid()
+  OR (public.is_admin() AND NOT is_private)
+  OR public.is_super_admin()
+);
+
+DROP POLICY IF EXISTS "Admins manage teachers" ON public.teachers;
+CREATE POLICY "Department admins manage non-private teachers and developer manages all"
+ON public.teachers
+FOR ALL
+TO authenticated
+USING (
+  public.is_super_admin()
+  OR (public.is_department_admin() AND NOT is_private)
+)
+WITH CHECK (
+  public.is_super_admin()
+  OR (public.is_department_admin() AND NOT is_private)
+);
+
+DROP POLICY IF EXISTS "Public can view active teachers" ON public.teachers;
+CREATE POLICY "Public can view active non-private teachers"
+ON public.teachers
+FOR SELECT
+TO anon, authenticated
+USING (
+  (is_active = TRUE AND NOT is_private)
+  OR public.is_super_admin()
+);
+
+DROP POLICY IF EXISTS "Protect private Developer teacher directory delete" ON public.teachers;
+CREATE POLICY "Department admins delete non-private teachers and developer manages all"
+ON public.teachers
+FOR DELETE
+TO authenticated
+USING (
+  public.is_super_admin()
+  OR (public.is_department_admin() AND NOT is_private)
+);
+
+DROP POLICY IF EXISTS "Protect private Developer teacher directory insert" ON public.teachers;
+CREATE POLICY "Department admins insert non-private teachers and developer manages all"
+ON public.teachers
+FOR INSERT
+TO authenticated
+WITH CHECK (
+  public.is_super_admin()
+  OR (public.is_department_admin() AND NOT is_private)
+);
+
+DROP POLICY IF EXISTS "Protect private Developer teacher directory update" ON public.teachers;
+CREATE POLICY "Department admins update non-private teachers and developer manages all"
+ON public.teachers
+FOR UPDATE
+TO authenticated
+USING (
+  public.is_super_admin()
+  OR (public.is_department_admin() AND NOT is_private)
+)
+WITH CHECK (
+  public.is_super_admin()
+  OR (public.is_department_admin() AND NOT is_private)
+);
+
+
 COMMIT;
