@@ -2,8 +2,6 @@
 -- Runs only against the disposable local Supabase database in GitHub Actions.
 -- The Auth/profile/application/teacher rows are rolled back at the end.
 
-BEGIN;
-
 DO $teacher_sync$
 DECLARE
   fixture_id UUID := 'a0000000-0000-0000-0000-000000000002';
@@ -100,7 +98,9 @@ BEGIN
   IF directory_count <> 1 THEN
     RAISE EXCEPTION 'Expected exactly one linked active directory row; found %.', directory_count;
   END IF;
+
+  -- Remove only this synthetic fixture; the CI database is disposable.
+  DELETE FROM public.teachers WHERE profile_id = fixture_id;
+  DELETE FROM auth.users WHERE id = fixture_id;
 END;
 $teacher_sync$;
-
-ROLLBACK;
