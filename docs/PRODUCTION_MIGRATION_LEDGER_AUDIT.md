@@ -34,6 +34,7 @@ A read-only Production check on 2026-12-10 confirmed that the Developer bootstra
 - The Storage backup workflow completed successfully, but both its run log and the current storage.buckets query report zero buckets. This is consistent with the current project state; there are no Storage object files in this project to back up at present.
 - The backup-restore workflow exists and restores Auth/public schemas into an isolated PostgreSQL container. Its first recorded run (2026-12-09) failed because the isolated database did not have the `auth` schema when `pg_restore` began. A later commit added `CREATE SCHEMA IF NOT EXISTS auth` before restore, but the workflow has not yet been rerun after that correction. The archive-list check is verified; full database restore readiness is therefore not yet claimed.
 - The database dump does not include Storage object bytes; the separate Storage workflow handles those. Keep that distinction when planning recovery.
+- The database backup schedule is weekly, so the recovery point objective can be up to seven days. This is a reasonable low-cost baseline for an empty/test portal, but it should be reviewed before daily real attendance and academic records are entered.
 - The GPG backup passphrase is essential to recover either artifact. Keep a secure offline copy in a password manager or equivalent; GitHub Actions Secret alone is not a recovery plan if repository access is lost. Never commit the key to the repository.
 
 ## Remaining Supabase advisories
