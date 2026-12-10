@@ -356,7 +356,10 @@ BEGIN
       ON academic_session.id = offering.academic_session_id
     WHERE record.student_id = student.id
       AND (
-        attendance_session.course_offering_id IS NULL
+        (
+          attendance_session.course_offering_id IS NULL
+          AND attendance_session.semester = student.semester
+        )
         OR (
           academic_session.session_name = student.session
           AND CASE offering.year
