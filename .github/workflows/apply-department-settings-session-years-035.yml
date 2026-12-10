@@ -68,7 +68,7 @@ jobs:
                 RAISE EXCEPTION 'Student session column is missing.';
               END IF;
             END \$preflight\$"
-            run_psql --single-transaction -f /workspace/supabase/migrations/035_initialize_department_settings_and_session_years.sql
+            run_psql -f /workspace/supabase/migrations/035_initialize_department_settings_and_session_years.sql
             run_psql -c "DO \$verify\$ BEGIN
               IF (SELECT count(*) FROM public.attendance_settings) <> 1 THEN
                 RAISE EXCEPTION 'Exactly one department attendance settings row must exist.';
