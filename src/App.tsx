@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
@@ -59,6 +59,23 @@ export default function App() {
       window.history.back();
     }
   };
+
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !anyOverlayOpen) return;
+      event.preventDefault();
+      if (showVerticalMenu) closeOverlay(() => setShowVerticalMenu(false));
+      else if (showChangePasswordModal) closeOverlay(() => { setShowChangePasswordModal(false); setIsPasswordRecovery(false); });
+      else if (showVerificationModal) closeOverlay(() => setShowVerificationModal(false));
+      else if (showProfileModal) closeOverlay(() => setShowProfileModal(false));
+      else if (showTeacherRegisterModal) closeOverlay(() => setShowTeacherRegisterModal(false));
+      else if (showRegisterModal) closeOverlay(() => setShowRegisterModal(false));
+      else if (showLoginModal) closeOverlay(() => setShowLoginModal(false));
+      else if (pendingApprovalNotice) closeOverlay(() => setPendingApprovalNotice(false));
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [anyOverlayOpen, showVerticalMenu, showChangePasswordModal, showVerificationModal, showProfileModal, showTeacherRegisterModal, showRegisterModal, showLoginModal, pendingApprovalNotice]);
 
   // Restore only a server-verified Supabase session.
   useEffect(() => {
@@ -383,7 +400,8 @@ export default function App() {
 
       {pendingApprovalNotice && (
         <div className="fixed inset-0 z-[70] bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="pending-approval-title" className="w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl p-6 text-center">
+          <div role="dialog" aria-modal="true" aria-labelledby="pending-approval-title" className="relative w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl p-6 text-center">
+            <button type="button" onClick={() => closeOverlay(() => setPendingApprovalNotice(false))} aria-label="বন্ধ করুন" title="বন্ধ করুন" className="absolute top-3 right-3 rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900"><X className="w-5 h-5" /></button>
             <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
               <ShieldCheck className="w-7 h-7" />
             </div>
