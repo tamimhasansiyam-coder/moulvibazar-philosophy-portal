@@ -19,15 +19,29 @@ BEGIN
   END IF;
   IF has_function_privilege('anon', 'public.guard_course_offering_identity_update()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.guard_course_offering_identity_update()', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.prevent_self_role_escalation()', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.prevent_self_role_escalation()', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.protect_profile_privileges()', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.protect_profile_privileges()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.sync_auth_user_email_to_profile()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.sync_auth_user_email_to_profile()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.validate_academic_course_offering()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.validate_academic_course_offering()', 'EXECUTE') THEN
     RAISE EXCEPTION 'A trigger-only SECURITY DEFINER function is exposed to an API role.';
+  END IF;
+
+  -- These legacy helpers exist in some Production histories but are absent from
+  -- a clean migration 001-035 install. Test them only when the function exists.
+  IF to_regprocedure('public.prevent_self_role_escalation()') IS NOT NULL
+     AND (
+       has_function_privilege('anon', to_regprocedure('public.prevent_self_role_escalation()'), 'EXECUTE')
+       OR has_function_privilege('authenticated', to_regprocedure('public.prevent_self_role_escalation()'), 'EXECUTE')
+     ) THEN
+    RAISE EXCEPTION 'Legacy prevent_self_role_escalation() remains API-executable.';
+  END IF;
+
+  IF to_regprocedure('public.protect_profile_privileges()') IS NOT NULL
+     AND (
+       has_function_privilege('anon', to_regprocedure('public.protect_profile_privileges()'), 'EXECUTE')
+       OR has_function_privilege('authenticated', to_regprocedure('public.protect_profile_privileges()'), 'EXECUTE')
+     ) THEN
+    RAISE EXCEPTION 'Legacy protect_profile_privileges() remains API-executable.';
   END IF;
   IF NOT has_function_privilege('anon', 'public.get_public_portal_stats()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Public portal statistics must remain available to anon.';
@@ -66,7 +80,7 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.proname = 'guard_chat_message_update'
       AND p.proconfig IS NOT NULL
-      AND array_to_string(p.proconfig, ',') ILIKE '%search_path=pg_catalog, public%'
+      AND array_to_string(p.proconfig, ',') ILIKE '%search_path=pg_catalog, auth%'
   ) THEN
     RAISE EXCEPTION 'guard_chat_message_update must have a fixed search_path.';
   END IF;
