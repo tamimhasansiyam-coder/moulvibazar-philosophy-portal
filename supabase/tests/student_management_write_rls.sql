@@ -93,6 +93,67 @@ BEGIN
   IF NOT blocked THEN
     RAISE EXCEPTION 'Student self-edit unexpectedly changed an institution-managed roll number.';
   END IF;
+
+  blocked := false;
+  BEGIN
+    PERFORM public.update_student_profile(
+      auth.uid(), 'Changed by student', '', '', '', '', '', '', '', 'inactive'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'You are not authorized to update student records.%';
+  END;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'Student account unexpectedly executed the staff update RPC.';
+  END IF;
+END;
+$test$;
+RESET ROLE;
+
+-- A signed-in identity with no active profile must fail closed in every new
+-- SECURITY DEFINER RPC, rather than passing a NULL NOT IN check.
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000000', true);
+SET LOCAL ROLE authenticated;
+DO $test$
+DECLARE
+  blocked BOOLEAN;
+  error_message TEXT;
+BEGIN
+  blocked := false;
+  BEGIN
+    PERFORM 1 FROM public.get_student_management_page(NULL, NULL, NULL, 1, 0);
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'You are not authorized to view student management data.%';
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Inactive identity passed student-management RPC authorization.'; END IF;
+
+  blocked := false;
+  BEGIN
+    PERFORM 1 FROM public.get_attendance_report(NULL, NULL, NULL, NULL, 1, 0);
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'You are not authorized to view attendance reports.%';
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Inactive identity passed attendance-report RPC authorization.'; END IF;
+
+  blocked := false;
+  BEGIN
+    PERFORM 1 FROM public.get_attendance_dashboard_summary();
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'You are not authorized to view the attendance dashboard.%';
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Inactive identity passed attendance-dashboard RPC authorization.'; END IF;
+
+  blocked := false;
+  BEGIN
+    PERFORM 1 FROM public.get_attendance_session_summaries(ARRAY[]::UUID[]);
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'You are not authorized to view attendance session summaries.%';
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Inactive identity passed attendance-session RPC authorization.'; END IF;
 END;
 $test$;
 RESET ROLE;
