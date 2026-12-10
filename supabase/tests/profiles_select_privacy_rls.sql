@@ -19,10 +19,26 @@ SELECT
   count(*) FILTER (WHERE role = 'student' AND id <> auth.uid()) AS other_students_visible,
   count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid()) AS other_super_admin_profiles_visible
 FROM public.profiles;
+DO $test$
+DECLARE
+  own_count INTEGER;
+  other_student_count INTEGER;
+  other_super_admin_count INTEGER;
+BEGIN
+  SELECT
+    count(*) FILTER (WHERE id = auth.uid()),
+    count(*) FILTER (WHERE role = 'student' AND id <> auth.uid()),
+    count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid())
+  INTO own_count, other_student_count, other_super_admin_count
+  FROM public.profiles;
+  IF own_count <> 1 OR other_student_count <> 0 OR other_super_admin_count <> 0 THEN
+    RAISE EXCEPTION 'Student profile visibility boundary failed.';
+  END IF;
+END;
+$test$;
 RESET ROLE;
 
--- Teacher: can read ordinary profiles for authorized student management,
--- but cannot read the Developer/Super Admin profile.
+-- Teacher: direct profile reads are self-only; student data is returned only by the limited RPC.
 SELECT set_config(
   'request.jwt.claim.sub',
   (SELECT id::text FROM public.profiles
@@ -75,6 +91,21 @@ SELECT
   count(*) FILTER (WHERE role = 'student') AS student_profiles_visible,
   count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid()) AS other_super_admin_profiles_visible
 FROM public.profiles;
+DO $test$
+DECLARE
+  own_count INTEGER;
+  other_super_admin_count INTEGER;
+BEGIN
+  SELECT
+    count(*) FILTER (WHERE id = auth.uid()),
+    count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid())
+  INTO own_count, other_super_admin_count
+  FROM public.profiles;
+  IF own_count <> 1 OR other_super_admin_count <> 0 THEN
+    RAISE EXCEPTION 'Department administrator profile visibility boundary failed.';
+  END IF;
+END;
+$test$;
 RESET ROLE;
 
 -- Designated Developer: own Super Admin profile and ordinary profiles visible.
@@ -92,6 +123,21 @@ SELECT
   count(*) FILTER (WHERE role <> 'super_admin') AS ordinary_profiles_visible,
   count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid()) AS other_super_admin_profiles_visible
 FROM public.profiles;
+DO $test$
+DECLARE
+  own_count INTEGER;
+  other_super_admin_count INTEGER;
+BEGIN
+  SELECT
+    count(*) FILTER (WHERE id = auth.uid()),
+    count(*) FILTER (WHERE role = 'super_admin' AND id <> auth.uid())
+  INTO own_count, other_super_admin_count
+  FROM public.profiles;
+  IF own_count <> 1 OR other_super_admin_count <> 0 THEN
+    RAISE EXCEPTION 'Designated Developer profile visibility boundary failed.';
+  END IF;
+END;
+$test$;
 RESET ROLE;
 
 ROLLBACK;
