@@ -30,7 +30,7 @@ type AttendanceReportRow = {
     lateCount: number;
     absentCount: number;
     attendanceCredits: number;
-    attendancePercentage: number;
+    attendancePercentage: number | null;
   };
 };
 
@@ -139,7 +139,7 @@ export const AttendanceReports: React.FC = () => {
           lateCount: Number(row.late_count || 0),
           absentCount: Number(row.absent_count || 0),
           attendanceCredits: Number(row.attendance_credits || 0),
-          attendancePercentage: Number(row.attendance_percentage || 0),
+          attendancePercentage: row.attendance_percentage === null || row.attendance_percentage === undefined ? null : Number(row.attendance_percentage),
         },
       })));
       setLoading(false);
@@ -167,9 +167,12 @@ export const AttendanceReports: React.FC = () => {
     ];
 
     const rows = reportData.map(({ student, stats }) => {
-      const statusLabel = stats.attendancePercentage >= settings.min_attendance_threshold
-        ? 'নিয়মিত (যোগ্য)'
-        : 'অনিয়মিত (ডিস-কলেজিয়েট ঝুঁকি)';
+      const hasAttendanceData = stats.attendancePercentage !== null;
+      const statusLabel = !hasAttendanceData
+        ? 'ক্লাসের তথ্য নেই'
+        : stats.attendancePercentage >= settings.min_attendance_threshold
+          ? 'নিয়মিত (যোগ্য)'
+          : 'অনিয়মিত (ডিস-কলেজিয়েট ঝুঁকি)';
 
       return [
         student.full_name,
@@ -182,7 +185,7 @@ export const AttendanceReports: React.FC = () => {
         stats.lateCount,
         stats.absentCount,
         stats.attendanceCredits.toFixed(1),
-        `${stats.attendancePercentage.toFixed(1)}%`,
+        hasAttendanceData ? `${stats.attendancePercentage.toFixed(1)}%` : '—',
         statusLabel,
       ];
     });
@@ -335,7 +338,8 @@ export const AttendanceReports: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-stone-200 text-stone-800">
                 {reportData.map(({ student, stats }) => {
-                  const isEligible = stats.attendancePercentage >= settings.min_attendance_threshold;
+                  const hasAttendanceData = stats.attendancePercentage !== null;
+                  const isEligible = hasAttendanceData && stats.attendancePercentage >= settings.min_attendance_threshold;
                   return (
                     <tr key={student.id} className="hover:bg-stone-50/80 transition-colors">
                       <td className="p-3 text-center font-bold text-stone-900">
@@ -365,11 +369,15 @@ export const AttendanceReports: React.FC = () => {
                       </td>
                       <td className="p-3 text-right">
                         <span className={`font-extrabold text-sm ${isEligible ? 'text-emerald-800' : 'text-rose-700'}`}>
-                          {formatBengaliPercent(stats.attendancePercentage)}
+                          {hasAttendanceData ? formatBengaliPercent(stats.attendancePercentage) : '—'}
                         </span>
                       </td>
                       <td className="p-3 text-center">
-                        {isEligible ? (
+                        {!hasAttendanceData ? (
+                          <span className="inline-flex items-center text-stone-600 font-medium bg-stone-100 px-2 py-0.5 rounded text-[11px] border border-stone-200">
+                            ক্লাসের তথ্য নেই
+                          </span>
+                        ) : isEligible ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded text-[11px] border border-emerald-200">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>নিয়মিত</span>
