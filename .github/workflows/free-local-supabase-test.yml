@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: free-local-supabase-${{ github.ref }}
-  cancel-in-progress: true
+  group: free-local-supabase-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   local-database:
