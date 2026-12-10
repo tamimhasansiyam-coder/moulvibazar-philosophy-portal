@@ -225,12 +225,22 @@ CREATE POLICY "Admins can delete attendance records"
   FOR DELETE TO authenticated
   USING ((SELECT public.is_admin()));
 
--- Attendance sessions: admin SELECT is included in the single read policy.
+-- Attendance sessions: normalize both the clean-install and legacy Production
+-- policy names before creating the canonical role-aware read policy. Production
+-- has historically used "Active users can view attendance sessions", while the
+-- checked-in migration 002 uses "Authenticated users can view attendance sessions".
+-- ALTER POLICY against only one name would fail on the other schema variant.
 DROP POLICY IF EXISTS "Admins can manage attendance sessions"
   ON public.attendance_sessions;
+DROP POLICY IF EXISTS "Active users can view attendance sessions"
+  ON public.attendance_sessions;
+DROP POLICY IF EXISTS "Authenticated users can view attendance sessions"
+  ON public.attendance_sessions;
 
-ALTER POLICY "Authenticated users can view attendance sessions"
+CREATE POLICY "Authenticated users can view attendance sessions"
   ON public.attendance_sessions
+  FOR SELECT
+  TO authenticated
   USING (
     (SELECT public.current_user_role()) = ANY (
       ARRAY['student'::text, 'teacher'::text, 'admin'::text, 'department_admin'::text, 'super_admin'::text]
