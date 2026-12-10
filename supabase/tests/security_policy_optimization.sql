@@ -4,6 +4,7 @@
 DO $test$
 DECLARE
   duplicate_policy_count INTEGER;
+  duplicate_policy_details TEXT;
 BEGIN
   IF has_function_privilege('anon', 'public.current_user_role()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not execute current_user_role().';
@@ -85,9 +86,18 @@ BEGIN
     RAISE EXCEPTION 'guard_chat_message_update must have a fixed search_path.';
   END IF;
 
-  SELECT COUNT(*) INTO duplicate_policy_count
+  SELECT COUNT(*), string_agg(
+    format('%I.%I command=%s role=%s policies=%s',
+      tablename, policy_command, role_name, policy_names),
+    E'\\n'
+  )
+  INTO duplicate_policy_count, duplicate_policy_details
   FROM (
-    SELECT p.tablename, p.cmd, role_name::text
+    SELECT
+      p.tablename,
+      p.cmd AS policy_command,
+      role_name::text AS role_name,
+      array_agg(p.policyname ORDER BY p.policyname)::text AS policy_names
     FROM pg_policies AS p
     CROSS JOIN LATERAL unnest(p.roles) AS role_name
     WHERE p.schemaname = 'public'
@@ -97,7 +107,8 @@ BEGIN
   ) AS duplicate_policies;
 
   IF duplicate_policy_count > 0 THEN
-    RAISE EXCEPTION 'Found % overlapping permissive policy groups.', duplicate_policy_count;
+    RAISE EXCEPTION 'Found % overlapping permissive policy groups: %',
+      duplicate_policy_count, duplicate_policy_details;
   END IF;
 
   IF EXISTS (
