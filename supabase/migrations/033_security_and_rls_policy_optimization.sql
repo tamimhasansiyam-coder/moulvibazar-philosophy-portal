@@ -9,8 +9,8 @@ REVOKE ALL ON FUNCTION public.guard_academic_catalog_parent_delete()
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.guard_course_offering_identity_update()
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.prevent_self_role_escalation()
-  FROM PUBLIC, anon, authenticated;
+-- prevent_self_role_escalation() is not part of the checked-in 001–029
+-- schema; the active profile protection trigger uses its current guard function.
 REVOKE ALL ON FUNCTION public.protect_profile_privileges()
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.sync_auth_user_email_to_profile()
