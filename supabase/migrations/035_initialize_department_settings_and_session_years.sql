@@ -622,13 +622,13 @@ BEGIN
     END IF;
 
     field_value := p_updates ->> field_name;
-    IF length(field_value) > CASE field_name
+    IF length(field_value) > (CASE field_name
       WHEN 'public_email' THEN 254
       WHEN 'help_url' THEN 500
       WHEN 'office_phone' THEN 80
       WHEN 'help_label' THEN 80
       ELSE 300
-    END THEN
+    END) THEN
       RAISE EXCEPTION 'The value for % is too long.', field_name;
     END IF;
   END LOOP;
