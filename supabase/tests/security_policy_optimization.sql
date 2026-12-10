@@ -1,0 +1,60 @@
+-- Post-migration checks for 032/033.
+-- Read-only assertions; run after applying migrations in a staging/test database.
+
+DO $test$
+DECLARE
+  duplicate_policy_count INTEGER;
+BEGIN
+  IF has_function_privilege('anon', 'public.current_user_role()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute current_user_role().';
+  END IF;
+  IF has_function_privilege('anon', 'public.is_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute is_admin().';
+  END IF;
+  IF has_function_privilege('anon', 'public.guard_academic_catalog_parent_delete()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute trigger-only functions.';
+  END IF;
+  IF NOT has_function_privilege('anon', 'public.get_public_portal_stats()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Public portal statistics must remain available to anon.';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.get_student_management_page(text,text,text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated staff must be able to execute student-management RPC.';
+  END IF;
+  IF has_function_privilege('anon', 'public.get_student_management_page(text,text,text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute student-management RPC.';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.get_attendance_report(text,text,uuid,text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated staff must be able to execute attendance-report RPC.';
+  END IF;
+  IF has_function_privilege('anon', 'public.get_attendance_report(text,text,uuid,text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute attendance-report RPC.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    JOIN pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'guard_chat_message_update'
+      AND p.proconfig IS NOT NULL
+      AND array_to_string(p.proconfig, ',') ILIKE '%search_path=pg_catalog, public%'
+  ) THEN
+    RAISE EXCEPTION 'guard_chat_message_update must have a fixed search_path.';
+  END IF;
+
+  SELECT COUNT(*) INTO duplicate_policy_count
+  FROM (
+    SELECT p.tablename, p.cmd, role_name::text
+    FROM pg_policies AS p
+    CROSS JOIN LATERAL unnest(p.roles) AS role_name
+    WHERE p.schemaname = 'public'
+      AND p.permissive = 'PERMISSIVE'
+    GROUP BY p.tablename, p.cmd, role_name
+    HAVING COUNT(*) > 1
+  ) AS duplicate_policies;
+
+  IF duplicate_policy_count > 0 THEN
+    RAISE EXCEPTION 'Found % overlapping permissive policy groups.', duplicate_policy_count;
+  END IF;
+END;
+$test$;
