@@ -61,8 +61,15 @@ jobs:
                  OR to_regclass('public.course_offerings') IS NULL
                  OR to_regclass('public.site_public_info') IS NULL
                  OR to_regclass('public.audit_logs') IS NULL
-                 OR to_regclass('public.teacher_applications') IS NULL THEN
+                 OR to_regclass('public.teacher_applications') IS NULL
+                 OR to_regclass('public.teachers') IS NULL THEN
                 RAISE EXCEPTION 'Required application tables are missing.';
+              END IF;
+              IF to_regprocedure('public.is_department_admin()') IS NULL
+                 OR to_regprocedure('public.is_super_admin()') IS NULL
+                 OR to_regprocedure('public.is_active_admin()') IS NULL
+                 OR to_regprocedure('public.is_admin()') IS NULL THEN
+                RAISE EXCEPTION 'Required role authorization functions are missing.';
               END IF;
               IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='session') THEN
                 RAISE EXCEPTION 'Student session column is missing.';
