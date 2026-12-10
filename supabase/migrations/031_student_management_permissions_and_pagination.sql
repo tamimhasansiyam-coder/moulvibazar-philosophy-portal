@@ -284,7 +284,7 @@ BEGIN
     END,
     COALESCE(attendance.absent_count, 0)::BIGINT,
     COALESCE(attendance.total_classes, 0)::BIGINT,
-    settings.min_attendance_threshold,
+    settings.min_attendance_threshold::NUMERIC,
     COUNT(*) OVER ()::BIGINT
   FROM filtered_students AS student
   LEFT JOIN LATERAL (
