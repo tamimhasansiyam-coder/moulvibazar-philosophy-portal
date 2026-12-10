@@ -521,6 +521,60 @@ WITH CHECK (
 );
 
 
+-- Public read policies must not call privileged authorization helpers. Admins
+-- already receive all-row access through their separate authenticated ALL policies.
+DROP POLICY IF EXISTS "Anyone can view published routines" ON public.class_routines;
+CREATE POLICY "Anyone can view published routines"
+ON public.class_routines
+FOR SELECT
+TO anon, authenticated
+USING (is_published = TRUE);
+
+DROP POLICY IF EXISTS "Public can view published notices" ON public.notices;
+CREATE POLICY "Public can view published notices"
+ON public.notices
+FOR SELECT
+TO anon, authenticated
+USING (publication_status = 'published');
+
+DROP POLICY IF EXISTS "Anyone can view published study materials" ON public.study_materials;
+CREATE POLICY "Anyone can view published study materials"
+ON public.study_materials
+FOR SELECT
+TO anon, authenticated
+USING (is_published = TRUE);
+
+DROP POLICY IF EXISTS "Public can read comments on published notices" ON public.notice_comments;
+CREATE POLICY "Public can read comments on published notices"
+ON public.notice_comments
+FOR SELECT
+TO anon, authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.notices n
+    WHERE n.id = notice_comments.notice_id
+      AND n.publication_status = 'published'
+  )
+);
+DROP POLICY IF EXISTS "Admins can read all notice comments" ON public.notice_comments;
+CREATE POLICY "Admins can read all notice comments"
+ON public.notice_comments
+FOR SELECT
+TO authenticated
+USING (public.is_admin());
+
+-- Super Admin access to all teacher rows comes from the authenticated ALL policy.
+-- The public policy therefore needs no privileged helper call.
+DROP POLICY IF EXISTS "Public can view active non-private teachers" ON public.teachers;
+CREATE POLICY "Public can view active non-private teachers"
+ON public.teachers
+FOR SELECT
+TO anon, authenticated
+USING (is_active = TRUE AND NOT is_private);
+
+REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon;
+
+
 
 
 -- Teachers may update only a small allowlist of public operational details.
