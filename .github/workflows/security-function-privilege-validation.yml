@@ -109,6 +109,11 @@ jobs:
           set -euo pipefail
           supabase db query -f supabase/tests/security_policy_optimization.sql
 
+      - name: Verify teacher attendance permissions and audit trail
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/attendance_teacher_permissions.sql
+
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup
