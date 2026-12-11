@@ -77,10 +77,6 @@ DROP POLICY IF EXISTS "Anon can read comments on published notices"
 DROP POLICY IF EXISTS "Authenticated users can read accessible notice comments"
   ON public.notice_comments;
 
--- recreates it without an IF NOT EXISTS guard during replay.
-DROP POLICY IF EXISTS "Authenticated users can view published routines"
-  ON public.class_routines;
-
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
