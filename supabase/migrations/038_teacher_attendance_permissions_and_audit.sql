@@ -265,6 +265,13 @@ CREATE POLICY "Staff can insert verified attendance records"
     AND recorded_by = (SELECT auth.uid())
   );
 
+-- Teachers may read attendance outcomes across all cohorts so they can cover
+-- colleagues' classes and review the attendance they are authorized to submit.
+-- This does not grant teachers UPDATE or DELETE access to historical records.
+CREATE POLICY "Teachers can view attendance records"
+  ON public.attendance_records FOR SELECT TO authenticated
+  USING ((SELECT public.current_user_role()) = 'teacher');
+
 -- Replace the original RPC with a role-aware create/update path. Teachers can
 -- create only; Department Admin and Super Admin may edit historical sessions.
 CREATE OR REPLACE FUNCTION public.save_attendance_session(
