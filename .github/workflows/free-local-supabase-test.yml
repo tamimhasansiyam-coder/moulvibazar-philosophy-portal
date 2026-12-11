@@ -128,9 +128,10 @@ jobs:
           DEVELOPER_ID="a0000000-0000-0000-0000-000000000001"
           COURSE_ID="$(psql "$DB_URL" -Atqc "SELECT id FROM public.courses WHERE code='CONCURRENT-LOAD-001'")"
           test -n "$COURSE_ID"
+          PG_COURSE_ID="'${COURSE_ID}'"
           pgbench --exit-on-abort -n -r -c 20 -j 4 -T 30 \
             -D developer_id="$DEVELOPER_ID" \
-            -D course_id="$COURSE_ID" \
+            -D course_id="$PG_COURSE_ID" \
             -f tests/sql/concurrent-load-workload.sql "$DB_URL"
 
       - name: Clean up concurrent synthetic load fixture
