@@ -207,7 +207,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
 
       {/* Slide-out Drawer Panel (Right-side triggered by 3-dot) */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-200">
+        <div className="w-screen max-w-sm bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-200">
           {/* Drawer Header */}
           <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3">
