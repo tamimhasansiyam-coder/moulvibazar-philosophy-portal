@@ -55,6 +55,15 @@ DROP POLICY IF EXISTS "Department admins manage non-private teachers and develop
 DROP POLICY IF EXISTS "Public can view active non-private teachers"
   ON public.teachers;
 
+-- Reset the three long role-specific teacher policies whose names are
+-- truncated by PostgreSQL to 63 bytes; migration 035 recreates them later.
+DROP POLICY IF EXISTS "Department admins delete non-private teachers and developer man"
+  ON public.teachers;
+DROP POLICY IF EXISTS "Department admins insert non-private teachers and developer mana"
+  ON public.teachers;
+DROP POLICY IF EXISTS "Department admins update non-private teachers and developer man"
+  ON public.teachers;
+
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
