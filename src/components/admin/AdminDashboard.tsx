@@ -130,16 +130,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
       {/* Top Welcome Banner */}
-      <div className="bg-gradient-to-r from-emerald-900 to-teal-950 text-white rounded-2xl p-6 sm:p-8 shadow-md border border-emerald-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-emerald-900 to-teal-950 text-white rounded-xl p-5 sm:p-6 shadow-sm border border-emerald-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
             <ShieldCheck className="w-4 h-4" />
             <span>মৌলভীবাজার সরকারি কলেজ · বিভাগীয় প্রশাসন</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold font-serif-bn">
+            <h1 className="text-xl sm:text-2xl font-bold font-serif-bn">
               স্বাগতম, {currentUser.full_name}
             </h1>
             <div className="flex items-center gap-2">
@@ -196,14 +196,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {dataError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">ড্যাশবোর্ডের লাইভ তথ্য লোড হয়নি: {dataError}</div>}
 
       {/* Primary Statistics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Total Students */}
-        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+        <div className="p-4 bg-white rounded-xl border border-stone-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
             <span>মোট শিক্ষার্থী</span>
             <Users className="w-4 h-4 text-emerald-700" />
           </div>
-          <div className="text-3xl font-extrabold text-stone-900 font-serif-bn">
+          <div className="text-2xl font-extrabold text-stone-900 font-serif-bn">
             {toBengaliNumber(registeredStudentCount)} <span className="text-xs font-normal text-stone-500">জন</span>
           </div>
           <div className="text-[11px] text-emerald-700 font-medium">
@@ -231,7 +231,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <span>গড় বিভাগীয় উপস্থিতি</span>
             <TrendingUp className="w-4 h-4 text-emerald-700" />
           </div>
-          <div className="text-3xl font-extrabold text-emerald-800 font-serif-bn">
+          <div className="text-2xl font-extrabold text-emerald-800 font-serif-bn">
             {overallAvgAttendance === null ? 'তথ্য নেই' : formatBengaliPercent(overallAvgAttendance)}
           </div>
           <div className="text-[11px] text-stone-500">
@@ -255,11 +255,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Main Administrative Sections */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column: Recent Attendance Sessions & Audit (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Recent Attendance Sessions */}
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 space-y-4">
+          <div className="bg-white rounded-xl border border-stone-200 shadow-xs p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h2 className="text-base font-bold text-stone-900 font-serif-bn flex items-center gap-2">
                 <Clock className="w-4 h-4 text-emerald-800" />
@@ -349,7 +349,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Right Column: Administrative Tools & Settings (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
           {/* Quick Management Links */}
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 space-y-3">
+          <div className="bg-white rounded-xl border border-stone-200 shadow-xs p-4 space-y-3">
             <h3 className="font-bold text-stone-900 font-serif-bn text-base border-b border-stone-200 pb-2">
               প্রশাসনিক সরঞ্জামাদি
             </h3>
@@ -441,7 +441,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Current Policy Overview */}
-          <div className="bg-stone-100/90 rounded-2xl p-5 border border-stone-200 text-xs space-y-3">
+          <div className="bg-stone-100/90 rounded-xl p-4 border border-stone-200 text-xs space-y-3">
             <h4 className="font-bold text-stone-800 font-serif-bn text-sm">
               কার্যকর উপস্থিতি নীতিমালা
             </h4>
