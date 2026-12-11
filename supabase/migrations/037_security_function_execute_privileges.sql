@@ -2,6 +2,9 @@
 -- access from role helpers. Trigger execution itself does not require the
 -- invoking API role to have EXECUTE on the trigger function.
 --
+-- Also include orphaned RETURNS trigger functions: they are not currently
+-- bound to a trigger, but must not remain callable through API roles.
+--
 -- This migration intentionally does not change table grants, RLS policies,
 -- function bodies, or authenticated RPC contracts.
 
@@ -37,10 +40,17 @@ BEGIN
     SELECT DISTINCT p.oid::regprocedure AS signature
     FROM pg_proc AS p
     JOIN pg_namespace AS n ON n.oid = p.pronamespace
-    JOIN pg_trigger AS t ON t.tgfoid = p.oid
     WHERE n.nspname = 'public'
-      AND NOT t.tgisinternal
       AND p.prokind = 'f'
+      AND (
+        p.prorettype = 'trigger'::regtype
+        OR EXISTS (
+          SELECT 1
+          FROM pg_trigger AS t
+          WHERE t.tgfoid = p.oid
+            AND NOT t.tgisinternal
+        )
+      )
   LOOP
     EXECUTE format(
       'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role',
@@ -87,15 +97,22 @@ BEGIN
     SELECT DISTINCT p.oid::regprocedure AS signature, p.oid
     FROM pg_proc AS p
     JOIN pg_namespace AS n ON n.oid = p.pronamespace
-    JOIN pg_trigger AS t ON t.tgfoid = p.oid
     WHERE n.nspname = 'public'
-      AND NOT t.tgisinternal
       AND p.prokind = 'f'
+      AND (
+        p.prorettype = 'trigger'::regtype
+        OR EXISTS (
+          SELECT 1
+          FROM pg_trigger AS t
+          WHERE t.tgfoid = p.oid
+            AND NOT t.tgisinternal
+        )
+      )
   LOOP
     IF has_function_privilege('anon', v_function.oid, 'EXECUTE')
        OR has_function_privilege('authenticated', v_function.oid, 'EXECUTE')
        OR has_function_privilege('service_role', v_function.oid, 'EXECUTE') THEN
-      RAISE EXCEPTION 'Trigger function % remains executable by an API role.', v_function.signature;
+      RAISE EXCEPTION 'Trigger-returning or trigger-bound function % remains executable by an API role.', v_function.signature;
     END IF;
   END LOOP;
 END;
