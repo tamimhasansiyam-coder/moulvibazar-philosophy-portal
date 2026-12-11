@@ -197,11 +197,11 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       {loadError && <div role="alert" className="p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs">{loadError}</div>}
 
       {/* Filter Tabs by Day */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 pb-1">
         <button
           type="button"
           onClick={() => setSelectedDay('সকল দিন')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+          className={`min-w-0 px-2 py-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight whitespace-nowrap transition-colors cursor-pointer ${
             selectedDay === 'সকল দিন'
               ? 'bg-stone-800 text-white shadow-xs'
               : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
@@ -216,7 +216,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
               key={day}
               type="button"
               onClick={() => setSelectedDay(day)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`min-w-0 px-2 py-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight whitespace-nowrap transition-colors cursor-pointer ${
                 selectedDay === day
                   ? 'bg-emerald-800 text-white shadow-xs'
                   : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
@@ -229,7 +229,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       </div>
 
       {/* Semester Filter */}
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-stone-500 font-medium">সেশন ফিল্টার:</span>
         <AcademicSessionSelect value={selectedSemester === 'সকল সেশন' ? '' : selectedSemester} onChange={(value) => setSelectedSemester(value || 'সকল সেশন')} includeAll className="px-2.5 py-1 border border-stone-300 rounded-md bg-white text-stone-700" />
       </div>
