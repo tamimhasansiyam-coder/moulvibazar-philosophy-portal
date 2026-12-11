@@ -35,6 +35,7 @@ const VerticalMenuDrawer = lazy(() => import('./components/layout/VerticalMenuDr
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
+  const [previewLayout, setPreviewLayout] = useState<'classic' | 'compact'>('classic');
   const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
@@ -217,7 +218,7 @@ export default function App() {
       setCurrentView('home');
       return;
     }
-    if (view === 'student-preview' && currentUser?.role !== 'super_admin') {
+    if (['student-preview', 'teacher-preview'].includes(view) && currentUser?.role !== 'super_admin') {
       setCurrentView('home');
       return;
     }
@@ -320,6 +321,16 @@ export default function App() {
     role: 'student',
     status: 'active',
   } : null;
+  const teacherPreviewUser: UserProfile | null = currentUser?.role === 'super_admin' ? {
+    ...currentUser,
+    id: 'role-preview-teacher',
+    full_name: 'ডেমো শিক্ষক',
+    email: 'teacher-preview@example.invalid',
+    phone: undefined,
+    role: 'teacher',
+    status: 'active',
+    department: 'দর্শন বিভাগ',
+  } : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans selection:bg-emerald-200 selection:text-emerald-950">
@@ -392,14 +403,41 @@ export default function App() {
 
         {currentView === 'student-preview' && currentUser?.role === 'super_admin' && studentPreviewUser && (
           <>
-            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" role="status">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide">Role Preview · Student</p>
-                <p className="text-xs mt-1">এটি নমুনা ড্যাশবোর্ড। আপনার Super Admin পরিচয়, Supabase session ও permissions অপরিবর্তিত; কোনো বাস্তব শিক্ষার্থী তথ্য বা database write ব্যবহার হচ্ছে না।</p>
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3" role="status">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide">Role Preview · Student</p>
+                  <p className="text-xs mt-1">ডেমো শিক্ষার্থী · বাস্তব শিক্ষার্থী তথ্য, Supabase read/write বা Role পরিবর্তন হচ্ছে না।</p>
+                </div>
+                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Preview বন্ধ করুন</button>
               </div>
-              <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Preview বন্ধ করুন</button>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো UI</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন Compact UI</button>
+              </div>
             </div>
-            <StudentDashboard currentUser={studentPreviewUser} onNavigate={() => undefined} previewMode />
+            <StudentDashboard currentUser={studentPreviewUser} onNavigate={() => undefined} previewMode compactLayout={previewLayout === 'compact'} />
+          </>
+        )}
+
+        {currentView === 'teacher-preview' && currentUser?.role === 'super_admin' && teacherPreviewUser && (
+          <>
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3" role="status">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide">Role Preview · Teacher</p>
+                  <p className="text-xs mt-1">ডেমো শিক্ষক · কোনো বাস্তব শিক্ষক তথ্য, Role পরিবর্তন বা backend action হচ্ছে না।</p>
+                </div>
+                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Preview বন্ধ করুন</button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো UI</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন Compact UI</button>
+              </div>
+            </div>
+            <TeacherDashboard currentUser={teacherPreviewUser} onNavigate={() => undefined} compactLayout={previewLayout === 'compact'} />
           </>
         )}
 
@@ -418,7 +456,7 @@ export default function App() {
         )}
 
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
-          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => handleNavigate('student-preview')} />
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => { setPreviewLayout('classic'); handleNavigate('student-preview'); }} onPreviewTeacher={() => { setPreviewLayout('classic'); handleNavigate('teacher-preview'); }} />
         )}
 
         {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
