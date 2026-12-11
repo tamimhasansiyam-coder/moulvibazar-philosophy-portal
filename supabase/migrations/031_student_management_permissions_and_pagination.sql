@@ -247,8 +247,14 @@ BEGIN
         FROM public.attendance_records AS assigned_record
         JOIN public.attendance_sessions AS assigned_session
           ON assigned_session.id = assigned_record.session_id
-        WHERE assigned_record.student_id = student_profile.id
-          AND assigned_session.creator_id = auth.uid()
+        JOIN public.class_routines AS assigned_routine
+          ON assigned_routine.course_offering_id = assigned_session.course_offering_id
+        JOIN public.teachers AS assigned_teacher
+          ON assigned_teacher.id = assigned_routine.teacher_id
+         AND assigned_teacher.profile_id = auth.uid()
+         AND assigned_teacher.is_active = TRUE
+        WHERE assigned_session.course_offering_id IS NOT NULL
+          AND assigned_record.student_id = student_profile.id
       )
     )
   FOR UPDATE;
@@ -377,8 +383,14 @@ BEGIN
           FROM public.attendance_records AS assigned_record
           JOIN public.attendance_sessions AS assigned_session
             ON assigned_session.id = assigned_record.session_id
-          WHERE assigned_record.student_id = profile.id
-            AND assigned_session.creator_id = auth.uid()
+          JOIN public.class_routines AS assigned_routine
+            ON assigned_routine.course_offering_id = assigned_session.course_offering_id
+          JOIN public.teachers AS assigned_teacher
+            ON assigned_teacher.id = assigned_routine.teacher_id
+           AND assigned_teacher.profile_id = auth.uid()
+           AND assigned_teacher.is_active = TRUE
+          WHERE assigned_session.course_offering_id IS NOT NULL
+            AND assigned_record.student_id = profile.id
         )
       )
   )
