@@ -1,0 +1,54 @@
+name: Security Function Privilege Validation
+
+on:
+  push:
+    branches:
+      - draft/production-ledger-security-reconciliation
+  pull_request:
+    branches:
+      - feat/chat-retention-time-footer
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/security-function-privilege-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-function-privileges-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  disposable-supabase:
+    name: Full migration chain and function privilege contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Start disposable local Supabase
+        run: |
+          set -euo pipefail
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+
+      - name: Apply all checked-in migrations to disposable database
+        run: |
+          set -euo pipefail
+          supabase db reset
+
+      - name: Verify trigger and role-helper function privileges
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/security_function_execute_contract.sql
+
+      - name: Stop disposable Supabase
+        if: always()
+        run: supabase stop --no-backup
