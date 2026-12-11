@@ -110,3 +110,47 @@ It does not alter function bodies, RLS policies, table grants, or data. It is te
 - [ ] Auth Site URL and Redirect URL allowlist verified in Supabase Dashboard.
 - [ ] Independent reviewer approves the migration repair plan.
 - [ ] Explicit Production approval obtained before any remote action.
+
+
+## 2026-12-11 read-only audit addendum: migrations 001–029
+
+### Direct Production evidence
+
+The remote ledger contains exactly five rows:
+- `20261210060207 / managed_course_catalog_024`
+- `20261210060215 / academic_session_management_025`
+- `20261210060224 / normalized_course_offerings_026`
+- `20261210060232 / attendance_course_offerings_027`
+- `20261210070738 / grant_admin_update_site_public_info` (the 028-equivalent entry)
+
+The Production catalog currently has these relevant verified effects:
+- Migration 029's two SELECT policies exist with the expected predicates: `Anyone can view active academic sessions` for anon/authenticated and `Authenticated staff can view all academic sessions` for authenticated.
+- Migration 016's replacement comments policy exists for anon/authenticated. The old 002/003 policy name does not exist.
+- Auth-user creation, profile role/status guard, teacher-application sync, Developer bootstrap immutability, notice-comment authorship, academic-content authorship, chat authorship, chat edit guard, offering validation, catalog-delete/identity guards and homepage-stat broadcast triggers are present.
+- Realtime publication includes notices, class routines, study materials, attendance settings, courses, attendance sessions, teacher chat sessions, class chat messages and teacher directives.
+- Both seven- and eight-argument attendance RPC overloads exist. Migration 027 revokes client EXECUTE from the seven-argument overload and grants the eight-argument offering-aware overload to authenticated; do not drop the legacy overload without dependency review.
+- The live `sync_auth_user_email_to_profile()` updates both `profiles` and `teachers`; migration 014's checked-in body updates only `profiles`. Record this as function drift, not exact equivalence.
+- The legacy `Active staff can manage courses` policy remains on `academic_sessions`; it must be reconciled with the two 029 SELECT policies and migration-035 policy state.
+
+### Git provenance and per-migration disposition
+
+| Migration | Git provenance | Evidence-based disposition |
+|---|---|---|
+| 001 | Main; imported with 002 in `6066b697` (2026-12-08). | Initial core objects now exist in evolved form. No ledger proof; later changes are extensive. Baseline not individually proven applied. |
+| 002 | Same import commit as 001. | RLS enabled, but original policies were replaced/narrowed by later migrations. Superseded/modified; not a current-state replay candidate. |
+| 003 | Not on Main; recovered from `supabase-auth-security-phase1`, commit `bb8070f` (2026-12-09). | Verification-only DO block. Auth trigger and profile guard exist; old comments policy is superseded by 016. Do not add to Main or mark applied based on this evidence. |
+| 004–014 | Introduced in Auth batch commit `d571e58` (2026-12-09). | Teacher directory, settings, role hierarchy, teacher applications, profile hardening, bootstrap state, site info and self-service profile effects exist in evolved form. Exact historical application is not proven by the batch commit. 005's settings row origin is unproven. 006/007/012 are superseded by later role/privacy changes. 014 has the email-sync function drift noted above. |
+| 015 | Main; multi-commit hardening sequence on 2026-12-09; current file blob `726557b8`. | Designated Developer binding, bootstrap immutability, role helpers, profile guard and restrictive privacy policy exist. Strong evolved object match; complete body/provenance comparison remains open. |
+| 016 | `53f5c7f2` (2026-12-09, PR #18). | Notices/comments persistence and author metadata trigger exist. Its public comments policy intentionally supersedes the old policy checked by 003. |
+| 017 | `7a0830fd` (2026-12-09). | Attendance RPC exists in legacy seven-argument and current eight-argument forms; later modified by 027. |
+| 018 | `a0a9ea8b` (2026-12-09). | Academic-content author function/triggers exist; later offering-validation changes extend them. |
+| 019 | `32a9acaa` (2026-12-09, PR #23). | Chat sessions/messages/directives/inquiries, RLS policies, grants and author metadata triggers exist. |
+| 020 | `accbd6ef` and `670c2a21` (2026-12-09). | Aggregate stats RPC, broadcast function/triggers and publication membership exist. Preserve anon EXECUTE on the public aggregate RPC. |
+| 021 | `a56c77e1` (2026-12-09). | Chat tables are in Realtime publication; RLS is enabled and anon SELECT is absent. |
+| 022 | `87183e6f` (2026-12-09). | edited_at, own-message UPDATE policy and guard trigger/function exist. |
+| 023 | `e5868b2c` (2026-12-09). | delete_chat_session(uuid) exists with authenticated access. |
+| 024–027 | Consolidated academic catalog commit `28a5a42e` (2026-12-10). | Matching ledger entries and core catalog/session/offering/attendance effects exist. Exact full body and data-effect equality still requires schema-only snapshot comparison. |
+| 028 | `9a0e5593` (2026-12-10). | Authenticated UPDATE grant exists; ledger row uses a different but corresponding name. Confirm exact version/file mapping from deployment records. |
+| 029 | Same commit `9a0e5593`. | Both expected read policies and predicates exist, but no ledger row. Live policy state does not prove migration execution. |
+
+**Important:** This is a structural/provenance audit, not yet a complete cryptographic or semantic schema snapshot comparison. Object presence does not prove migration execution; no missing ledger row is to be repaired from this table alone. Migrations 001–023 and 029 remain unresolved for ledger purposes pending exact function/constraint/grant/data-effect comparison and independent review.
