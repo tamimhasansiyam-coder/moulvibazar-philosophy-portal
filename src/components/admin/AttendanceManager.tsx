@@ -421,7 +421,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               setMessage(null);
               setMode('create');
             }}
-            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === 'create'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -433,7 +433,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           <button
             type="button"
             onClick={() => setMode('list')}
-            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === 'list'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -445,7 +445,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           {canManageHistoricalAttendance && <button
             type="button"
             onClick={() => { setMode('audit'); void handleLoadAuditEvents(false); }}
-            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === 'audit'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
