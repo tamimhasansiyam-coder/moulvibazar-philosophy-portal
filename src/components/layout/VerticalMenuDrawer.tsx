@@ -206,8 +206,9 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
       />
 
       {/* Slide-out Drawer Panel (Right-side triggered by 3-dot) */}
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white dark:bg-stone-900 shadow-2xl flex flex-col border-l border-stone-200 dark:border-stone-700 animate-in slide-in-from-right duration-200">
+      <div className="fixed inset-0 flex items-end justify-end sm:items-stretch sm:justify-end sm:pl-10">
+        <div className="w-full max-w-none max-h-[90dvh] rounded-t-3xl sm:rounded-none sm:w-screen sm:max-w-md sm:max-h-none bg-white dark:bg-stone-900 shadow-2xl flex flex-col border-t sm:border-t-0 sm:border-l border-stone-200 dark:border-stone-700 animate-in slide-in-from-bottom sm:slide-in-from-right duration-200 overflow-hidden">
+          <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-stone-300 dark:bg-stone-600 sm:hidden" aria-hidden="true" />
           {/* Drawer Header */}
           <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3">
@@ -272,7 +273,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* Drawer Scrollable Navigation Items */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-6">
             {/* General Navigation */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2 px-2">
@@ -577,7 +578,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* Compact color mode selector */}
-          <div className="px-4 py-3 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
+          <div className="shrink-0 px-4 py-3 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
             <div className="flex items-center justify-between gap-3 mb-2">
               <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">রঙের মোড</span>
               <span className="text-[10px] text-stone-400">Display</span>
@@ -597,7 +598,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* Drawer Footer Actions */}
-          <div className="p-4 bg-stone-50 dark:bg-stone-900 border-t border-stone-200 dark:border-stone-700 space-y-2">
+          <div className="shrink-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-stone-50 dark:bg-stone-900 border-t border-stone-200 dark:border-stone-700 space-y-2">
             {currentUser ? (
               <button
                 type="button"

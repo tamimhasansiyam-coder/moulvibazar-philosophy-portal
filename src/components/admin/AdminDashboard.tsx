@@ -130,10 +130,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
       {/* Top Welcome Banner */}
-      <div className="bg-gradient-to-r from-emerald-900 to-teal-950 text-white rounded-xl p-5 sm:p-6 shadow-sm border border-emerald-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
+      <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white rounded-2xl p-5 sm:p-6 shadow-sm border border-emerald-800 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center overflow-hidden">
+        <div className="space-y-2 lg:col-span-8">
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
             <ShieldCheck className="w-4 h-4" />
             <span>মৌলভীবাজার সরকারি কলেজ · বিভাগীয় প্রশাসন</span>
@@ -173,11 +173,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Quick Action Buttons */}
-        <div className="flex flex-wrap gap-2.5 shrink-0">
+        <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:col-span-4 lg:items-stretch">
           <button
             type="button"
             onClick={() => onNavigate('admin-attendance')}
-            className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full justify-center py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <UserCheck className="w-4 h-4" />
             <span>হাজিরা গ্রহণ করুন</span>
@@ -185,7 +185,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('admin-reports')}
-            className="py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-xs rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full justify-center py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-xs rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <FileText className="w-4 h-4" />
             <span>উপস্থিতি রিপোর্ট</span>
@@ -196,7 +196,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {dataError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">ড্যাশবোর্ডের লাইভ তথ্য লোড হয়নি: {dataError}</div>}
 
       {/* Primary Statistics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
         {/* Total Students */}
         <div className="p-4 bg-white rounded-xl border border-stone-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
@@ -212,7 +212,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Attendance Sessions */}
-        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+        <div className="p-4 bg-white rounded-xl border border-stone-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
             <span>হাজিরা অধিবেশন</span>
             <Calendar className="w-4 h-4 text-emerald-700" />
@@ -226,7 +226,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Overall Department Attendance Average */}
-        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+        <div className="lg:col-span-2 p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-800 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
             <span>গড় বিভাগীয় উপস্থিতি</span>
             <TrendingUp className="w-4 h-4 text-emerald-700" />
@@ -240,7 +240,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Active Notices & Courses */}
-        <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+        <div className="p-4 bg-white rounded-xl border border-stone-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
             <span>নোটিশ ও স্টাডি ম্যাটেরিয়াল</span>
             <Bell className="w-4 h-4 text-emerald-700" />
@@ -315,7 +315,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Audit Logs */}
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 space-y-4">
+          <div className="bg-white rounded-xl border border-stone-200 shadow-xs p-4 space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h2 className="text-base font-bold text-stone-900 font-serif-bn flex items-center gap-2">
                 <Activity className="w-4 h-4 text-emerald-800" />

@@ -167,9 +167,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const isBelowThreshold = settings && stats.totalClasses > 0 ? stats.attendancePercentage < settings.min_attendance_threshold : false;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
       {/* Student Profile Card */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs">
+      <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-emerald-800 text-white flex items-center justify-center font-bold text-2xl font-serif-bn shadow-md">
@@ -333,9 +333,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       {attendanceLoading && <div className="p-4 rounded-xl bg-stone-50 text-stone-600 text-xs">Supabase থেকে উপস্থিতির তথ্য লোড হচ্ছে...</div>}
 
       {/* Attendance Big Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
         {/* Attendance Percentage */}
-        <div className={`p-6 rounded-2xl border shadow-xs ${
+        <div className={`lg:col-span-2 p-5 rounded-xl border shadow-xs ${
           isBelowThreshold 
             ? 'bg-rose-50/50 border-rose-200' 
             : 'bg-emerald-50/50 border-emerald-200'
@@ -371,7 +371,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Present Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className="p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">উপস্থিত ক্লাস</span>
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -387,7 +387,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Late Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className="p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">দেরিতে উপস্থিতি</span>
             <Clock className="w-5 h-5 text-amber-600" />
@@ -403,7 +403,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Absent Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className="p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">অনুপস্থিত ক্লাস</span>
             <AlertTriangle className="w-5 h-5 text-rose-600" />
@@ -429,7 +429,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       </div>
 
       {/* Grid: Attendance Breakdown & Recent Logs */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column: Recent Class Attendance Records (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between border-b border-stone-200 pb-2">
