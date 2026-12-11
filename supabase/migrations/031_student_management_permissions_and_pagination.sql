@@ -1,4 +1,4 @@
--- Allow active teachers to manage student records only through scoped RPCs,
+-- Allow active teachers to view the full student directory and manage records through guarded RPCs,
 -- while keeping direct profile-table access and privileged account changes protected.
 -- Add a bounded, server-side student page with attendance aggregates so the UI
 -- never downloads the entire attendance history for every student.
@@ -170,7 +170,7 @@ DECLARE
   safe_offset INTEGER := GREATEST(COALESCE(p_offset, 0), 0);
 BEGIN
   IF public.current_user_role() IS NULL
-     OR public.current_user_role() NOT IN ('department_admin', 'super_admin') THEN
+     OR public.current_user_role() NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view the attendance student roster.';
   END IF;
 
@@ -385,29 +385,8 @@ BEGIN
         OR COALESCE(profile.reg_number, '') ILIKE '%' || BTRIM(p_search) || '%')
       AND (NULLIF(BTRIM(p_session), '') IS NULL OR profile.session = BTRIM(p_session))
       AND (NULLIF(BTRIM(p_year), '') IS NULL OR profile.semester = BTRIM(p_year))
-      AND (
-        actor_role <> 'teacher'
-        OR EXISTS (
-          SELECT 1
-          FROM public.class_routines AS assigned_routine
-          JOIN public.teachers AS assigned_teacher
-            ON assigned_teacher.id = assigned_routine.teacher_id
-           AND assigned_teacher.profile_id = auth.uid()
-           AND assigned_teacher.is_active = TRUE
-          JOIN public.course_offerings AS assigned_offering
-            ON assigned_offering.id = assigned_routine.course_offering_id
-          JOIN public.academic_sessions AS assigned_session
-            ON assigned_session.id = assigned_offering.academic_session_id
-          WHERE assigned_session.session_name = profile.session
-            AND CASE assigned_offering.year
-              WHEN 1 THEN '১ম বর্ষ'
-              WHEN 2 THEN '২য় বর্ষ'
-              WHEN 3 THEN '৩য় বর্ষ'
-              WHEN 4 THEN '৪র্থ বর্ষ'
-              ELSE NULL
-            END = profile.semester
-        )
-      )
+      -- All active teachers can view the full student directory so staff can
+      -- cover student-management work when a colleague is absent.
   )
   SELECT
     student.id,
@@ -491,7 +470,7 @@ GRANT EXECUTE ON FUNCTION public.get_student_management_page(TEXT, TEXT, TEXT, I
   TO authenticated;
 
 COMMENT ON FUNCTION public.get_student_management_page(TEXT, TEXT, TEXT, INTEGER, INTEGER)
-  IS 'Returns a bounded, server-paginated student list with attendance aggregates and all student/guardian phone contact fields for authorized staff; teacher rows remain limited to assigned course offerings. Guardian email is not collected or returned.';
+  IS 'Returns a bounded, server-paginated student list with attendance aggregates and all student/guardian phone contact fields for authorized staff; all active teachers can view the department-wide student directory. Guardian email is not collected or returned.';
 
 
 -- RLS controls which rows a teacher may update. This trigger additionally
