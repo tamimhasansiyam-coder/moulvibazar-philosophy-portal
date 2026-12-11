@@ -122,14 +122,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
     finally { setSaving(false); }
   };
 
-  const offeringAction = async (action: 'archive' | 'restore' | 'delete', offering: CourseOffering) => {
-    const message = action === 'archive' ? 'এই কোর্স অফারিং আর্কাইভ করবেন?'
-      : action === 'restore' ? 'এই কোর্স অফারিং আবার সক্রিয় করবেন?'
-      : 'এই অফারিং স্থায়ীভাবে মুছবেন? কোনো হাজিরা, রুটিন বা ম্যাটেরিয়াল যুক্ত থাকলে মুছতে দেওয়া হবে না।';
-    if (!window.confirm(message)) return;
-    try { await manageCourseOffering({ action, offeringId: offering.id }); await refresh(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'অফারিংয়ের অবস্থা পরিবর্তন করা যায়নি।'); }
-  };
+
 
   const isStaff = ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '');
   const visibleCourses = courses.filter((course) => showArchived ? course.is_active === false : course.is_active !== false);
