@@ -92,7 +92,7 @@ GRANT EXECUTE ON FUNCTION public.get_attendance_session_summaries(UUID[])
 CREATE OR REPLACE FUNCTION public.guard_attendance_session_write()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path TO public, pg_temp
 AS $function$
 DECLARE
@@ -166,7 +166,7 @@ CREATE TRIGGER attendance_sessions_guard_write
 CREATE OR REPLACE FUNCTION public.guard_attendance_record_write()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path TO public, pg_temp
 AS $function$
 DECLARE
