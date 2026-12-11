@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - draft/production-ledger-security-reconciliation
+      - draft/migration-035-repair-forward-plan
   pull_request:
     branches:
       - feat/chat-retention-time-footer
+      - draft/production-ledger-security-reconciliation
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -119,6 +121,36 @@ jobs:
         run: |
           set -euo pipefail
           supabase db query -f supabase/tests/security_policy_optimization.sql
+
+
+      - name: Install PostgreSQL client for multi-statement SQL tests
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+
+      - name: Install synthetic Migration 035 Production drift
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/migration_035_production_drift_fixture.sql
+
+      - name: Replay migration 035 against synthetic drift
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/035_initialize_department_settings_and_session_years.sql
+
+      - name: Verify repaired Migration 035 authorization contract
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/migration_035_security_contract.sql
 
       - name: Verify teacher attendance permissions and audit trail
         run: |
