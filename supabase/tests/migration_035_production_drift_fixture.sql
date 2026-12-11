@@ -50,6 +50,11 @@ DROP POLICY IF EXISTS "Applicants and admins view non-private teacher applicatio
 DROP POLICY IF EXISTS "Department admins manage non-private teachers and developer man"
   ON public.teachers;
 
+-- The clean-chain copy of the public teacher-directory read policy also
+-- conflicts with the migration's first CREATE POLICY during replay.
+DROP POLICY IF EXISTS "Public can view active non-private teachers"
+  ON public.teachers;
+
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
