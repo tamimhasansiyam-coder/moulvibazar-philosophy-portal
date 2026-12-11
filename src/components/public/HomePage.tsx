@@ -119,11 +119,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="space-y-12 pb-12">
       {/* Hero Banner Section */}
-      <section className="relative bg-gradient-to-b from-stone-900 to-stone-800 text-white py-14 px-4 sm:px-6 overflow-hidden border-b border-stone-700">
+      <section className="relative bg-gradient-to-b from-stone-900 to-stone-800 text-white py-10 sm:py-12 px-4 sm:px-6 overflow-hidden border-b border-stone-700">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
         
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-8 space-y-4">
               <div className="space-y-1">
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold font-serif-bn leading-tight tracking-tight text-emerald-300">দর্শন বিভাগ</h1>
@@ -158,7 +158,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {/* Quick Department Facts Card */}
-            <div className="lg:col-span-4 bg-stone-800/90 border border-stone-700 p-5 rounded-xl shadow-lg space-y-4 text-xs">
+            <div className="lg:col-span-4 bg-stone-800/90 border border-stone-700 p-4 rounded-xl shadow-md space-y-3 text-xs">
               <h3 className="text-sm font-semibold text-emerald-400 font-serif-bn border-b border-stone-700 pb-2 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4" />
                 <span>বিভাগীয় সারসংক্ষেপ</span>
@@ -361,7 +361,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* About Department Section */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="bg-stone-100/80 rounded-2xl p-6 sm:p-8 border border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div className="bg-stone-100/80 rounded-xl p-5 sm:p-6 border border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900">
               মৌলভীবাজার সরকারি কলেজ দর্শন বিভাগ সম্পর্কে
@@ -369,7 +369,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
               মৌলভীবাজার সরকারি কলেজ সিলেট বিভাগের অন্যতম প্রাচীন ও গৌরবোজ্জ্বল সরকারি উচ্চশিক্ষা প্রতিষ্ঠান। দর্শন বিভাগে স্নাতক (সম্মান) ও স্নাতকোত্তর শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের কারিকুলাম অনুযায়ী মানসম্মত পাঠদান নিশ্চিত করা হয়। বিভাগটি যুক্তিবোধ, মুক্তচিন্তা ও নৈতিক চরিত্র গঠনের ব্রত নিয়ে শিক্ষার্থীদের মেধা বিকাশে নিরবচ্ছিন্ন ভূমিকা পালন করছে।
             </p>
-            <div className="pt-2 flex flex-wrap gap-4 text-xs text-stone-600 font-medium">
+            <div className="pt-2 flex flex-wrap gap-3 text-xs text-stone-600 font-medium">
               <span className="flex items-center gap-1.5">
                 <CheckCircle className="w-4 h-4 text-emerald-600" />
                 স্নাতক (সম্মান) ৪ বছর মেয়াদি কোর্স
