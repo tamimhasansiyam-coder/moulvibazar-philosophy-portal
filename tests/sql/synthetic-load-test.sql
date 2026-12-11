@@ -333,9 +333,9 @@ BEGIN
   END IF;
 
   DELETE FROM public.attendance_sessions WHERE id = teacher_session_id;
-  DELETE FROM public.class_routines
-  WHERE teacher_id = teacher_directory_id
-    AND course_offering_id = load_offering_id;
+  DELETE FROM public.class_routines AS routine
+  WHERE routine.teacher_id = teacher_directory_id
+    AND routine.course_offering_id = load_offering_id;
   DELETE FROM public.teachers WHERE id = teacher_directory_id;
   DELETE FROM public.audit_logs WHERE actor_id = teacher_id;
   DELETE FROM auth.users WHERE id = teacher_id;
