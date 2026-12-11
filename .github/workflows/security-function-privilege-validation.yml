@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - draft/production-ledger-security-reconciliation
+      - draft/migration-035-repair-forward-plan
   pull_request:
     branches:
       - feat/chat-retention-time-footer
