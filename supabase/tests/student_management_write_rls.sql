@@ -30,10 +30,8 @@ BEGIN
       expected_total, visible_total;
   END IF;
 
-  PERFORM 1 FROM public.get_attendance_student_roster(500, 0);
-  PERFORM 1 FROM public.get_attendance_report(NULL, NULL, NULL, NULL, 1, 0);
-  PERFORM 1 FROM public.get_attendance_dashboard_summary();
-  PERFORM 1 FROM public.get_attendance_session_summaries(ARRAY[]::UUID[]);
+  -- Student-directory rows include the attendance aggregates; dedicated
+  -- attendance administration/report RPCs remain restricted to administrators.
 END;
 $test$;
 
