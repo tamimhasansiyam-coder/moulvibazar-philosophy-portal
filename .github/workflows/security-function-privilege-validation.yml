@@ -89,10 +89,21 @@ jobs:
           print("Injected synthetic Developer fixture into the runner workspace only.")
           PY
 
+      - name: Configure isolated CI database port
+        run: |
+          set -euo pipefail
+          mkdir -p supabase
+          cat > supabase/config.toml <<'TOML'
+          project_id = "moulvibazar-philosophy-portal-ci"
+
+          [db]
+          port = 54323
+          TOML
+
       - name: Start disposable local Supabase
         run: |
           set -euo pipefail
-          supabase start --db-port 54323 -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
 
       - name: Apply all checked-in migrations to disposable database
         run: |
