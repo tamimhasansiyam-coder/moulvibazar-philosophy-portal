@@ -141,6 +141,9 @@ BEGIN
 END;
 $function$;
 
+-- Teacher scope is derived from assigned class routines: the attendance record must
+-- belong to a course offering linked to a routine whose teacher directory row maps
+-- to auth.uid(). Legacy attendance sessions without an offering do not grant access.
 -- Teachers and administrators update students through this narrowly scoped
 -- SECURITY DEFINER RPC. Teachers do not receive direct SELECT/UPDATE access to
 -- other profiles, and this function never accepts email, address, role, or department.
