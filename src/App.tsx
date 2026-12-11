@@ -209,7 +209,7 @@ export default function App() {
       return;
     }
     if (['course-management', 'session-management'].includes(view) &&
-        !['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+        !['department_admin', 'super_admin'].includes(currentUser?.role || '')) {
       setCurrentView('home');
       return;
     }
@@ -325,11 +325,11 @@ export default function App() {
           />
         )}
 
-        {currentView === 'course-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
+        {currentView === 'course-management' && currentUser && ['department_admin', 'super_admin'].includes(currentUser.role) && (
           <CourseManagement currentUser={currentUser} />
         )}
 
-        {currentView === 'session-management' && currentUser && ['teacher', 'department_admin', 'super_admin'].includes(currentUser.role) && (
+        {currentView === 'session-management' && currentUser && ['department_admin', 'super_admin'].includes(currentUser.role) && (
           <AcademicSessionManagement />
         )}
 
