@@ -15,7 +15,7 @@ import {
 } from '../../lib/chat/repository';
 import { UserProfile, TeacherDirective, TeacherChatSession, ClassChatMessage } from '../../types';
 import { 
-  formatBengaliDateTime, 
+  formatChatDateTime, 
   toBengaliNumber 
 } from '../../lib/utils/bengali';
 import { 
@@ -576,7 +576,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                               </span>
                             )}
                             <span>·</span>
-                            <span>{formatBengaliDateTime(msg.created_at)}</span>
+                            <span>{formatChatDateTime(msg.created_at)}</span>
                           </div>
 
                           <div
