@@ -117,12 +117,45 @@ BEGIN
     RAISE EXCEPTION 'Teacher submission for a student outside the offering cohort was not denied.';
   END IF;
 
+  blocked := FALSE;
+  BEGIN
+    PERFORM public.save_attendance_session(
+      NULL, DATE '2099-01-07',
+      '00000000-0000-4000-8000-000000000386',
+      'CI Attendance Test Course', '১ম বর্ষ', '09:00',
+      '[{"student_id":"00000000-0000-4000-8000-000000000383","status":"present"},{"student_id":"00000000-0000-4000-8000-000000000383","status":"absent"}]'::jsonb,
+      '00000000-0000-4000-8000-000000000387'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    blocked := position('unique student records' IN SQLERRM) > 0;
+  END;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'Duplicate student attendance rows were not rejected.';
+  END IF;
+
   UPDATE public.attendance_sessions
   SET start_time = '10:00'
   WHERE id = saved_id;
   GET DIAGNOSTICS affected = ROW_COUNT;
   IF affected <> 0 THEN
     RAISE EXCEPTION 'Teacher directly updated a historical attendance session.';
+  END IF;
+
+  UPDATE public.attendance_records
+  SET status = 'absent'
+  WHERE session_id = saved_id
+    AND student_id = '00000000-0000-4000-8000-000000000383';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN
+    RAISE EXCEPTION 'Teacher directly updated a historical attendance record.';
+  END IF;
+
+  DELETE FROM public.attendance_records
+  WHERE session_id = saved_id
+    AND student_id = '00000000-0000-4000-8000-000000000383';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN
+    RAISE EXCEPTION 'Teacher directly deleted a historical attendance record.';
   END IF;
 
   DELETE FROM public.attendance_sessions WHERE id = saved_id;
