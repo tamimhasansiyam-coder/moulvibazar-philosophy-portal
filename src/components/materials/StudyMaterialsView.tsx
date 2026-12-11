@@ -185,7 +185,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
+            className="inline-flex min-h-11 self-center items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ম্যাটেরিয়াল আপলোড করুন</span>
@@ -264,7 +264,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                   </button>
 
                   {isAdmin && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex w-full items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(item)}
