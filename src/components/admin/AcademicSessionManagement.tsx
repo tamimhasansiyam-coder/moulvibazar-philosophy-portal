@@ -49,7 +49,7 @@ export const AcademicSessionManagement: React.FC = () => {
     if (!supabase) return;
     const message = kind === 'delete'
       ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
-      : kind === 'archive' ? 'সেশনটি Archive করবেন? পুরোনো রেকর্ড অক্ষত থাকবে।' : 'সেশনটি আবার সক্রিয় করবেন?';
+      : kind === 'archive' ? 'Archive this session? Existing records will be preserved.' : 'Restore this session?';
     if (!window.confirm(message)) return;
     try {
       const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: item.id });
@@ -66,7 +66,7 @@ export const AcademicSessionManagement: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-stone-900">সেশন ব্যবস্থাপনা</h2>
-          <p className="text-xs text-stone-500 mt-1">জাতীয় বিশ্ববিদ্যালয়ের শিক্ষাবর্ষ ও সেশন যোগ, সম্পাদনা, আর্কাইভ এবং মুছে ফেলুন।</p>
+          <p className="text-xs text-stone-500 mt-1">Manage academic years and sessions.</p>
         </div>
         <button type="button" onClick={() => setShowArchived(v => !v)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/50">
           {showArchived ? 'View Active Sessions' : 'View Archived Sessions'}
@@ -77,7 +77,7 @@ export const AcademicSessionManagement: React.FC = () => {
         <input required maxLength={40} value={name} onChange={e => setName(e.target.value)}
           placeholder="যেমন: ২০২৩-২০২৪" className="flex-1 rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
         <button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">
-          <Save className="w-4 h-4" /> {saving ? 'Saving...' : editingId ? 'Save Changes' : 'নতুন সেশন যোগ'}
+          <Save className="w-4 h-4" /> {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Session'}
         </button>
         {editingId && <button type="button" onClick={() => { setEditingId(null); setName(''); }} className="rounded-lg border border-stone-300 px-3 py-2 text-xs"><X className="inline w-4 h-4" /> Cancel</button>}
       </form>
