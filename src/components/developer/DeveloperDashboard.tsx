@@ -6,9 +6,10 @@ interface DeveloperDashboardProps {
   currentUser: UserProfile;
   onNavigate: (view: string) => void;
   onPreviewStudent: () => void;
+  onPreviewTeacher: () => void;
 }
 
-export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentUser, onNavigate, onPreviewStudent }) => (
+export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentUser, onNavigate, onPreviewStudent, onPreviewTeacher }) => (
   <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
     <div className="rounded-2xl bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
       <div className="flex items-center gap-3 mb-4">
@@ -40,9 +41,14 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">SAFE · READ-ONLY</span>
       </div>
       <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ড্যাশবোর্ডের নমুনা UI দেখুন। Preview-তে বাস্তব শিক্ষার্থী রেকর্ড লোড হবে না এবং প্রোফাইল সম্পাদনা বা database write বন্ধ থাকবে।</p>
-      <button type="button" onClick={onPreviewStudent} className="w-full sm:w-auto rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900 flex items-center justify-center gap-2">
-        <Eye className="w-4 h-4" /> শিক্ষার্থী ড্যাশবোর্ড Preview করুন
-      </button>
+      <div className="grid sm:grid-cols-2 gap-2">
+        <button type="button" onClick={onPreviewStudent} className="w-full rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900 flex items-center justify-center gap-2">
+          <Eye className="w-4 h-4" /> শিক্ষার্থী প্যানেল Preview
+        </button>
+        <button type="button" onClick={onPreviewTeacher} className="w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 flex items-center justify-center gap-2">
+          <Eye className="w-4 h-4" /> শিক্ষক প্যানেল Preview
+        </button>
+      </div>
     </section>
 
     <section className="space-y-3">
