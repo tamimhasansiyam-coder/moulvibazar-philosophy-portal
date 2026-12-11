@@ -239,7 +239,7 @@ BEGIN
 
   INSERT INTO public.attendance_sessions (
     class_date, course_id, course_title, semester, start_time,
-    creator_id, late_credit_rule
+    creator_id, late_credit_rule, course_offering_id
   ) VALUES (
     DATE '2026-12-01', load_course_id, 'Teacher Scope Test Session',
     '১ম বর্ষ', '11:00', developer_id, 0.50, load_offering_id
