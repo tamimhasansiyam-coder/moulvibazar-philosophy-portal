@@ -5,9 +5,14 @@ BEGIN;
 -- Stable synthetic identities and isolated academic catalog.
 -- Academic session must exist before synthetic student Auth users are created:
 -- migration 035 validates student session/year in the trusted Auth trigger.
+-- Seed the catalog as the disposable database owner, bypassing the production-facing
+-- Department Admin trigger only for this synthetic fixture. Restore triggers before
+-- creating Auth users or exercising any authenticated attendance path.
+SET LOCAL session_replication_role = replica;
 INSERT INTO public.academic_sessions (id, session_name, is_active, available_years)
 VALUES ('00000000-0000-4000-8000-000000000385','2099-2099-CI-ATTENDANCE',TRUE,ARRAY[1,2,3,4]::SMALLINT[])
 ON CONFLICT (id) DO UPDATE SET is_active = TRUE, available_years = ARRAY[1,2,3,4]::SMALLINT[];
+SET LOCAL session_replication_role = origin;
 
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
