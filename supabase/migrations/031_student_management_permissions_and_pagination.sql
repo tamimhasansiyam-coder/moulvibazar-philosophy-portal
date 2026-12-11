@@ -240,6 +240,17 @@ BEGIN
   WHERE id = p_student_id
     AND role = 'student'
     AND status IS DISTINCT FROM 'pending'
+    AND (
+      actor_role <> 'teacher'
+      OR EXISTS (
+        SELECT 1
+        FROM public.attendance_records AS assigned_record
+        JOIN public.attendance_sessions AS assigned_session
+          ON assigned_session.id = assigned_record.session_id
+        WHERE assigned_record.student_id = public.profiles.id
+          AND assigned_session.creator_id = auth.uid()
+      )
+    )
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -253,8 +264,8 @@ BEGIN
     CASE WHEN old_student.session IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_session, '')), '') THEN 'session' END,
     CASE WHEN old_student.batch IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_batch, '')), '') THEN 'batch' END,
     CASE WHEN old_student.semester IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_year, '')), '') THEN 'year' END,
-    CASE WHEN old_student.phone IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_phone, '')), '') THEN 'phone' END,
-    CASE WHEN old_student.guardian_phone IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), '') THEN 'guardian_phone' END,
+    CASE WHEN actor_role <> 'teacher' AND old_student.phone IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_phone, '')), '') THEN 'phone' END,
+    CASE WHEN actor_role <> 'teacher' AND old_student.guardian_phone IS DISTINCT FROM NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), '') THEN 'guardian_phone' END,
     CASE WHEN old_student.status IS DISTINCT FROM p_status THEN 'status' END
   ], NULL);
 
@@ -270,8 +281,8 @@ BEGIN
     session = NULLIF(BTRIM(COALESCE(p_session, '')), ''),
     batch = NULLIF(BTRIM(COALESCE(p_batch, '')), ''),
     semester = NULLIF(BTRIM(COALESCE(p_year, '')), ''),
-    phone = NULLIF(BTRIM(COALESCE(p_phone, '')), ''),
-    guardian_phone = NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), ''),
+    phone = CASE WHEN actor_role <> 'teacher' THEN NULLIF(BTRIM(COALESCE(p_phone, '')), '') ELSE phone END,
+    guardian_phone = CASE WHEN actor_role <> 'teacher' THEN NULLIF(BTRIM(COALESCE(p_guardian_phone, '')), '') ELSE guardian_phone END,
     status = p_status,
     updated_at = NOW()
   WHERE id = p_student_id;
@@ -339,8 +350,11 @@ STABLE
 SECURITY DEFINER
 SET search_path TO public, pg_temp
 AS $function$
+DECLARE
+  actor_role TEXT;
 BEGIN
-  IF public.current_user_role() IS NULL OR public.current_user_role() NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  actor_role := public.current_user_role();
+  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view student management data.';
   END IF;
 
@@ -356,6 +370,17 @@ BEGIN
         OR COALESCE(profile.reg_number, '') ILIKE '%' || BTRIM(p_search) || '%')
       AND (NULLIF(BTRIM(p_session), '') IS NULL OR profile.session = BTRIM(p_session))
       AND (NULLIF(BTRIM(p_year), '') IS NULL OR profile.semester = BTRIM(p_year))
+      AND (
+        actor_role <> 'teacher'
+        OR EXISTS (
+          SELECT 1
+          FROM public.attendance_records AS assigned_record
+          JOIN public.attendance_sessions AS assigned_session
+            ON assigned_session.id = assigned_record.session_id
+          WHERE assigned_record.student_id = profile.id
+            AND assigned_session.creator_id = auth.uid()
+        )
+      )
   )
   SELECT
     student.id,
@@ -366,9 +391,9 @@ BEGIN
     student.batch,
     student.semester,
     student.department,
-    student.email,
-    student.phone,
-    student.guardian_phone,
+    CASE WHEN actor_role IN ('department_admin', 'super_admin') THEN student.email ELSE NULL END,
+    CASE WHEN actor_role IN ('department_admin', 'super_admin') THEN student.phone ELSE NULL END,
+    CASE WHEN actor_role IN ('department_admin', 'super_admin') THEN student.guardian_phone ELSE NULL END,
     student.role,
     student.status,
     student.created_at,
