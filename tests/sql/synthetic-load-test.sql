@@ -5,6 +5,8 @@ DECLARE
   developer_id UUID;
   load_session_id UUID;
   load_course_id UUID;
+  teacher_id UUID;
+  teacher_session_id UUID;
   student_rows BIGINT;
   total_rows BIGINT;
   session_rows BIGINT;
@@ -175,6 +177,130 @@ BEGIN
     RAISE EXCEPTION 'Attendance session summaries mismatch: sessions %, records %.',
       session_rows, total_rows;
   END IF;
+
+  -- Verify teacher student-management privacy and ownership boundaries.
+  INSERT INTO auth.users (
+    id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  ) VALUES (
+    gen_random_uuid(), 'authenticated', 'authenticated',
+    'teacher-scope-test@local.test', '', now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"full_name":"Teacher Scope Test","account_type":"teacher","designation":"Lecturer","academic_qualification":"M.A.","phone":"+8801700000099"}'::jsonb,
+    now(), now()
+  )
+  RETURNING id INTO teacher_id;
+
+  UPDATE public.profiles
+  SET status = 'active'
+  WHERE id = teacher_id AND role = 'teacher';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Synthetic teacher profile was not created or activated.';
+  END IF;
+
+  INSERT INTO public.attendance_sessions (
+    class_date, course_id, course_title, semester, start_time,
+    creator_id, late_credit_rule
+  ) VALUES (
+    DATE '2026-12-01', load_course_id, 'Teacher Scope Test Session',
+    '১ম বর্ষ', '11:00', teacher_id, 0.50
+  )
+  RETURNING id INTO teacher_session_id;
+
+  INSERT INTO public.attendance_records (session_id, student_id, status, recorded_by)
+  SELECT teacher_session_id, id, 'present', teacher_id
+  FROM public.profiles
+  WHERE email = 'load-0001@local.test' AND role = 'student';
+
+  PERFORM set_config('request.jwt.claim.sub', teacher_id::text, TRUE);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
+  SET LOCAL ROLE authenticated;
+
+  DO $teacher_scope$
+  DECLARE
+    visible_rows INTEGER;
+    visible_contacts INTEGER;
+    allowed_student UUID;
+    denied_student UUID;
+    original_phone TEXT;
+    original_guardian_phone TEXT;
+    blocked BOOLEAN := FALSE;
+    error_message TEXT;
+  BEGIN
+    SELECT count(*), count(*) FILTER (
+      WHERE email IS NOT NULL OR phone IS NOT NULL OR guardian_phone IS NOT NULL
+    ), min(id)
+    INTO visible_rows, visible_contacts, allowed_student
+    FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
+
+    IF visible_rows <> 1 OR visible_contacts <> 0 OR allowed_student IS NULL THEN
+      RAISE EXCEPTION 'Teacher roster privacy/scope failed: rows %, exposed contacts %.',
+        visible_rows, visible_contacts;
+    END IF;
+
+    SELECT id INTO denied_student
+    FROM public.profiles
+    WHERE email = 'load-0002@local.test' AND role = 'student';
+
+    SELECT phone, guardian_phone INTO original_phone, original_guardian_phone
+    FROM public.profiles WHERE id = allowed_student;
+
+    PERFORM public.update_student_profile(
+      allowed_student, 'Load Student 0001', 'LOAD-0001', 'LOAD-REG-0001',
+      'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
+      '+8801999999991', '+8801888888881', 'inactive'
+    );
+    PERFORM public.update_student_profile(
+      allowed_student, 'Load Student 0001', 'LOAD-0001', 'LOAD-REG-0001',
+      'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
+      '+8801999999991', '+8801888888881', 'active'
+    );
+
+    BEGIN
+      PERFORM public.update_student_profile(
+        denied_student, 'Unauthorized Change', 'LOAD-0002', 'LOAD-REG-0002',
+        'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
+        '', '', 'inactive'
+      );
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+      blocked := error_message LIKE 'Student account was not found or is not eligible for staff management.%';
+    END;
+
+    IF NOT blocked THEN
+      RAISE EXCEPTION 'Teacher unexpectedly updated a student outside their attendance roster.';
+    END IF;
+
+    IF (SELECT phone FROM public.profiles WHERE id = allowed_student) IS DISTINCT FROM original_phone
+       OR (SELECT guardian_phone FROM public.profiles WHERE id = allowed_student) IS DISTINCT FROM original_guardian_phone THEN
+      RAISE EXCEPTION 'Teacher update unexpectedly changed private contact fields.';
+    END IF;
+  END;
+  $teacher_scope$;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', developer_id::text, TRUE);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
+
+  DO $admin_contact_access$
+  DECLARE
+    exposed_contacts INTEGER;
+  BEGIN
+    SELECT count(*) FILTER (
+      WHERE email IS NOT NULL AND phone IS NOT NULL AND guardian_phone IS NOT NULL
+    )
+    INTO exposed_contacts
+    FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
+
+    IF exposed_contacts <> 1 THEN
+      RAISE EXCEPTION 'Department/Super Admin contact access was not preserved.';
+    END IF;
+  END;
+  $admin_contact_access$;
+
+  DELETE FROM public.attendance_sessions WHERE id = teacher_session_id;
+  DELETE FROM auth.users WHERE id = teacher_id;
 
   -- Remove only the synthetic fixture rows before the statement commits.
   DELETE FROM public.attendance_sessions
