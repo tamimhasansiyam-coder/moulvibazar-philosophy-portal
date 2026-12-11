@@ -16,6 +16,7 @@ import {
 import { UserProfile, TeacherDirective, TeacherChatSession, ClassChatMessage } from '../../types';
 import { 
   formatChatDateTime, 
+  formatBengaliDateTime,
   toBengaliNumber 
 } from '../../lib/utils/bengali';
 import { 
