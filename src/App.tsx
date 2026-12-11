@@ -33,6 +33,33 @@ const EmailVerificationModal = lazy(() => import('./components/auth/EmailVerific
 const VerticalMenuDrawer = lazy(() => import('./components/layout/VerticalMenuDrawer').then((module) => ({ default: module.VerticalMenuDrawer })));
 
 export default function App() {
+  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
+    try {
+      const saved = window.localStorage.getItem('mgc-theme-preference');
+      return saved === 'light' || saved === 'dark' ? saved : 'system';
+    } catch {
+      return 'system';
+    }
+  });
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const isDark = themePreference === 'dark' || (themePreference === 'system' && media.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    };
+
+    applyTheme();
+    try {
+      window.localStorage.setItem('mgc-theme-preference', themePreference);
+    } catch {
+      // Theme still works for the current session when storage is unavailable.
+    }
+
+    media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
+  }, [themePreference]);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
   const [viewHistory, setViewHistory] = useState<string[]>([]);
@@ -503,6 +530,8 @@ export default function App() {
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenChangePassword={() => setShowChangePasswordModal(true)}
         onOpenVerification={() => setShowVerificationModal(true)}
+        themePreference={themePreference}
+        onThemeChange={setThemePreference}
       />
       </Suspense>
     </div>
