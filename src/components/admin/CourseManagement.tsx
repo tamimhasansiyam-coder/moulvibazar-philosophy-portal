@@ -157,7 +157,7 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
               <input type="checkbox" checked={selectedCourseIds.includes(course.id)} onChange={()=>toggleCourse(course.id)} className="h-4 w-4 accent-emerald-700"/>
               <div><p className="text-sm font-semibold">{course.code} · {course.title}</p><p className="text-xs text-stone-500">{course.credits} Credits · পুনর্ব্যবহারযোগ্য Catalog Course</p></div>
             </label>)}</div>
-          </div>
+          </div>}
       </section>
 
       <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
