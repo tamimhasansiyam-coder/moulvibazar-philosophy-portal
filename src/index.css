@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Theme variants follow the app's explicit html.dark class, never OS dark mode alone. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   body {
     font-family: 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -215,9 +218,7 @@ html.dark option { background-color: #111c17; color: #e7eee9; }
 
 /* Shared action-button foundation across every page. Existing color variants and
    component-specific layouts remain intact; pill controls keep their own shape. */
-button:not([class*="rounded-full"]) {
-  border-radius: 0.75rem;
-  font-weight: 600;
+button {
   transition-property: color, background-color, border-color, box-shadow, transform, opacity;
   transition-duration: 160ms;
   transition-timing-function: ease-out;
