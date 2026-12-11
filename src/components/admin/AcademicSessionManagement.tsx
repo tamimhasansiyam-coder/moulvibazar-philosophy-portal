@@ -8,6 +8,7 @@ export const AcademicSessionManagement: React.FC = () => {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState<'edit' | 'archive' | 'delete' | null>(null);
   const [acting, setActing] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -21,6 +22,7 @@ export const AcademicSessionManagement: React.FC = () => {
       if (queryError) throw queryError;
       setSessions((data || []) as AcademicSession[]);
       setSelectedIds([]);
+      setSelectionMode(null);
       setError('');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন তালিকা লোড করা যায়নি।');
@@ -75,7 +77,7 @@ export const AcademicSessionManagement: React.FC = () => {
     if (selectedIds.length !== 1 || showArchived) return;
     const item = visible.find((session) => session.id === selectedIds[0]);
     if (!item) return;
-    setEditingId(item.id); setName(item.session_name);
+    setEditingId(item.id); setName(item.session_name); setSelectedIds([]); setSelectionMode(null);
   };
 
   const toggleSelected = (id: string) => {
@@ -106,17 +108,20 @@ export const AcademicSessionManagement: React.FC = () => {
       {loading ? <p className="text-center text-xs text-stone-500 p-5">সেশন লোড হচ্ছে...</p> : visible.length === 0 ?
         <p className="text-center text-xs text-stone-500 p-5 border border-dashed rounded-lg">কোনো সেশন নেই।</p> :
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-stone-50 p-2 dark:bg-stone-900/60">
-            <span className="mr-auto text-xs font-medium text-stone-600 dark:text-stone-300">{selectedIds.length} selected</span>
-            {!showArchived && <button type="button" disabled={selectedIds.length !== 1 || acting} onClick={editSelected} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 disabled:opacity-40 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-300"><Pencil className="mr-1 inline h-3.5 w-3.5"/>Edit</button>}
-            <button type="button" disabled={!selectedIds.length || acting} onClick={() => void runSelectedAction(showArchived ? 'restore' : 'archive')} className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40 dark:border-amber-800 dark:bg-transparent dark:text-amber-300">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'Restore' : 'Archive'}</button>
-            <button type="button" disabled={!selectedIds.length || acting} onClick={() => void runSelectedAction('delete')} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40 dark:border-rose-800 dark:bg-transparent dark:text-rose-300"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>Delete</button>
-            <button type="button" disabled={!selectedIds.length || acting} onClick={() => setSelectedIds([])} className="rounded-lg px-2 py-2 text-xs text-stone-500 disabled:opacity-40">Clear</button>
-          </div>
-          <div className="grid gap-2">{visible.map(item => <label key={item.id} className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${selectedIds.includes(item.id) ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/20' : 'border-stone-200'}`}>
-            <input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} className="h-4 w-4 accent-emerald-700"/>
+          {!selectionMode ? <div className="flex flex-wrap items-center gap-2">
+            {!showArchived && <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('edit');}} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-300"><Pencil className="mr-1 inline h-3.5 w-3.5"/>Edit</button>}
+            <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('archive');}} className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-transparent dark:text-amber-300">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'Restore' : 'Archive'}</button>
+            <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('delete');}} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-transparent dark:text-rose-300"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>Delete</button>
+          </div> : <div className="rounded-lg bg-stone-50 p-3 space-y-2 dark:bg-stone-900/60">
+            <div className="flex flex-wrap items-center gap-2"><span className="mr-auto text-xs font-medium text-stone-600 dark:text-stone-300">{selectedIds.length} selected · {selectionMode==='edit' ? 'Select one session' : selectionMode==='delete' ? 'Select sessions to delete' : showArchived ? 'Select sessions to restore' : 'Select sessions to archive'}</span>
+              <button type="button" disabled={!selectedIds.length || acting || (selectionMode==='edit' && selectedIds.length!==1)} onClick={()=>selectionMode==='edit' ? editSelected() : void runSelectedAction(selectionMode==='delete' ? 'delete' : showArchived ? 'restore' : 'archive')} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{selectionMode==='edit' ? 'Edit Selected' : selectionMode==='delete' ? 'Delete Selected' : showArchived ? 'Restore Selected' : 'Archive Selected'}</button>
+              <button type="button" onClick={()=>{setSelectionMode(null);setSelectedIds([]);}} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 dark:border-stone-700 dark:text-stone-200">Cancel</button>
+            </div>
+          </div>}
+          <div className="grid gap-2">{visible.map(item => <div key={item.id} className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${selectedIds.includes(item.id) ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/20' : 'border-stone-200'}`}>
+            {selectionMode && <input type="checkbox" aria-label={`Select ${item.session_name}`} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} className="h-4 w-4 accent-emerald-700"/>}
             <strong className="text-sm text-stone-800 dark:text-stone-100">{item.session_name}</strong>
-          </label>)}</div>
+          </div>)}</div>
         </div>}
     </section>
   );
