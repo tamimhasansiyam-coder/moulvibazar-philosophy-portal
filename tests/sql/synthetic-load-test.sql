@@ -280,9 +280,9 @@ BEGIN
   INTO visible_rows, visible_contacts, visible_student
   FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
 
-  IF visible_rows <> 1 OR visible_contacts <> 0 OR visible_student IS DISTINCT FROM teacher_student_id THEN
-    RAISE EXCEPTION 'Teacher roster privacy/scope failed: rows %, exposed contacts %.',
-      visible_rows, visible_contacts;
+  IF visible_rows <> 1 OR visible_contacts <> 1 OR visible_student IS DISTINCT FROM teacher_student_id THEN
+    RAISE EXCEPTION 'Teacher roster scope/contact access failed: rows %, rows with all contacts %, student %.',
+      visible_rows, visible_contacts, visible_student;
   END IF;
 
   PERFORM public.update_student_profile(
@@ -320,7 +320,7 @@ BEGIN
 
   IF current_phone IS DISTINCT FROM original_phone
      OR current_guardian_phone IS DISTINCT FROM original_guardian_phone THEN
-    RAISE EXCEPTION 'Teacher update unexpectedly changed private contact fields.';
+    RAISE EXCEPTION 'Teacher update unexpectedly changed contact fields that are read-only for teachers.';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', developer_id::text, TRUE);
