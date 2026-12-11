@@ -5,7 +5,9 @@ DECLARE
   developer_id UUID;
   load_session_id UUID;
   load_course_id UUID;
+  load_offering_id UUID;
   teacher_id UUID;
+  teacher_directory_id UUID;
   teacher_session_id UUID;
   teacher_student_id UUID;
   unassigned_student_id UUID;
@@ -45,6 +47,10 @@ BEGIN
   INSERT INTO public.courses (code, title, semester, credits)
   VALUES ('LOAD-PHI-001', 'Synthetic Load Test Course', '১ম বর্ষ', 3.0)
   RETURNING id INTO load_course_id;
+
+  INSERT INTO public.course_offerings (course_id, academic_session_id, year)
+  VALUES (load_course_id, load_session_id, 1)
+  RETURNING id INTO load_offering_id;
 
   -- The trusted Auth trigger creates each linked pending student profile.
   INSERT INTO auth.users (
@@ -211,12 +217,32 @@ BEGIN
     RAISE EXCEPTION 'Synthetic teacher profile was not created or activated.';
   END IF;
 
+  INSERT INTO public.teachers (
+    profile_id, full_name, designation, academic_qualification, is_active
+  )
+  SELECT id, full_name, 'Lecturer', 'M.A.', TRUE
+  FROM public.profiles
+  WHERE id = teacher_id
+  RETURNING id INTO teacher_directory_id;
+
+  INSERT INTO public.class_routines (
+    day_of_week, start_time, end_time, course_code, course_title,
+    teacher_name, room_number, semester, is_published, author_id,
+    teacher_id, course_offering_id
+  )
+  SELECT
+    'রবিবার', '11:00', '12:00', course.code, course.title,
+    'Teacher Scope Test', 'Test Room', 'LOAD-TEST-2026', TRUE,
+    developer_id, teacher_directory_id, load_offering_id
+  FROM public.courses AS course
+  WHERE course.id = load_course_id;
+
   INSERT INTO public.attendance_sessions (
     class_date, course_id, course_title, semester, start_time,
     creator_id, late_credit_rule
   ) VALUES (
     DATE '2026-12-01', load_course_id, 'Teacher Scope Test Session',
-    '১ম বর্ষ', '11:00', teacher_id, 0.50
+    '১ম বর্ষ', '11:00', developer_id, 0.50, load_offering_id
   )
   RETURNING id INTO teacher_session_id;
 
@@ -301,6 +327,11 @@ BEGIN
   END IF;
 
   DELETE FROM public.attendance_sessions WHERE id = teacher_session_id;
+  DELETE FROM public.class_routines
+  WHERE teacher_id = teacher_directory_id
+    AND course_offering_id = load_offering_id;
+  DELETE FROM public.teachers WHERE id = teacher_directory_id;
+  DELETE FROM public.audit_logs WHERE actor_id = teacher_id;
   DELETE FROM auth.users WHERE id = teacher_id;
 
   -- Remove only the synthetic fixture rows before the statement commits.
@@ -310,6 +341,8 @@ BEGIN
 
   DELETE FROM auth.users
   WHERE email LIKE 'load-%@local.test';
+
+  DELETE FROM public.course_offerings WHERE id = load_offering_id;
 
   DELETE FROM public.courses
   WHERE id = load_course_id;
