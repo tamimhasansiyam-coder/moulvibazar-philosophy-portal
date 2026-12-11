@@ -170,7 +170,7 @@ DECLARE
   safe_offset INTEGER := GREATEST(COALESCE(p_offset, 0), 0);
 BEGIN
   IF public.current_user_role() IS NULL
-     OR public.current_user_role() NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+     OR public.current_user_role() NOT IN ('department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view the attendance student roster.';
   END IF;
 
