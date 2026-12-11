@@ -31,6 +31,7 @@ interface StudentDashboardProps {
   onOpenChangePassword?: () => void;
   onOpenVerification?: () => void;
   onProfileUpdated?: (user: UserProfile) => void;
+  previewMode?: boolean;
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({ 
@@ -39,6 +40,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onOpenChangePassword,
   onOpenVerification,
   onProfileUpdated,
+  previewMode = false,
 }) => {
   const [settings, setSettings] = useState<AttendanceSettings | null>(null);
   const [stats, setStats] = useState<StudentAttendanceStats>({
@@ -51,6 +53,36 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [visibleRecordCount, setVisibleRecordCount] = useState(20);
 
   useEffect(() => {
+    if (previewMode) {
+      setSettings({
+        id: 'role-preview-settings',
+        late_credit_weight: 0.5,
+        min_attendance_threshold: 75,
+        department_name: 'দর্শন বিভাগ',
+        head_of_department: 'নমুনা তথ্য',
+        contact_email: '',
+        contact_phone: '',
+        updated_at: new Date(0).toISOString(),
+      });
+      setStats({
+        totalClasses: 24,
+        presentCount: 19,
+        lateCount: 2,
+        absentCount: 3,
+        attendanceCredits: 20,
+        attendancePercentage: 83.33,
+        monthlyBreakdown: [
+          { monthKey: '2026-11', monthNameBengali: 'নভেম্বর ২০২৬', total: 12, present: 10, late: 1, absent: 1, percentage: 87.5 },
+          { monthKey: '2026-12', monthNameBengali: 'ডিসেম্বর ২০২৬', total: 12, present: 9, late: 1, absent: 2, percentage: 79.17 },
+        ],
+        courseBreakdown: [],
+      });
+      setAllRecords([]);
+      setAttendanceError('');
+      setAttendanceLoading(false);
+      return;
+    }
+
     let cancelled = false;
     loadStudentAttendanceWorkspace(currentUser.id).then((workspace) => {
       if (cancelled) return;
@@ -120,7 +152,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       }
     });
     return () => { cancelled = true; };
-  }, [currentUser.id, currentUser.session, currentUser.semester]);
+  }, [currentUser.id, currentUser.session, currentUser.semester, previewMode]);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [fullName, setFullName] = useState(currentUser.full_name);
@@ -130,7 +162,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) return;
+    if (previewMode || !fullName.trim()) return;
     if (!supabase) {
       setProfileMsg('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
       return;
@@ -191,7 +223,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onOpenChangePassword && (
+            {!previewMode && onOpenChangePassword && (
               <button
                 type="button"
                 onClick={onOpenChangePassword}
@@ -237,7 +269,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {currentUser.semester || 'তথ্য দেওয়া হয়নি'}
             </span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70 flex items-center">
+          {!previewMode && <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70 flex items-center">
             <button
               type="button"
               onClick={() => setIsEditingProfile(!isEditingProfile)}
@@ -246,11 +278,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <Edit3 className="w-3.5 h-3.5" />
               <span>তথ্য পরিবর্তন</span>
             </button>
-          </div>
+          </div>}
         </div>
 
         {/* Profile Edit Inline Panel */}
-        {isEditingProfile && (
+        {!previewMode && isEditingProfile && (
           <form onSubmit={handleSaveProfile} className="mt-6 p-4 bg-stone-50 rounded-xl border border-stone-300 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-stone-800 uppercase tracking-wider">
@@ -443,7 +475,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           {allRecords.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
-              এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি
+              {previewMode ? 'এটি নমুনা Preview; বাস্তব উপস্থিতির রেকর্ড এখানে লোড করা হয়নি।' : 'এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি'}
             </div>
           ) : (
             <div className="space-y-2.5">
