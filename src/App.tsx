@@ -188,7 +188,7 @@ export default function App() {
 
   const handleNavigate = (view: string) => {
     // Route guards
-    if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '')) {
+    if (view.startsWith('admin-') && !['admin', 'department_admin', 'super_admin'].includes(currentUser?.role || '') && !(view === 'admin-students' && currentUser?.role === 'teacher')) {
       setShowLoginModal(true);
       return;
     }
@@ -382,7 +382,7 @@ export default function App() {
           <AttendanceReports />
         )}
 
-        {currentView === 'admin-students' && currentUser && (currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
+        {currentView === 'admin-students' && currentUser && (currentUser.role === 'teacher' || currentUser.role === 'department_admin' || currentUser.role === 'super_admin') && (
           <StudentManagement />
         )}
 

@@ -7,8 +7,8 @@ export function sanitizeCsvCell(value: string | number | null | undefined): stri
   if (value === null || value === undefined) return '""';
   let str = String(value);
 
-  // If the string starts with any dangerous formula initiation characters, prepend a single quote
-  if (/^[=+\-@\t\r]/.test(str)) {
+  // Protect formula prefixes even when spreadsheet software trims leading whitespace.
+  if (/^[\s\uFEFF]*[=+\-@]/u.test(str)) {
     str = "'" + str;
   }
 

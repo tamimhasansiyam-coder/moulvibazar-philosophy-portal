@@ -2,11 +2,21 @@ import { supabase } from '../supabase/client';
 import { AttendanceRecord, AttendanceSession, AttendanceSettings, AttendanceStatus, Course } from '../../types';
 import { AcademicSessionOption, CourseOffering, loadCourseOfferings } from '../academic/offerings';
 
+export interface AttendanceSessionSummary {
+  session_id: string;
+  present_count: number;
+  late_count: number;
+  absent_count: number;
+  total_count: number;
+}
+
 export interface AttendanceWorkspace {
   courses: Course[];
   settings: AttendanceSettings;
   sessions: AttendanceSession[];
   records: AttendanceRecord[];
+  sessionSummaries: AttendanceSessionSummary[];
+  totalSessionCount: number;
   offerings: CourseOffering[];
   academicSessions: AcademicSessionOption[];
 }
@@ -14,23 +24,23 @@ export interface AttendanceWorkspace {
 export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
   if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
 
-  const [courseResult, settingsResult, sessionResult, recordResult, offeringData] = await Promise.all([
+  const [courseResult, settingsResult, sessionResult, offeringData] = await Promise.all([
     supabase.from('courses').select('*').order('code'),
     supabase.from('attendance_settings')
       .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
       .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('attendance_sessions')
-      .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at,course_offering_id')
-      .order('class_date', { ascending: false }),
-    supabase.from('attendance_records')
-      .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at'),
+      .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at,course_offering_id', { count: 'exact' })
+      .order('class_date', { ascending: false })
+      .order('start_time', { ascending: false })
+      .range(0, 99),
     loadCourseOfferings(true),
   ]);
 
-  const firstError = courseResult.error || settingsResult.error || sessionResult.error || recordResult.error;
+  const firstError = courseResult.error || settingsResult.error || sessionResult.error;
   if (firstError) throw firstError;
 
-  const offeringById = new Map(offeringData.offerings.map((item) => [item.id, item]));
+  const offeringById = new Map<string, any>(offeringData.offerings.map((item) => [item.id, item]));
 
   const courses: Course[] = (courseResult.data || []).map((row: any) => ({
     id: String(row.id),
@@ -72,7 +82,117 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     created_at: String(row.created_at),
   }));
 
-  const records: AttendanceRecord[] = (recordResult.data || []).map((row: any) => ({
+  const sessionIds = sessions.map((session) => session.id);
+  const summaryResult = sessionIds.length
+    ? await supabase.rpc('get_attendance_session_summaries', { p_session_ids: sessionIds })
+    : { data: [], error: null };
+  if (summaryResult.error) throw summaryResult.error;
+
+  const sessionSummaries: AttendanceSessionSummary[] = (summaryResult.data || []).map((row: any) => ({
+    session_id: String(row.session_id),
+    present_count: Number(row.present_count || 0),
+    late_count: Number(row.late_count || 0),
+    absent_count: Number(row.absent_count || 0),
+    total_count: Number(row.total_count || 0),
+  }));
+
+  return {
+    courses,
+    settings,
+    sessions,
+    records: [],
+    sessionSummaries,
+    totalSessionCount: sessionResult.count || 0,
+    offerings: offeringData.offerings,
+    academicSessions: offeringData.sessions,
+  };
+}
+
+export async function loadStudentAttendanceWorkspace(studentId: string): Promise<{
+  settings: AttendanceSettings;
+  sessions: AttendanceSession[];
+  records: AttendanceRecord[];
+  offerings: CourseOffering[];
+}> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+  if (!studentId) throw new Error('শিক্ষার্থীর পরিচয় যাচাই করা যায়নি।');
+
+  const [settingsResult, offeringData] = await Promise.all([
+    supabase.from('attendance_settings')
+      .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
+      .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    loadCourseOfferings(true),
+  ]);
+  if (settingsResult.error) throw settingsResult.error;
+  if (!settingsResult.data) {
+    throw new Error('Supabase-এ উপস্থিতির নীতিমালা কনফিগার করা নেই। বিভাগীয় প্রশাসকের সঙ্গে যোগাযোগ করুন।');
+  }
+
+  // RLS limits this query to the signed-in student's own attendance rows.
+  // Read in bounded pages so a long academic history is not silently truncated.
+  const recordRows: any[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('attendance_records')
+      .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at')
+      .eq('student_id', studentId)
+      .order('session_id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    recordRows.push(...page);
+    if (page.length < pageSize) break;
+  }
+
+  const sessionIds = [...new Set(recordRows.map((row) => String(row.session_id)))];
+  const sessionRows: any[] = [];
+  for (let offset = 0; offset < sessionIds.length; offset += 200) {
+    const batch = sessionIds.slice(offset, offset + 200);
+    const { data, error } = await supabase
+      .from('attendance_sessions')
+      .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at,course_offering_id')
+      .in('id', batch)
+      .order('class_date', { ascending: false })
+      .order('start_time', { ascending: false });
+    if (error) throw error;
+    sessionRows.push(...(data || []));
+  }
+
+  const settings: AttendanceSettings = {
+    id: String(settingsResult.data.id),
+    late_credit_weight: Number(settingsResult.data.late_credit_weight),
+    min_attendance_threshold: Number(settingsResult.data.min_attendance_threshold),
+    department_name: String(settingsResult.data.department_name),
+    head_of_department: String(settingsResult.data.head_of_department || ''),
+    contact_email: String(settingsResult.data.contact_email || ''),
+    contact_phone: String(settingsResult.data.contact_phone || ''),
+    updated_by: settingsResult.data.updated_by ? String(settingsResult.data.updated_by) : undefined,
+    updated_at: String(settingsResult.data.updated_at),
+  };
+
+  const sessions: AttendanceSession[] = sessionRows.map((row: any) => {
+    const offering = row.course_offering_id
+      ? offeringData.offerings.find((item) => item.id === String(row.course_offering_id))
+      : undefined;
+    return {
+      id: String(row.id),
+      class_date: String(row.class_date),
+      course_id: String(row.course_id),
+      course_title: String(row.course_title),
+      semester: String(row.semester),
+      course_offering_id: row.course_offering_id ? String(row.course_offering_id) : null,
+      academic_session_id: offering?.academic_session_id,
+      academic_session: offering?.session.session_name,
+      year: offering?.year,
+      start_time: String(row.start_time),
+      creator_id: String(row.creator_id || ''),
+      late_credit_rule: Number(row.late_credit_rule ?? 0.5),
+      created_at: String(row.created_at),
+    };
+  });
+
+  const records: AttendanceRecord[] = recordRows.map((row: any) => ({
     id: String(row.id),
     session_id: String(row.session_id),
     student_id: String(row.student_id),
@@ -83,7 +203,91 @@ export async function loadAttendanceWorkspace(): Promise<AttendanceWorkspace> {
     updated_at: String(row.updated_at),
   }));
 
-  return { courses, settings, sessions, records, offerings: offeringData.offerings, academicSessions: offeringData.sessions };
+  return { settings, sessions, records, offerings: offeringData.offerings };
+}
+
+export async function loadAttendanceSessionPage(
+  offset: number,
+  limit: number,
+  offerings: CourseOffering[]
+): Promise<{
+  sessions: AttendanceSession[];
+  sessionSummaries: AttendanceSessionSummary[];
+  totalSessionCount: number;
+}> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+  const pageSize = Math.min(Math.max(Math.floor(limit), 1), 100);
+  const safeOffset = Math.max(Math.floor(offset), 0);
+  const { data, error, count } = await supabase
+    .from('attendance_sessions')
+    .select('id,class_date,course_id,course_title,semester,start_time,creator_id,late_credit_rule,created_at,course_offering_id', { count: 'exact' })
+    .order('class_date', { ascending: false })
+    .order('start_time', { ascending: false })
+    .range(safeOffset, safeOffset + pageSize - 1);
+  if (error) throw error;
+
+  const offeringById = new Map<string, any>(offerings.map((item) => [item.id, item]));
+  const sessions: AttendanceSession[] = (data || []).map((row: any) => ({
+    id: String(row.id),
+    class_date: String(row.class_date),
+    course_id: String(row.course_id),
+    course_title: String(row.course_title),
+    semester: String(row.semester),
+    course_offering_id: row.course_offering_id ? String(row.course_offering_id) : null,
+    academic_session_id: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.academic_session_id : undefined,
+    academic_session: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.session.session_name : undefined,
+    year: row.course_offering_id ? offeringById.get(String(row.course_offering_id))?.year : undefined,
+    start_time: String(row.start_time),
+    creator_id: String(row.creator_id || ''),
+    late_credit_rule: Number(row.late_credit_rule ?? 0.5),
+    created_at: String(row.created_at),
+  }));
+
+  const sessionIds = sessions.map((session) => session.id);
+  const summaryResult = sessionIds.length
+    ? await supabase.rpc('get_attendance_session_summaries', { p_session_ids: sessionIds })
+    : { data: [], error: null };
+  if (summaryResult.error) throw summaryResult.error;
+
+  return {
+    sessions,
+    sessionSummaries: (summaryResult.data || []).map((row: any) => ({
+      session_id: String(row.session_id),
+      present_count: Number(row.present_count || 0),
+      late_count: Number(row.late_count || 0),
+      absent_count: Number(row.absent_count || 0),
+      total_count: Number(row.total_count || 0),
+    })),
+    totalSessionCount: count || 0,
+  };
+}
+
+export async function loadAttendanceSessionRecords(sessionId: string): Promise<AttendanceRecord[]> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+  const rows: any[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('attendance_records')
+      .select('id,session_id,student_id,status,recorded_by,note,created_at,updated_at')
+      .eq('session_id', sessionId)
+      .order('student_id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const pageRows = data || [];
+    rows.push(...pageRows);
+    if (pageRows.length < pageSize) break;
+  }
+  return rows.map((row: any) => ({
+    id: String(row.id),
+    session_id: String(row.session_id),
+    student_id: String(row.student_id),
+    status: row.status as AttendanceStatus,
+    recorded_by: String(row.recorded_by || ''),
+    note: row.note ? String(row.note) : undefined,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  }));
 }
 
 export async function saveAttendanceSession(input: {

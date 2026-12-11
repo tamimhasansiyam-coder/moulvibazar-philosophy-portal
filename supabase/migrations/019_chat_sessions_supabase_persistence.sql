@@ -2,6 +2,65 @@
 -- teacher directives and student inquiries.
 -- No localStorage/demo records are imported or modified.
 
+-- Reconcile the chat schema for fresh installs. Earlier migration 001 created
+-- class_chat_messages but omitted its session relation and the three companion
+-- tables consumed by the application and the security policies below.
+CREATE TABLE IF NOT EXISTS public.teacher_chat_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 160),
+  topic TEXT NOT NULL CHECK (length(trim(topic)) BETWEEN 1 AND 500),
+  semester TEXT NOT NULL DEFAULT 'সকল বর্ষ',
+  teacher_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  teacher_name TEXT NOT NULL DEFAULT '',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  opened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  closed_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS public.student_inquiries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  student_name TEXT NOT NULL DEFAULT '',
+  roll_number TEXT NOT NULL DEFAULT '',
+  semester TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL CHECK (length(trim(subject)) BETWEEN 1 AND 200),
+  body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 5000),
+  teacher_reply TEXT,
+  replied_by_name TEXT,
+  replied_at TIMESTAMPTZ,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'replied')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.teacher_directives (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  teacher_name TEXT NOT NULL DEFAULT '',
+  teacher_role TEXT NOT NULL DEFAULT 'কোর্স শিক্ষক',
+  title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 200),
+  body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 5000),
+  semester TEXT NOT NULL DEFAULT 'সকল বর্ষ',
+  is_urgent BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.class_chat_messages
+  ADD COLUMN IF NOT EXISTS session_id UUID
+  REFERENCES public.teacher_chat_sessions(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_teacher_chat_sessions_opened
+  ON public.teacher_chat_sessions(opened_at DESC);
+CREATE INDEX IF NOT EXISTS idx_teacher_chat_sessions_teacher
+  ON public.teacher_chat_sessions(teacher_id, opened_at DESC);
+CREATE INDEX IF NOT EXISTS idx_student_inquiries_student
+  ON public.student_inquiries(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_teacher_directives_created
+  ON public.teacher_directives(created_at DESC);
+
+ALTER TABLE public.teacher_chat_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.student_inquiries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.teacher_directives ENABLE ROW LEVEL SECURITY;
+
 -- Remove every legacy permissive policy found by the production read-only audit.
 DROP POLICY IF EXISTS "Authenticated users read chat messages" ON public.class_chat_messages;
 DROP POLICY IF EXISTS "Authors or admins delete chat messages" ON public.class_chat_messages;

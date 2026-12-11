@@ -3,6 +3,17 @@
 **Date:** 2026-12-09  
 **Status:** Investigation branch only; no production changes.
 
+## Superseding status — 2026-12-10
+
+The historical findings below describe the repository state on 2026-12-09. They are not the current state.
+
+- Current `main` **does use Supabase Auth**. `src/App.tsx` restores the profile through `getCurrentAuthProfile()` and subscribes to Supabase Auth state changes; it no longer initializes identity from `dbStore.getCurrentUser()`.
+- Current `main` contains `src/lib/supabase/auth.ts`. The login/session flow verifies the designated Developer identity through `is_designated_developer()` before accepting a `super_admin` profile.
+- The Auth implementation was reconciled and transplanted through later commits; PR #1 itself is closed and unmerged. Do not describe PR #1 as merged.
+- The current production deployment is on commit `bff063f6b57a0955d2db9f9e257acc577f086cc2`; its GitHub build and Cloudflare Pages deployment succeeded on 2026-12-10.
+- Supabase Auth cutover code is therefore present on `main`, but this does not remove the separate migration-ledger drift described in `docs/PRODUCTION_MIGRATION_LEDGER_AUDIT.md`. Do not replay migrations 001–023 or 004–014 by filename.
+- No statement below that says “current main uses legacy localStorage authentication” or “authentication is not yet migrated on main” should be treated as current; those statements are retained only as historical audit notes.
+
 ## Executive finding
 
 The current `main` branch still uses the legacy local-storage authentication flow. Its `src/App.tsx` initializes the current user with `dbStore.getCurrentUser()`, uses `dbStore.logout()`, and routes only the legacy `admin` and `student` roles. The main branch does not contain `src/lib/supabase/auth.ts`.
