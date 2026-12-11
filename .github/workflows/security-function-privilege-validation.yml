@@ -123,7 +123,17 @@ jobs:
           supabase db query -f supabase/tests/security_policy_optimization.sql
 
 
-      - name: Verify migration 035 authorization contract
+      - name: Install synthetic Migration 035 Production drift
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/migration_035_production_drift_fixture.sql
+
+      - name: Replay migration 035 against synthetic drift
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/migrations/035_initialize_department_settings_and_session_years.sql
+
+      - name: Verify repaired Migration 035 authorization contract
         run: |
           set -euo pipefail
           supabase db query -f supabase/tests/migration_035_security_contract.sql
