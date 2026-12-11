@@ -37,6 +37,27 @@ export default function App() {
   const [currentView, setCurrentView] = useState<string>('home');
   const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
+  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
+    try {
+      const saved = localStorage.getItem('mgc-theme-preference');
+      return saved === 'dark' || saved === 'system' || saved === 'light' ? saved : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const isDark = themePreference === 'dark' || (themePreference === 'system' && media.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    };
+    applyTheme();
+    try { localStorage.setItem('mgc-theme-preference', themePreference); } catch { /* Storage may be unavailable. */ }
+    if (themePreference === 'system') media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
+  }, [themePreference]);
 
   // Modals & Drawers
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -280,7 +301,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-950">
+    <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans selection:bg-emerald-200 selection:text-emerald-950">
       <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
       {/* Header with single 3-dot menu trigger */}
       <Header
@@ -503,6 +524,8 @@ export default function App() {
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenChangePassword={() => setShowChangePasswordModal(true)}
         onOpenVerification={() => setShowVerificationModal(true)}
+        themePreference={themePreference}
+        onThemePreferenceChange={setThemePreference}
       />
       </Suspense>
     </div>

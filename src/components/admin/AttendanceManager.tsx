@@ -175,6 +175,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
   // Bulk action: Mark All Present
   const handleMarkAllPresent = () => {
+    if (!selectedOffering || semesterStudents.length === 0 || studentsLoading || studentsLoadError) return;
     setAttendanceMap((prev) => {
       const updated = { ...prev };
       semesterStudents.forEach((s) => {
@@ -182,6 +183,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       });
       return updated;
     });
+    setMessage({ text: `নির্বাচিত বর্ষের ${toBengaliNumber(semesterStudents.length)} জন শিক্ষার্থীকে উপস্থিত হিসেবে চিহ্নিত করা হয়েছে। সংরক্ষণের আগে তালিকাটি যাচাই করুন।`, type: 'success' });
   };
 
   // Toggle single student status
@@ -419,7 +421,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
               setMessage(null);
               setMode('create');
             }}
-            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === 'create'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -431,7 +433,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           <button
             type="button"
             onClick={() => setMode('list')}
-            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === 'list'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -443,7 +445,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           {canManageHistoricalAttendance && <button
             type="button"
             onClick={() => { setMode('audit'); void handleLoadAuditEvents(false); }}
-            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === 'audit'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -471,7 +473,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       {mode === 'create' && (
         <form onSubmit={handleSaveAttendance} className="space-y-6">
           {/* Session Parameters Card */}
-          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-stone-900 p-5 sm:p-6 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h2 className="text-sm font-bold text-stone-800 uppercase tracking-wider font-serif-bn">
                 {editingSessionId ? 'হাজিরা সেশন সম্পাদনা করুন' : 'নতুন ক্লাস অধিবেশন নির্ধারণ'}
@@ -542,8 +544,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           </div>
 
           {/* Student Roster & Attendance Marking */}
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
-            <div className="p-4 sm:p-5 bg-stone-50 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 bg-stone-50 dark:bg-stone-800 border-b border-stone-200 dark:border-stone-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-stone-800">
                   শিক্ষার্থী তালিকা ({toBengaliNumber(eligibleStudents.length)} জন শিক্ষার্থী)
@@ -553,22 +555,24 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="relative">
+              <div className="flex w-full min-w-0 flex-col sm:w-auto sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative w-full min-w-0 sm:w-56">
                   <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="নাম বা রোল দিয়ে খুঁজুন..."
-                    className="pl-8 pr-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:ring-1 focus:ring-emerald-700"
+                    className="w-full pl-8 pr-3 py-2.5 text-sm bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 border border-stone-300 dark:border-stone-600 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none placeholder:text-stone-400"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={handleMarkAllPresent}
-                  className="py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0"
+                  disabled={!selectedOffering || semesterStudents.length === 0 || studentsLoading || Boolean(studentsLoadError)}
+                  aria-label="নির্বাচিত বর্ষের সকল শিক্ষার্থীকে উপস্থিত হিসেবে চিহ্নিত করুন"
+                  className="w-full sm:w-auto min-h-11 justify-center py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 disabled:bg-stone-300 disabled:text-stone-500 disabled:border-stone-300 dark:disabled:bg-stone-700 dark:disabled:text-stone-400 text-white rounded-lg text-sm font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>সকলকে উপস্থিত করুন</span>
@@ -595,7 +599,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                     >
                       {/* Student info */}
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-sm shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-100 flex items-center justify-center font-bold text-sm shrink-0">
                           {toBengaliNumber(student.roll_number)}
                         </div>
                         <div>
@@ -615,14 +619,14 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                       {/* Status selectors & optional note */}
                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
                         {/* Attendance status toggle buttons */}
-                        <div className="flex items-center bg-stone-100 p-1 rounded-lg border border-stone-200 gap-1">
+                        <div className="flex items-center bg-stone-100 dark:bg-stone-800 p-1 rounded-lg border border-stone-200 dark:border-stone-700 gap-1">
                           <button
                             type="button"
                             onClick={() => handleSetStatus(student.id, 'present')}
                             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
                               curr.status === 'present'
                                 ? 'bg-emerald-700 text-white shadow-xs'
-                                : 'text-stone-600 hover:text-stone-900'
+                                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -660,7 +664,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                           value={curr.note}
                           onChange={(e) => handleSetNote(student.id, e.target.value)}
                           placeholder="মন্তব্য (ঐচ্ছিক)..."
-                          className="px-2.5 py-1.5 text-xs border border-stone-300 rounded-md bg-white focus:ring-1 focus:ring-emerald-700 w-full sm:w-44"
+                          className="px-2.5 py-2 text-xs border border-stone-300 dark:border-stone-600 rounded-md bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:ring-1 focus:ring-emerald-700 w-full sm:w-44"
                         />
                       </div>
                     </div>
