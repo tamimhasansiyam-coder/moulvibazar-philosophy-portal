@@ -179,7 +179,7 @@ BEGIN
     AND actor_id = auth.uid()
     AND actor_role = 'department_admin'
     AND action IN ('UPDATE','DELETE','INSERT')
-    AND before_data IS NOT NULL OR after_data IS NOT NULL;
+    AND (before_data IS NOT NULL OR after_data IS NOT NULL);
 
   IF audit_count < 3 THEN
     RAISE EXCEPTION 'Expected session and record before/after audit events; found %.', audit_count;
