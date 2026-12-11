@@ -110,7 +110,8 @@ BEGIN
     IF actor_role NOT IN ('department_admin', 'super_admin') THEN
       RAISE EXCEPTION 'Teachers may not edit or delete historical attendance sessions.';
     END IF;
-    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
   END IF;
 
   IF actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
@@ -185,7 +186,8 @@ BEGIN
     IF actor_role NOT IN ('department_admin', 'super_admin') THEN
       RAISE EXCEPTION 'Teachers may not edit or delete historical attendance records.';
     END IF;
-    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
   END IF;
 
   IF actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
@@ -392,7 +394,7 @@ BEGIN
     UPDATE public.attendance_sessions
     SET class_date = p_class_date, course_id = p_course_id,
         course_title = canonical_course_title, semester = offering_year_label,
-        start_time = trim(p_start_time)
+        start_time = trim(p_start_time), course_offering_id = p_course_offering_id
     WHERE id = p_session_id
     RETURNING id INTO saved_session_id;
 
