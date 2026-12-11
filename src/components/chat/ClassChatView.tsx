@@ -21,6 +21,7 @@ import {
 } from '../../lib/utils/bengali';
 import { 
   MessageSquare, 
+  ArrowLeft,
   Send, 
   Trash2,
   Pencil, 
@@ -63,6 +64,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   // Teacher-managed discussion sessions
   const [sessions, setSessions] = useState<TeacherChatSession[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
 
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const closeNewSessionModal = useBackDismiss(showNewSessionModal, () => setShowNewSessionModal(false));
@@ -217,6 +219,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       setEditingMessageId(null);
       setSessionMessages([]);
       setSelectedSessionId('');
+      setMobileChatOpen(false);
       await refreshWorkspace();
       showFeedback('সম্পূর্ণ সেশন ও সংশ্লিষ্ট সব বার্তা মুছে ফেলা হয়েছে।', 'success');
     } catch (error) {
@@ -404,7 +407,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       {activeTab === 'live-sessions' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-6">
           {/* Left Column: Teacher-Managed Sessions List (4 cols) */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className={`lg:col-span-4 space-y-3 ${mobileChatOpen ? 'hidden lg:block' : 'block'}`}>
             <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-700 flex items-center justify-between font-semibold">
               <span className="flex items-center gap-1.5">
                 <Radio className="w-3.5 h-3.5 text-emerald-800" />
@@ -432,7 +435,10 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                   return (
                     <div
                       key={sess.id}
-                      onClick={() => setSelectedSessionId(sess.id)}
+                      onClick={() => {
+                        setSelectedSessionId(sess.id);
+                        setMobileChatOpen(true);
+                      }}
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left space-y-1.5 ${
                         isSelected
                           ? 'bg-emerald-50/70 border-emerald-400 shadow-2xs ring-1 ring-emerald-300'
@@ -476,12 +482,16 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           </div>
 
           {/* Right Column: Chat Room inside Selected Session (8 cols) */}
-          <div className="lg:col-span-8 min-w-0 min-h-0 self-start">
+          <div className={`lg:col-span-8 min-w-0 min-h-0 self-start ${mobileChatOpen ? 'block' : 'hidden lg:block'}`}>
             {selectedSession ? (
-              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70dvh] max-h-[70dvh] min-h-0 min-w-0 contain-layout">
+              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[calc(100dvh-14rem)] min-h-[320px] max-h-[720px] lg:h-[70dvh] lg:max-h-[70dvh] min-w-0 contain-layout">
                 {/* Session Title Header */}
-                <div className="shrink-0 p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
-                  <div className="space-y-0.5">
+                <div className="shrink-0 p-3 sm:p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <button type="button" onClick={() => setMobileChatOpen(false)} aria-label="সেশন তালিকায় ফিরুন" className="lg:hidden shrink-0 inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white p-2 text-stone-700 hover:bg-stone-50">
+                      <ArrowLeft className="h-4 w-4" />
+                    </button>
+                    <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-sm text-stone-900 font-serif-bn">
                         {selectedSession.title}
@@ -500,6 +510,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                     <p className="text-[11px] text-stone-500">
                       পরিচালক: <span className="font-semibold text-stone-700">{selectedSession.teacher_name} (বিভাগীয় প্রধান / কোর্স শিক্ষক)</span> · {selectedSession.semester}
                     </p>
+                    </div>
                   </div>
 
                   {/* Teacher Control: Enable / Disable / Delete Session */}
