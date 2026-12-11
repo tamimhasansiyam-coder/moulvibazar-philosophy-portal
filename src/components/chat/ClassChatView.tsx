@@ -341,11 +341,11 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
         {/* Teacher Authority Actions */}
         {isTeacher && (
-          <div className="flex w-full flex-wrap items-center justify-center gap-2">
+          <div className="grid w-full grid-cols-2 items-stretch gap-2">
             <button
               type="button"
               onClick={() => setShowNewSessionModal(true)}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-3 py-2.5 text-center text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800"
             >
               <Plus className="w-4 h-4" />
               <span>নতুন আলোচনা সেশন খুলুন</span>
@@ -353,7 +353,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
             <button
               type="button"
               onClick={() => setShowDirectiveModal(true)}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-800 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-stone-900 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-800 px-3 py-2.5 text-center text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-stone-900 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
             >
               <BellRing className="w-4 h-4 text-emerald-300" />
               <span>শিক্ষকের নির্দেশনা দিন</span>
