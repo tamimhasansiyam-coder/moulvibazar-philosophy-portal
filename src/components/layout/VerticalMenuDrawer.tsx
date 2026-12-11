@@ -162,9 +162,9 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
     {
       id: 'admin-attendance',
       label: 'দৈনিক হাজিরা গ্রহণ',
-      desc: 'রোল ধরে শিক্ষার্থীদের দৈনিক ক্লাসে উপস্থিতি গ্রহণ',
+      desc: isTeacher ? 'যেকোনো সক্রিয় কোর্সে নতুন হাজিরা জমা দিন' : 'রোল ধরে শিক্ষার্থীদের দৈনিক ক্লাসে উপস্থিতি গ্রহণ ও ব্যবস্থাপনা',
       icon: UserCheck,
-      show: isAdmin,
+      show: isAdmin || isTeacher,
     },
     {
       id: 'admin-reports',
