@@ -1,19 +1,6 @@
 <!doctype html>
 <html lang="bn">
   <head>
-    <script>
-      (() => {
-        try {
-          const preference = localStorage.getItem('mgc-theme-preference') || 'system';
-          const dark = preference === 'dark' || (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', dark);
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-        } catch {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.style.colorScheme = 'light';
-        }
-      })();
-    </script>
     <meta charset="UTF-8" />
     <script>
       (() => {
