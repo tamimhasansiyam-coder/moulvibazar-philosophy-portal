@@ -154,3 +154,37 @@ The Production catalog currently has these relevant verified effects:
 | 029 | Same commit `9a0e5593`. | Both expected read policies and predicates exist, but no ledger row. Live policy state does not prove migration execution. |
 
 **Important:** This is a structural/provenance audit, not yet a complete cryptographic or semantic schema snapshot comparison. Object presence does not prove migration execution; no missing ledger row is to be repaired from this table alone. Migrations 001–023 and 029 remain unresolved for ledger purposes pending exact function/constraint/grant/data-effect comparison and independent review.
+
+## Preview / Production RPC compatibility audit — 2026-12-11
+
+A read-only investigation of the PR #60 Preview reported this runtime error:
+
+`Could not find the function public.get_attendance_student_roster(p_limit, p_offset) in the schema cache`
+
+The Preview build uses the Production Supabase project as its backend. This is therefore not merely a stale browser build: the requested RPC was checked directly in Production's `pg_proc` catalog and is absent.
+
+### Confirmed missing RPC contracts
+
+The PR #60 source tree calls the following functions, but none were found in the Production `public` schema during the read-only check:
+
+| Frontend RPC | Source migration | Usage |
+|---|---|---|
+| `get_attendance_student_roster(INTEGER, INTEGER)` | 031 | Attendance marking roster |
+| `get_student_management_page(TEXT, TEXT, TEXT, INTEGER, INTEGER)` | 031 | Student management list/export |
+| `update_student_profile(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)` | 031 | Student profile/status updates |
+| `get_attendance_report(TEXT, TEXT, UUID, TEXT, INTEGER, INTEGER)` | 032 | Attendance reports |
+| `get_attendance_dashboard_summary()` | 032 | Admin dashboard attendance summary |
+| `get_attendance_session_summaries(UUID[])` | 032 | Attendance session summaries |
+
+The corresponding migration files exist on the PR #60 source line. The Production migration ledger currently contains only the five previously recorded entries for 024–028; it has no entries for 031 or 032. This strongly indicates a Preview-code / Production-schema contract mismatch. The error names `p_limit` and `p_offset`, which match the two-argument signature in migration 031.
+
+### Disposition and safety
+
+- Do not solve this by granting direct client access to `profiles` or `attendance_records`; the RPCs intentionally provide bounded, role-checked access.
+- Do not apply migrations 031 or 032 directly to Production as a quick fix. The wider Production ledger/schema drift and partially applied migration 035 still require reconciliation.
+- Do not mark 031/032 as applied based only on the files existing in Git.
+- Reproduce and validate the migration chain on a disposable Supabase/Postgres environment using schema-only fixtures and synthetic rows.
+- The Preview environment must be pointed at an isolated test backend before database migrations can be exercised safely. Until then, Preview UI checks that invoke these RPCs are blocked by the shared Production backend.
+- After the migration chain and grants are independently reviewed, request separate explicit approval for any Production repair/release.
+
+This audit is read-only. No Production schema, ledger, account, or row was changed.
