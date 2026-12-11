@@ -95,9 +95,12 @@ BEGIN
     RAISE EXCEPTION 'Both attendance audit triggers must be installed.';
   END IF;
 
-  IF position('department_admin' IN (
-    SELECT prosrc FROM pg_proc WHERE oid = 'public.get_attendance_report(text,text,uuid,text,integer,integer)'::regprocedure
-  )) = 0 THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.get_attendance_report(text,text,uuid,text,integer,integer)'::regprocedure
+      AND position('department_admin' IN prosrc) > 0
+      AND position('super_admin' IN prosrc) > 0
+  ) THEN
     RAISE EXCEPTION 'Attendance reporting authorization contract is missing.';
   END IF;
 END;
