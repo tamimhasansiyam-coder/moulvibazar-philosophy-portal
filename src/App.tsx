@@ -217,6 +217,10 @@ export default function App() {
       setCurrentView('home');
       return;
     }
+    if (view === 'student-preview' && currentUser?.role !== 'super_admin') {
+      setCurrentView('home');
+      return;
+    }
     if (view === 'student-dashboard' && currentUser?.role !== 'student') {
       setShowLoginModal(true);
       return;
@@ -300,6 +304,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const studentPreviewUser: UserProfile | null = currentUser?.role === 'super_admin' ? {
+    ...currentUser,
+    id: 'role-preview-student',
+    full_name: 'ডেমো শিক্ষার্থী',
+    roll_number: '2023-001',
+    reg_number: 'PREVIEW-001',
+    session: '2023-24',
+    batch: '2023',
+    semester: '১ম বর্ষ',
+    department: 'দর্শন বিভাগ',
+    email: 'student-preview@example.invalid',
+    phone: undefined,
+    guardian_phone: undefined,
+    role: 'student',
+    status: 'active',
+  } : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans selection:bg-emerald-200 selection:text-emerald-950">
       <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
@@ -369,6 +390,19 @@ export default function App() {
           />
         )}
 
+        {currentView === 'student-preview' && currentUser?.role === 'super_admin' && studentPreviewUser && (
+          <>
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" role="status">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide">Role Preview · Student</p>
+                <p className="text-xs mt-1">এটি নমুনা ড্যাশবোর্ড। আপনার Super Admin পরিচয়, Supabase session ও permissions অপরিবর্তিত; কোনো বাস্তব শিক্ষার্থী তথ্য বা database write ব্যবহার হচ্ছে না।</p>
+              </div>
+              <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Preview বন্ধ করুন</button>
+            </div>
+            <StudentDashboard currentUser={studentPreviewUser} onNavigate={() => undefined} previewMode />
+          </>
+        )}
+
         {currentView === 'student-dashboard' && currentUser && currentUser.role === 'student' && (
           <StudentDashboard
             currentUser={currentUser}
@@ -384,7 +418,7 @@ export default function App() {
         )}
 
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
-          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => handleNavigate('student-preview')} />
         )}
 
         {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
