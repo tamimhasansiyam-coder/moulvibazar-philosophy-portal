@@ -50,7 +50,6 @@ export const AcademicSessionManagement: React.FC = () => {
 
   const runSelectedAction = async (kind: 'archive' | 'restore' | 'delete') => {
     if (!supabase || acting || selectedIds.length === 0) return;
-    if (kind === 'edit') return;
     const message = kind === 'delete'
       ? selectedIds.length === 1
         ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
