@@ -495,7 +495,8 @@ BEGIN
      CASE WHEN TG_TABLE_NAME = 'attendance_sessions' THEN 'attendance_session' ELSE 'attendance_record' END,
      resource_uuid, related_session, before_snapshot, after_snapshot);
 
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $function$;
 
