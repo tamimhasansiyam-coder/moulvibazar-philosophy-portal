@@ -392,7 +392,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       {/* Top Header & Mode Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Users className="w-6 h-6 text-emerald-800" />
             <span>দৈনন্দিন উপস্থিতি (হাজিরা) ব্যবস্থাপনা</span>
           </h1>
@@ -471,7 +471,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       {mode === 'create' && (
         <form onSubmit={handleSaveAttendance} className="space-y-6">
           {/* Session Parameters Card */}
-          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+          <div className="bg-white p-4 sm:p-5 rounded-xl border border-stone-200 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h2 className="text-sm font-bold text-stone-800 uppercase tracking-wider font-serif-bn">
                 {editingSessionId ? 'হাজিরা সেশন সম্পাদনা করুন' : 'নতুন ক্লাস অধিবেশন নির্ধারণ'}
@@ -542,7 +542,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           </div>
 
           {/* Student Roster & Attendance Marking */}
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden">
             <div className="p-4 sm:p-5 bg-stone-50 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-stone-800">
@@ -579,9 +579,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             {studentsLoadError ? (
               <div className="p-5 text-center text-rose-700 bg-rose-50 text-xs">{studentsLoadError}</div>
             ) : studentsLoading ? (
-              <div className="p-12 text-center text-stone-500 text-xs">অনুমোদিত শিক্ষার্থীদের তালিকা লোড হচ্ছে...</div>
+              <div className="p-8 sm:p-10 text-center text-stone-500 text-xs">অনুমোদিত শিক্ষার্থীদের তালিকা লোড হচ্ছে...</div>
             ) : eligibleStudents.length === 0 ? (
-              <div className="p-12 text-center text-stone-500 text-xs">
+              <div className="p-8 sm:p-10 text-center text-stone-500 text-xs">
                 নির্বাচিত বর্ষে কোনো সক্রিয় ও অনুমোদিত শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থী ব্যবস্থাপনায় শিক্ষার্থীর বর্ষ ও অ্যাকাউন্টের অবস্থা যাচাই করুন।
               </div>
             ) : (
@@ -690,8 +690,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
       {/* Mode 2: List of Past Attendance Sessions */}
       {mode === 'audit' && canManageHistoricalAttendance && (
-        <section className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
-          <div className="p-5 border-b border-stone-200">
+        <section className="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-stone-200">
             <h2 className="text-base font-bold text-stone-900">উপস্থিতি পরিবর্তনের অডিট লগ</h2>
             <p className="text-xs text-stone-500 mt-1">প্রতিটি নতুন জমা, সম্পাদনা ও মুছে ফেলার সঙ্গে সংরক্ষিত Actor, সময় এবং Before/After তথ্য।</p>
           </div>
@@ -741,8 +741,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       )}
 
       {mode === 'list' && (
-        <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
-          <div className="p-5 border-b border-stone-200 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-stone-200 flex items-center justify-between">
             <h2 className="text-base font-bold text-stone-900 font-serif-bn">
               পূর্ববর্তী ক্লাসের হাজিরা রেকর্ড
             </h2>
@@ -752,7 +752,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           </div>
 
           {sessions.length === 0 ? (
-            <div className="p-12 text-center text-stone-500 text-xs">
+            <div className="p-8 sm:p-10 text-center text-stone-500 text-xs">
               এখনো কোনো ক্লাসের হাজিরা গ্রহণ করা হয়নি
             </div>
           ) : (

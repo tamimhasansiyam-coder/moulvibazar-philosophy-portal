@@ -173,7 +173,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Calendar className="w-6 h-6 text-emerald-800" />
             <span>সাপ্তাহিক অ্যাকাডেমিক ক্লাস রুটিন</span>
           </h1>
@@ -236,9 +236,9 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
 
       {/* Routine Grid */}
       {loading ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">ক্লাস রুটিন লোড হচ্ছে...</div>
+        <div className="p-8 sm:p-10 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">ক্লাস রুটিন লোড হচ্ছে...</div>
       ) : filteredRoutines.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+        <div className="p-8 sm:p-10 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
           নির্বাচিত দিন বা সেশনের জন্য কোনো ক্লাস পাওয়া যায়নি
         </div>
       ) : (
@@ -312,7 +312,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       {/* Routine Create/Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 sm:my-8 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-4 sm:p-5 border border-stone-200 my-2 sm:my-8 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-bold text-stone-900 font-serif-bn">
                 {editingRoutine ? 'ক্লাস রুটিন সম্পাদনা করুন' : 'নতুন ক্লাস সময়সূচি যুক্ত করুন'}

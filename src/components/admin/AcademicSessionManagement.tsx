@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Archive, Pencil, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 
 type AcademicSession = { id: string; session_name: string; is_active: boolean };
@@ -7,6 +7,9 @@ export const AcademicSessionManagement: React.FC = () => {
   const [sessions, setSessions] = useState<AcademicSession[]>([]);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState<'edit' | 'archive' | 'delete' | null>(null);
+  const [acting, setActing] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -18,6 +21,8 @@ export const AcademicSessionManagement: React.FC = () => {
       const { data, error: queryError } = await supabase.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false });
       if (queryError) throw queryError;
       setSessions((data || []) as AcademicSession[]);
+      setSelectedIds([]);
+      setSelectionMode(null);
       setError('');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন তালিকা লোড করা যায়নি।');
@@ -45,19 +50,38 @@ export const AcademicSessionManagement: React.FC = () => {
     }
   };
 
-  const action = async (kind: 'archive' | 'restore' | 'delete', item: AcademicSession) => {
-    if (!supabase) return;
+  const runSelectedAction = async (kind: 'archive' | 'restore' | 'delete') => {
+    if (!supabase || acting || selectedIds.length === 0) return;
     const message = kind === 'delete'
-      ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
-      : kind === 'archive' ? 'সেশনটি Archive করবেন? পুরোনো রেকর্ড অক্ষত থাকবে।' : 'সেশনটি আবার সক্রিয় করবেন?';
+      ? selectedIds.length === 1
+        ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
+        : selectedIds.length + 'টি সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সংশ্লিষ্ট সেশন মুছতে দেওয়া হবে না।'
+      : kind === 'archive'
+        ? selectedIds.length + 'টি সেশন Archive করবেন? বিদ্যমান রেকর্ড অক্ষত থাকবে।'
+        : selectedIds.length + 'টি সেশন Restore করবেন?';
     if (!window.confirm(message)) return;
+    setActing(true); setError('');
     try {
-      const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: item.id });
-      if (actionError) throw actionError;
+      for (const id of selectedIds) {
+        const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: id });
+        if (actionError) throw actionError;
+      }
       await refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন পরিবর্তন করা যায়নি।');
-    }
+      await refresh();
+    } finally { setActing(false); }
+  };
+
+  const editSelected = () => {
+    if (selectedIds.length !== 1 || showArchived) return;
+    const item = visible.find((session) => session.id === selectedIds[0]);
+    if (!item) return;
+    setEditingId(item.id); setName(item.session_name); setSelectedIds([]); setSelectionMode(null);
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   };
 
   const visible = sessions.filter((item) => showArchived ? !item.is_active : item.is_active);
@@ -66,10 +90,10 @@ export const AcademicSessionManagement: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-stone-900">সেশন ব্যবস্থাপনা</h2>
-          <p className="text-xs text-stone-500 mt-1">জাতীয় বিশ্ববিদ্যালয়ের শিক্ষাবর্ষ/সেশন যোগ, সম্পাদনা, Archive ও Delete করুন।</p>
+          <p className="text-xs text-stone-500 mt-1">Manage academic years and sessions.</p>
         </div>
-        <button type="button" onClick={() => setShowArchived(v => !v)} className="text-xs text-emerald-800 underline">
-          {showArchived ? 'সক্রিয় সেশন দেখুন' : 'Archived সেশন দেখুন'}
+        <button type="button" onClick={() => setShowArchived(v => !v)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40">
+          {showArchived ? 'View Active Sessions' : 'View Archived Sessions'}
         </button>
       </div>
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}</div>}
@@ -77,21 +101,28 @@ export const AcademicSessionManagement: React.FC = () => {
         <input required maxLength={40} value={name} onChange={e => setName(e.target.value)}
           placeholder="যেমন: ২০২৩-২০২৪" className="flex-1 rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
         <button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">
-          <Save className="w-4 h-4" /> {saving ? 'সংরক্ষণ হচ্ছে...' : editingId ? 'পরিবর্তন সংরক্ষণ' : 'নতুন সেশন যোগ'}
+          <Save className="w-4 h-4" /> {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Session'}
         </button>
-        {editingId && <button type="button" onClick={() => { setEditingId(null); setName(''); }} className="rounded-lg border border-stone-300 px-3 py-2 text-xs"><X className="inline w-4 h-4" /> বাতিল</button>}
+        {editingId && <button type="button" onClick={() => { setEditingId(null); setName(''); }} className="rounded-lg border border-stone-300 px-3 py-2 text-xs"><X className="inline w-4 h-4" /> Cancel</button>}
       </form>
       {loading ? <p className="text-center text-xs text-stone-500 p-5">সেশন লোড হচ্ছে...</p> : visible.length === 0 ?
         <p className="text-center text-xs text-stone-500 p-5 border border-dashed rounded-lg">কোনো সেশন নেই।</p> :
-        <div className="grid gap-2">{visible.map(item => <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-stone-200 p-3">
-          <strong className="text-sm text-stone-800">{item.session_name}</strong>
-          <div className="flex gap-2">
-            {!showArchived && <button type="button" onClick={() => { setEditingId(item.id); setName(item.session_name); }} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs"><Pencil className="w-3.5 h-3.5"/> সম্পাদনা</button>}
-            {showArchived ? <button type="button" onClick={() => void action('restore', item)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 px-3 py-2 text-xs text-emerald-800"><RotateCcw className="w-3.5 h-3.5"/> Restore</button> :
-              <button type="button" onClick={() => void action('archive', item)} className="inline-flex items-center gap-1 rounded-lg border border-amber-300 px-3 py-2 text-xs text-amber-800"><Archive className="w-3.5 h-3.5"/> Archive</button>}
-            <button type="button" onClick={() => void action('delete', item)} className="inline-flex items-center gap-1 rounded-lg border border-rose-300 px-3 py-2 text-xs text-rose-800"><Trash2 className="w-3.5 h-3.5"/> Delete</button>
-          </div>
-        </div>)}</div>}
+        <div className="space-y-3">
+          {!selectionMode ? <div className="flex flex-wrap items-center gap-2">
+            {!showArchived && <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('edit');}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/70 dark:focus-visible:ring-offset-stone-950"><Pencil className="mr-1 inline h-3.5 w-3.5"/>Edit</button>}
+            <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('archive');}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60 dark:focus-visible:ring-offset-stone-950">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'Restore' : 'Archive'}</button>
+            <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('delete');}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-100 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 dark:focus-visible:ring-offset-stone-950"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>Delete</button>
+          </div> : <div className="rounded-lg bg-stone-50 p-3 space-y-2 dark:bg-stone-900/60">
+            <div className="flex flex-wrap items-center gap-2"><span className="mr-auto text-xs font-medium text-stone-600 dark:text-stone-300">{selectedIds.length} selected · {selectionMode==='edit' ? 'Select one session' : selectionMode==='delete' ? 'Select sessions to delete' : showArchived ? 'Select sessions to restore' : 'Select sessions to archive'}</span>
+              <button type="button" disabled={!selectedIds.length || acting || (selectionMode==='edit' && selectedIds.length!==1)} onClick={()=>selectionMode==='edit' ? editSelected() : void runSelectedAction(selectionMode==='delete' ? 'delete' : showArchived ? 'restore' : 'archive')} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{selectionMode==='edit' ? 'Edit Selected' : selectionMode==='delete' ? 'Delete Selected' : showArchived ? 'Restore Selected' : 'Archive Selected'}</button>
+              <button type="button" onClick={()=>{setSelectionMode(null);setSelectedIds([]);}} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 dark:border-stone-700 dark:text-stone-200">Cancel</button>
+            </div>
+          </div>}
+          <div className="grid gap-2">{visible.map(item => <div key={item.id} className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${selectedIds.includes(item.id) ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/20' : 'border-stone-200'}`}>
+            {selectionMode && <input type="checkbox" aria-label={`Select ${item.session_name}`} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} className="h-4 w-4 accent-emerald-700"/>}
+            <strong className="text-sm text-stone-800 dark:text-stone-100">{item.session_name}</strong>
+          </div>)}</div>
+        </div>}
     </section>
   );
 };

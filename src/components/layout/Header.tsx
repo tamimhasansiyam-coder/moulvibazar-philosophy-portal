@@ -28,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   return (
     <header className="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-4">
         {/* Back navigation and institutional brand */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {canGoBack && (
@@ -45,17 +45,17 @@ export const Header: React.FC<HeaderProps> = ({
           )}
           <div 
           onClick={() => onNavigate('home')} 
-          className="flex items-center gap-3 sm:gap-4 cursor-pointer group select-none min-w-0"
+          className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group select-none min-w-0"
           title="প্রধান পাতায় ফিরে যান"
         >
-          <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 flex items-center justify-center text-white shadow-md border border-emerald-700/60 group-hover:scale-105 transition-transform shrink-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 flex items-center justify-center text-white shadow-md border border-emerald-700/60 group-hover:scale-105 transition-transform shrink-0">
             <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-200" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-serif-bn text-emerald-900 tracking-tight leading-tight truncate sm:whitespace-normal">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold font-serif-bn text-emerald-900 tracking-tight leading-tight truncate sm:whitespace-normal">
               দর্শন বিভাগ
             </h1>
-            <h2 className="text-xs sm:text-sm md:text-base font-semibold font-serif-bn text-stone-600 leading-snug">
+            <h2 className="text-[11px] sm:text-xs md:text-sm font-semibold font-serif-bn text-stone-600 leading-snug">
               মৌলভীবাজার সরকারি কলেজ
             </h2>
           </div>
@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenVerticalMenu}
-            className="relative p-2.5 sm:p-3 bg-stone-100 hover:bg-emerald-50 text-stone-800 hover:text-emerald-950 border border-stone-300 hover:border-emerald-300 rounded-xl transition-all cursor-pointer shadow-2xs group focus:outline-none focus:ring-2 focus:ring-emerald-700/40"
+            className="relative p-2 sm:p-2.5 bg-stone-100 hover:bg-emerald-50 text-stone-800 hover:text-emerald-950 border border-stone-300 hover:border-emerald-300 rounded-xl transition-all cursor-pointer shadow-2xs group focus:outline-none focus:ring-2 focus:ring-emerald-700/40"
             aria-label="সকল মেনু ও সেটিংস (৩-ডট)"
             title="মেনু খুলুন"
           >
