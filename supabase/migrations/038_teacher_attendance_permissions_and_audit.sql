@@ -28,7 +28,7 @@ DECLARE
   safe_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 500), 1), 500);
   safe_offset INTEGER := GREATEST(COALESCE(p_offset, 0), 0);
 BEGIN
-  IF auth.uid() IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF auth.uid() IS NULL OR actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view the attendance student roster.';
   END IF;
 
@@ -65,7 +65,7 @@ AS $function$
 DECLARE
   actor_role TEXT := public.current_user_role();
 BEGIN
-  IF auth.uid() IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF auth.uid() IS NULL OR actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to view attendance session summaries.';
   END IF;
 
@@ -107,14 +107,14 @@ BEGIN
   END IF;
 
   IF TG_OP <> 'INSERT' THEN
-    IF actor_role NOT IN ('department_admin', 'super_admin') THEN
+    IF actor_role IS NULL OR actor_role NOT IN ('department_admin', 'super_admin') THEN
       RAISE EXCEPTION 'Teachers may not edit or delete historical attendance sessions.';
     END IF;
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
   END IF;
 
-  IF actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to create attendance sessions.';
   END IF;
 
@@ -183,14 +183,14 @@ BEGIN
   END IF;
 
   IF TG_OP <> 'INSERT' THEN
-    IF actor_role NOT IN ('department_admin', 'super_admin') THEN
+    IF actor_role IS NULL OR actor_role NOT IN ('department_admin', 'super_admin') THEN
       RAISE EXCEPTION 'Teachers may not edit or delete historical attendance records.';
     END IF;
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
   END IF;
 
-  IF actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to create attendance records.';
   END IF;
 
@@ -293,7 +293,7 @@ DECLARE
   offering_year_label TEXT;
   canonical_course_title TEXT;
 BEGIN
-  IF auth.uid() IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
+  IF auth.uid() IS NULL OR actor_role IS NULL OR actor_role NOT IN ('teacher', 'department_admin', 'super_admin') THEN
     RAISE EXCEPTION 'You are not authorized to manage attendance.';
   END IF;
 
