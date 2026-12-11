@@ -4,7 +4,8 @@
 
 BEGIN;
 
--- Teacher can use the bounded student-management RPC.
+-- Every active teacher can view all non-pending students, including contact and
+-- attendance fields, regardless of the teacher's currently assigned course.
 SELECT set_config(
   'request.jwt.claim.sub',
   (SELECT id::text FROM public.profiles
@@ -13,6 +14,29 @@ SELECT set_config(
   true
 );
 SET LOCAL ROLE authenticated;
+DO $test$
+DECLARE
+  visible_total BIGINT;
+  expected_total BIGINT;
+BEGIN
+  SELECT COALESCE(MAX(total_count), 0) INTO visible_total
+  FROM public.get_student_management_page(NULL, NULL, NULL, 500, 0);
+  SELECT COUNT(*) INTO expected_total
+  FROM public.profiles
+  WHERE role = 'student' AND status IS DISTINCT FROM 'pending';
+
+  IF visible_total <> expected_total THEN
+    RAISE EXCEPTION 'Teacher directory must include every non-pending student: expected %, got %.',
+      expected_total, visible_total;
+  END IF;
+
+  PERFORM 1 FROM public.get_attendance_student_roster(500, 0);
+  PERFORM 1 FROM public.get_attendance_report(NULL, NULL, NULL, NULL, 1, 0);
+  PERFORM 1 FROM public.get_attendance_dashboard_summary();
+  PERFORM 1 FROM public.get_attendance_session_summaries(ARRAY[]::UUID[]);
+END;
+$test$;
+
 SELECT count(*) AS teacher_student_rows
 FROM public.get_student_management_page(NULL, NULL, NULL, 50, 0);
 
