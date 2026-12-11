@@ -230,7 +230,7 @@ BEGIN
   BEGIN
     SELECT count(*), count(*) FILTER (
       WHERE email IS NOT NULL OR phone IS NOT NULL OR guardian_phone IS NOT NULL
-    ), min(id)
+    ), (array_agg(id))[1]
     INTO visible_rows, visible_contacts, allowed_student
     FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
 
