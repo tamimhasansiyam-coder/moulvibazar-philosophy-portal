@@ -423,8 +423,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
               </div>
             )}
 
-            {/* Admin Specific */}
-            {isAdmin && (
+            {/* Staff management */}
+            {(isAdmin || isTeacher) && (
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
