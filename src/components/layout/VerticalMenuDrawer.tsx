@@ -150,14 +150,14 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
       label: 'কোর্স ব্যবস্থাপনা',
       desc: 'কোর্স যোগ, সম্পাদনা, Archive ও Delete',
       icon: BookOpen,
-      show: ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || ''),
+      show: ['department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
     {
       id: 'session-management',
       label: 'সেশন ব্যবস্থাপনা',
       desc: 'সেশন যোগ, সম্পাদনা, Archive ও Delete',
       icon: Calendar,
-      show: ['teacher', 'department_admin', 'super_admin'].includes(currentUser?.role || ''),
+      show: ['department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
     {
       id: 'admin-attendance',
