@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - feat/chat-retention-time-footer
+      - draft/production-ledger-security-reconciliation
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -119,6 +120,12 @@ jobs:
         run: |
           set -euo pipefail
           supabase db query -f supabase/tests/security_policy_optimization.sql
+
+
+      - name: Verify migration 035 authorization contract
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/migration_035_security_contract.sql
 
       - name: Verify teacher attendance permissions and audit trail
         run: |
