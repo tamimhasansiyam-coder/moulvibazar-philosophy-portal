@@ -45,6 +45,11 @@ DROP POLICY IF EXISTS "Users read own profile or admins read non-super-admin pro
 DROP POLICY IF EXISTS "Applicants and admins view non-private teacher applications"
   ON public.teacher_applications;
 
+-- PostgreSQL truncates identifiers to 63 bytes; the clean-chain copy of the
+-- long teachers policy therefore exists under this truncated name.
+DROP POLICY IF EXISTS "Department admins manage non-private teachers and developer man"
+  ON public.teachers;
+
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
