@@ -92,7 +92,7 @@ jobs:
       - name: Start disposable local Supabase
         run: |
           set -euo pipefail
-          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+          supabase start --db-port 54323 -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
 
       - name: Apply all checked-in migrations to disposable database
         run: |
