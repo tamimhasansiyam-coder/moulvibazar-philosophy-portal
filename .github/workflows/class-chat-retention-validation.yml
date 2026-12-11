@@ -1,0 +1,37 @@
+name: Class Chat Retention PR Validation
+
+on:
+  pull_request:
+    branches:
+      - test/combined-migration-reconciliation
+    paths:
+      - 'src/**'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/class-chat-retention-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript validation
+        run: npm run lint
+      - name: Production build
+        run: npm run build
