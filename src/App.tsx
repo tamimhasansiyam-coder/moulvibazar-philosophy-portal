@@ -40,9 +40,9 @@ export default function App() {
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
     try {
       const saved = localStorage.getItem('mgc-theme-preference');
-      return saved === 'dark' || saved === 'system' || saved === 'light' ? saved : 'light';
+      return saved === 'dark' || saved === 'system' || saved === 'light' ? saved : 'system';
     } catch {
-      return 'light';
+      return 'system';
     }
   });
 
