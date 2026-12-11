@@ -104,6 +104,11 @@ jobs:
           set -euo pipefail
           supabase db query -f supabase/tests/security_function_execute_contract.sql
 
+      - name: Verify RPC contracts, grants, and RLS policy optimization
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/security_policy_optimization.sql
+
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup
