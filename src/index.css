@@ -2,11 +2,11 @@
 
 @layer base {
   body {
-    font-family: 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   h1, h2, h3, .font-serif-bn {
-    font-family: 'Noto Serif Bengali', serif;
+    font-family: 'Noto Serif Bengali', 'Noto Sans Bengali', system-ui, serif;
   }
 }
 

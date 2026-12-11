@@ -57,6 +57,30 @@ export function formatBengaliDateTime(dateInput: string | Date): string {
   }
 }
 
+export function formatChatDateTime(dateInput: string | Date): string {
+  try {
+    const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+    if (Number.isNaN(date.getTime())) return String(dateInput);
+
+    const datePart = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Dhaka',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
+    const timePart = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Dhaka',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date);
+
+    return `${datePart}, ${timePart}`;
+  } catch {
+    return String(dateInput);
+  }
+}
+
 export function getAttendanceStatusLabel(status: 'present' | 'late' | 'absent'): string {
   switch (status) {
     case 'present':

@@ -1,0 +1,219 @@
+name: Class Chat Retention PR Validation
+
+on:
+  pull_request:
+    branches:
+      - test/combined-migration-reconciliation
+    paths:
+      - 'src/**'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/class-chat-retention-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript validation
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+
+  retention-sql:
+    name: Disposable PostgreSQL 15 migration and retention test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build isolated PostgreSQL image with pg_cron
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/Dockerfile" <<'EOF'
+          FROM postgres:15
+          RUN apt-get update \
+              && apt-get install -y --no-install-recommends postgresql-15-cron \
+              && rm -rf /var/lib/apt/lists/*
+          CMD ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=postgres"]
+          EOF
+          docker build -t openshelf-class-chat-test "$RUNNER_TEMP"
+
+      - name: Start disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name class-chat-retention-db \
+            -e POSTGRES_PASSWORD=temporary-test-only \
+            -p 127.0.0.1:5432:5432 \
+            openshelf-class-chat-test
+          for attempt in $(seq 1 60); do
+            if docker exec class-chat-retention-db pg_isready -U postgres; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Disposable PostgreSQL did not become ready."
+          exit 1
+
+      - name: Apply migration and verify retention behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker rm -f class-chat-retention-db >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker exec -i class-chat-retention-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DO $roles$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+          END
+          $roles$;
+
+          CREATE TABLE public.profiles (
+            id uuid PRIMARY KEY
+          );
+
+          CREATE TABLE public.class_chat_messages (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            author_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+            author_name text NOT NULL,
+            author_role text NOT NULL DEFAULT 'student',
+            body text NOT NULL CHECK (length(trim(body)) > 0 AND length(body) <= 1000),
+            created_at timestamptz NOT NULL DEFAULT timezone('utc'::text, now())
+          );
+          SQL
+
+          docker cp supabase/migrations/036_class_chat_seven_day_retention.sql \
+            class-chat-retention-db:/tmp/036.sql
+          docker cp supabase/tests/class_chat_retention_contract.sql \
+            class-chat-retention-db:/tmp/contract.sql
+
+          docker exec class-chat-retention-db psql -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 -f /tmp/036.sql
+          docker exec class-chat-retention-db psql -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 -f /tmp/contract.sql
+
+          # Replaying the migration must update the named cron job, not duplicate it.
+          docker exec class-chat-retention-db psql -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 -f /tmp/036.sql
+          docker exec class-chat-retention-db psql -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 <<'SQL'
+          DO $cron_replay$
+          DECLARE
+            matching_jobs integer;
+          BEGIN
+            SELECT count(*) INTO matching_jobs
+            FROM cron.job
+            WHERE jobname = 'class-chat-seven-day-retention'
+              AND schedule = '* * * * *'
+              AND command = 'SELECT public.cleanup_expired_class_chat_messages();';
+
+            IF matching_jobs <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one correctly configured retention job after replay; found %.', matching_jobs;
+            END IF;
+          END
+          $cron_replay$;
+          SQL
+
+          docker exec -i class-chat-retention-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          INSERT INTO public.profiles (id)
+          VALUES ('00000000-0000-0000-0000-000000000036');
+
+          INSERT INTO public.class_chat_messages
+            (author_id, author_name, author_role, body, created_at)
+          SELECT
+            '00000000-0000-0000-0000-000000000036',
+            'Synthetic Retention Test',
+            'student',
+            'expired synthetic row',
+            now() - interval '8 days'
+          FROM generate_series(1, 501);
+
+          INSERT INTO public.class_chat_messages
+            (author_id, author_name, author_role, body, created_at)
+          VALUES
+            (
+              '00000000-0000-0000-0000-000000000036',
+              'Synthetic Retention Test',
+              'student',
+              'fresh synthetic row',
+              now()
+            ),
+            (
+              '00000000-0000-0000-0000-000000000036',
+              'Synthetic Retention Test',
+              'student',
+              'inside seven-day boundary row',
+              now() - interval '7 days' + interval '1 second'
+            );
+
+          DO $behavior$
+          DECLARE
+            first_batch integer;
+            second_batch integer;
+            expired_remaining integer;
+            fresh_remaining integer;
+            boundary_remaining integer;
+          BEGIN
+            first_batch := public.cleanup_expired_class_chat_messages();
+            IF first_batch <> 500 THEN
+              RAISE EXCEPTION 'Expected first cleanup batch to delete 500 rows; got %.', first_batch;
+            END IF;
+
+            SELECT count(*) INTO expired_remaining
+            FROM public.class_chat_messages
+            WHERE body = 'expired synthetic row';
+
+            IF expired_remaining <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one expired row after bounded first batch; got %.', expired_remaining;
+            END IF;
+
+            second_batch := public.cleanup_expired_class_chat_messages();
+            IF second_batch <> 1 THEN
+              RAISE EXCEPTION 'Expected second cleanup batch to delete the final expired row; got %.', second_batch;
+            END IF;
+
+            SELECT count(*) INTO expired_remaining
+            FROM public.class_chat_messages
+            WHERE body = 'expired synthetic row';
+
+            SELECT count(*) INTO fresh_remaining
+            FROM public.class_chat_messages
+            WHERE body = 'fresh synthetic row';
+
+            SELECT count(*) INTO boundary_remaining
+            FROM public.class_chat_messages
+            WHERE body = 'inside seven-day boundary row';
+
+            IF expired_remaining <> 0 OR fresh_remaining <> 1 OR boundary_remaining <> 1 THEN
+              RAISE EXCEPTION 'Retention boundary failed: expired %, fresh %, inside-boundary %.',
+                expired_remaining, fresh_remaining, boundary_remaining;
+            END IF;
+          END
+          $behavior$;
+          ROLLBACK;
+          SQL
+
+          echo "PASS: migration, contract, permissions, cron registration, 500-row batching, and 7-day retention behavior."
