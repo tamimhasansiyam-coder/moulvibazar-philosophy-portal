@@ -289,7 +289,7 @@ export const StudentManagement: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col items-center gap-4 border-b border-stone-200 pb-4 text-center sm:flex-row sm:justify-between sm:text-left">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Users className="w-6 h-6 text-emerald-800" />
@@ -303,7 +303,7 @@ export const StudentManagement: React.FC = () => {
         <button
           type="button"
           onClick={handleExportCsv}
-          className="py-2 px-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-800 px-4 py-2 text-center text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-900 cursor-pointer"
         >
           <Download className="w-4 h-4" />
           <span>শিক্ষার্থী তালিকা CSV ডাউনলোড</span>
@@ -388,7 +388,7 @@ export const StudentManagement: React.FC = () => {
                       </td>
                       <td className="p-3">
                         {student.guardian_phone ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center justify-center gap-1.5">
                             <span className="text-stone-800 font-medium">{student.guardian_phone}</span>
                             <button
                               type="button"
@@ -436,7 +436,7 @@ export const StudentManagement: React.FC = () => {
                           )}
                         </button>
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-center">
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(student)}
@@ -457,7 +457,7 @@ export const StudentManagement: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-white rounded-xl border border-stone-200 text-xs text-stone-600">
         <span>পৃষ্ঠা {toBengaliNumber(page)} / {toBengaliNumber(Math.max(1, Math.ceil(totalCount / PAGE_SIZE)))}</span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           <button
             type="button"
             disabled={page <= 1 || isLoading}
@@ -578,7 +578,7 @@ export const StudentManagement: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+              <div className="flex flex-wrap justify-center gap-2 pt-4 border-t border-stone-200">
                 <button
                   type="button"
                   onClick={() => closeEditModal()}
