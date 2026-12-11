@@ -117,7 +117,13 @@ jobs:
       - name: Run synthetic teacher attendance end-to-end test
         run: |
           set -euo pipefail
-          supabase db query -f supabase/tests/attendance_teacher_end_to_end.sql
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/attendance_teacher_end_to_end.sql
 
       - name: Set up Node.js for frontend validation
         uses: actions/setup-node@v4
