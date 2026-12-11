@@ -64,7 +64,19 @@ DROP POLICY IF EXISTS "Department admins insert non-private teachers and develop
 DROP POLICY IF EXISTS "Department admins update non-private teachers and developer man"
   ON public.teachers;
 
--- Remove the clean-chain authenticated routine read policy because migration 035
+-- Migration 035 recreates these final read policies without dropping their
+-- exact names first. Remove clean-chain copies so replay tests the repair path.
+DROP POLICY IF EXISTS "Authenticated users can view published routines"
+  ON public.class_routines;
+DROP POLICY IF EXISTS "Authenticated users can view published notices"
+  ON public.notices;
+DROP POLICY IF EXISTS "Authenticated users can view published study materials"
+  ON public.study_materials;
+DROP POLICY IF EXISTS "Anon can read comments on published notices"
+  ON public.notice_comments;
+DROP POLICY IF EXISTS "Authenticated users can read accessible notice comments"
+  ON public.notice_comments;
+
 -- recreates it without an IF NOT EXISTS guard during replay.
 DROP POLICY IF EXISTS "Authenticated users can view published routines"
   ON public.class_routines;
