@@ -180,3 +180,35 @@ html.dark :focus-visible {
     scroll-behavior: auto;
   }
 }
+
+
+/* Complete common neutral surfaces used by forms, panels and dialogs in dark mode. */
+html.dark .bg-stone-300 { background-color: #34443a !important; }
+html.dark .bg-stone-400 { background-color: #405146 !important; }
+html.dark .bg-gray-50,
+html.dark .bg-slate-50 { background-color: #111c17 !important; }
+html.dark .bg-gray-100,
+html.dark .bg-slate-100 { background-color: #1e2b24 !important; }
+html.dark .bg-gray-200,
+html.dark .bg-slate-200 { background-color: #29372f !important; }
+html.dark .bg-gray-300,
+html.dark .bg-slate-300 { background-color: #34443a !important; }
+html.dark .text-gray-900,
+html.dark .text-slate-900 { color: #f1f5f2 !important; }
+html.dark .text-gray-800,
+html.dark .text-slate-800 { color: #e1e9e3 !important; }
+html.dark .text-gray-700,
+html.dark .text-slate-700 { color: #cbd5ce !important; }
+html.dark .text-gray-600,
+html.dark .text-slate-600 { color: #b4c0b8 !important; }
+html.dark .text-gray-500,
+html.dark .text-slate-500 { color: #9aa89f !important; }
+html.dark .border-gray-100,
+html.dark .border-slate-100 { border-color: #26352c !important; }
+html.dark .border-gray-200,
+html.dark .border-slate-200 { border-color: #2d3d33 !important; }
+html.dark .border-gray-300,
+html.dark .border-slate-300 { border-color: #405146 !important; }
+html.dark [role="dialog"],
+html.dark [data-radix-dialog-content] { background-color: #17231d; color: #e7eee9; }
+html.dark option { background-color: #111c17; color: #e7eee9; }
