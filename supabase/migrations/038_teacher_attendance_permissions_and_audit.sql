@@ -417,7 +417,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.save_attendance_session(UUID, DATE, UUID, TEXT, TEXT, TEXT, JSONB)
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.save_attendance_session(UUID, DATE, UUID, TEXT, TEXT, TEXT, JSONB, UUID)
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.save_attendance_session(UUID, DATE, UUID, TEXT, TEXT, TEXT, JSONB, UUID)
   TO authenticated;
 
@@ -501,7 +501,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.capture_attendance_audit_event()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 DROP TRIGGER IF EXISTS attendance_sessions_audit ON public.attendance_sessions;
 CREATE TRIGGER attendance_sessions_audit
@@ -514,9 +514,9 @@ CREATE TRIGGER attendance_records_audit
   FOR EACH ROW EXECUTE FUNCTION public.capture_attendance_audit_event();
 
 REVOKE ALL ON FUNCTION public.guard_attendance_session_write()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.guard_attendance_record_write()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;
