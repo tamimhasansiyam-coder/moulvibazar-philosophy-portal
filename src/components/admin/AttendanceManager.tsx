@@ -375,7 +375,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             <span>দৈনন্দিন উপস্থিতি (হাজিরা) ব্যবস্থাপনা</span>
           </h1>
           <p className="text-xs text-stone-500 mt-1">
-            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · শিক্ষকমণ্ডলী ও বিভাগীয় প্রধান কর্তৃক পরিচালিত
+            {currentUser.role === 'teacher' ? 'যেকোনো সক্রিয় কোর্সে নতুন হাজিরা জমা দিন; পুরোনো রেকর্ড কেবল দেখা যাবে।' : 'মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · হাজিরা ব্যবস্থাপনা'}
           </p>
         </div>
 
@@ -713,22 +713,22 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
+                      {currentUser.role !== 'teacher' && <button
                         type="button"
                         onClick={() => handleEditPastSession(sess.id)}
                         className="py-1.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>সম্পাদনা</span>
-                      </button>
-                      <button
+                      </button>}
+                      {currentUser.role !== 'teacher' && <button
                         type="button"
                         onClick={() => handleDeleteSession(sess.id)}
                         className="py-1.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>মুছে ফেলুন</span>
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 );
