@@ -7,6 +7,18 @@ DECLARE
   load_course_id UUID;
   teacher_id UUID;
   teacher_session_id UUID;
+  teacher_student_id UUID;
+  unassigned_student_id UUID;
+  original_phone TEXT;
+  original_guardian_phone TEXT;
+  current_phone TEXT;
+  current_guardian_phone TEXT;
+  visible_rows BIGINT;
+  visible_contacts BIGINT;
+  visible_student UUID;
+  exposed_contacts BIGINT;
+  blocked BOOLEAN := FALSE;
+  error_message TEXT;
   student_rows BIGINT;
   total_rows BIGINT;
   session_rows BIGINT;
@@ -213,91 +225,80 @@ BEGIN
   FROM public.profiles
   WHERE email = 'load-0001@local.test' AND role = 'student';
 
+  SELECT id, phone, guardian_phone
+  INTO teacher_student_id, original_phone, original_guardian_phone
+  FROM public.profiles
+  WHERE email = 'load-0001@local.test' AND role = 'student';
+
+  SELECT id INTO unassigned_student_id
+  FROM public.profiles
+  WHERE email = 'load-0002@local.test' AND role = 'student';
+
   PERFORM set_config('request.jwt.claim.sub', teacher_id::text, TRUE);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
-  SET LOCAL ROLE authenticated;
+  EXECUTE 'SET LOCAL ROLE authenticated';
 
-  DO $teacher_scope$
-  DECLARE
-    visible_rows INTEGER;
-    visible_contacts INTEGER;
-    allowed_student UUID;
-    denied_student UUID;
-    original_phone TEXT;
-    original_guardian_phone TEXT;
-    blocked BOOLEAN := FALSE;
-    error_message TEXT;
+  SELECT count(*), count(*) FILTER (
+    WHERE email IS NOT NULL OR phone IS NOT NULL OR guardian_phone IS NOT NULL
+  ), (array_agg(id))[1]
+  INTO visible_rows, visible_contacts, visible_student
+  FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
+
+  IF visible_rows <> 1 OR visible_contacts <> 0 OR visible_student IS DISTINCT FROM teacher_student_id THEN
+    RAISE EXCEPTION 'Teacher roster privacy/scope failed: rows %, exposed contacts %.',
+      visible_rows, visible_contacts;
+  END IF;
+
+  PERFORM public.update_student_profile(
+    teacher_student_id, 'Load Student 0001', 'LOAD-0001', 'LOAD-REG-0001',
+    'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
+    '+8801999999991', '+8801888888881', 'inactive'
+  );
+  PERFORM public.update_student_profile(
+    teacher_student_id, 'Load Student 0001', 'LOAD-0001', 'LOAD-REG-0001',
+    'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
+    '+8801999999991', '+8801888888881', 'active'
+  );
+
   BEGIN
-    SELECT count(*), count(*) FILTER (
-      WHERE email IS NOT NULL OR phone IS NOT NULL OR guardian_phone IS NOT NULL
-    ), (array_agg(id))[1]
-    INTO visible_rows, visible_contacts, allowed_student
-    FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
-
-    IF visible_rows <> 1 OR visible_contacts <> 0 OR allowed_student IS NULL THEN
-      RAISE EXCEPTION 'Teacher roster privacy/scope failed: rows %, exposed contacts %.',
-        visible_rows, visible_contacts;
-    END IF;
-
-    SELECT id INTO denied_student
-    FROM public.profiles
-    WHERE email = 'load-0002@local.test' AND role = 'student';
-
-    SELECT phone, guardian_phone INTO original_phone, original_guardian_phone
-    FROM public.profiles WHERE id = allowed_student;
-
     PERFORM public.update_student_profile(
-      allowed_student, 'Load Student 0001', 'LOAD-0001', 'LOAD-REG-0001',
+      unassigned_student_id, 'Unauthorized Change', 'LOAD-0002', 'LOAD-REG-0002',
       'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
-      '+8801999999991', '+8801888888881', 'inactive'
+      '', '', 'inactive'
     );
-    PERFORM public.update_student_profile(
-      allowed_student, 'Load Student 0001', 'LOAD-0001', 'LOAD-REG-0001',
-      'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
-      '+8801999999991', '+8801888888881', 'active'
-    );
-
-    BEGIN
-      PERFORM public.update_student_profile(
-        denied_student, 'Unauthorized Change', 'LOAD-0002', 'LOAD-REG-0002',
-        'LOAD-TEST-2026', 'LOAD-TEST', '১ম বর্ষ',
-        '', '', 'inactive'
-      );
-    EXCEPTION WHEN OTHERS THEN
-      GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
-      blocked := error_message LIKE 'Student account was not found or is not eligible for staff management.%';
-    END;
-
-    IF NOT blocked THEN
-      RAISE EXCEPTION 'Teacher unexpectedly updated a student outside their attendance roster.';
-    END IF;
-
-    IF (SELECT phone FROM public.profiles WHERE id = allowed_student) IS DISTINCT FROM original_phone
-       OR (SELECT guardian_phone FROM public.profiles WHERE id = allowed_student) IS DISTINCT FROM original_guardian_phone THEN
-      RAISE EXCEPTION 'Teacher update unexpectedly changed private contact fields.';
-    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
+    blocked := error_message LIKE 'Student account was not found or is not eligible for staff management.%';
   END;
-  $teacher_scope$;
 
-  RESET ROLE;
+  IF NOT blocked THEN
+    RAISE EXCEPTION 'Teacher unexpectedly updated a student outside their attendance roster.';
+  END IF;
+
+  EXECUTE 'RESET ROLE';
+
+  SELECT phone, guardian_phone
+  INTO current_phone, current_guardian_phone
+  FROM public.profiles
+  WHERE id = teacher_student_id;
+
+  IF current_phone IS DISTINCT FROM original_phone
+     OR current_guardian_phone IS DISTINCT FROM original_guardian_phone THEN
+    RAISE EXCEPTION 'Teacher update unexpectedly changed private contact fields.';
+  END IF;
+
   PERFORM set_config('request.jwt.claim.sub', developer_id::text, TRUE);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
 
-  DO $admin_contact_access$
-  DECLARE
-    exposed_contacts INTEGER;
-  BEGIN
-    SELECT count(*) FILTER (
-      WHERE email IS NOT NULL AND phone IS NOT NULL AND guardian_phone IS NOT NULL
-    )
-    INTO exposed_contacts
-    FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
+  SELECT count(*) FILTER (
+    WHERE email IS NOT NULL AND phone IS NOT NULL AND guardian_phone IS NOT NULL
+  )
+  INTO exposed_contacts
+  FROM public.get_student_management_page('Load Student 0001', 'LOAD-TEST-2026', '১ম বর্ষ', 50, 0);
 
-    IF exposed_contacts <> 1 THEN
-      RAISE EXCEPTION 'Department/Super Admin contact access was not preserved.';
-    END IF;
-  END;
-  $admin_contact_access$;
+  IF exposed_contacts <> 1 THEN
+    RAISE EXCEPTION 'Department/Super Admin contact access was not preserved.';
+  END IF;
 
   DELETE FROM public.attendance_sessions WHERE id = teacher_session_id;
   DELETE FROM auth.users WHERE id = teacher_id;
