@@ -266,6 +266,10 @@ BEGIN
   FROM public.profiles
   WHERE email = 'load-0002@local.test' AND role = 'student';
 
+  UPDATE public.profiles
+  SET semester = '২য় বর্ষ'
+  WHERE id = unassigned_student_id;
+
   PERFORM set_config('request.jwt.claim.sub', teacher_id::text, TRUE);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
   EXECUTE 'SET LOCAL ROLE authenticated';
@@ -321,6 +325,10 @@ BEGIN
 
   PERFORM set_config('request.jwt.claim.sub', developer_id::text, TRUE);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
+
+  UPDATE public.profiles
+  SET semester = '১ম বর্ষ'
+  WHERE id = unassigned_student_id;
 
   SELECT count(*) FILTER (
     WHERE email IS NOT NULL AND phone IS NOT NULL AND guardian_phone IS NOT NULL
