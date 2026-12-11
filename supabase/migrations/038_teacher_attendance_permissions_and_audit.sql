@@ -415,7 +415,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.save_attendance_session(UUID, DATE, UUID, TEXT, TEXT, TEXT, JSONB)
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.save_attendance_session(UUID, DATE, UUID, TEXT, TEXT, TEXT, JSONB, UUID)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.save_attendance_session(UUID, DATE, UUID, TEXT, TEXT, TEXT, JSONB, UUID)
