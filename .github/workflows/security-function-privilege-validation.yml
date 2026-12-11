@@ -114,6 +114,20 @@ jobs:
           set -euo pipefail
           supabase db query -f supabase/tests/attendance_teacher_permissions.sql
 
+      - name: Set up Node.js for frontend validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install frontend dependencies
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+
+      - name: Run TypeScript validation and production build
+        run: |
+          set -euo pipefail
+          npm run lint
+          npm run build
+
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup
