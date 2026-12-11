@@ -114,6 +114,28 @@ jobs:
           docker exec class-chat-retention-db psql -U postgres -d postgres \
             -v ON_ERROR_STOP=1 -f /tmp/contract.sql
 
+          # Replaying the migration must update the named cron job, not duplicate it.
+          docker exec class-chat-retention-db psql -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 -f /tmp/036.sql
+          docker exec class-chat-retention-db psql -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 <<'SQL'
+          DO $cron_replay$
+          DECLARE
+            matching_jobs integer;
+          BEGIN
+            SELECT count(*) INTO matching_jobs
+            FROM cron.job
+            WHERE jobname = 'class-chat-seven-day-retention'
+              AND schedule = '* * * * *'
+              AND command = 'SELECT public.cleanup_expired_class_chat_messages();';
+
+            IF matching_jobs <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one correctly configured retention job after replay; found %.', matching_jobs;
+            END IF;
+          END
+          $cron_replay$;
+          SQL
+
           docker exec -i class-chat-retention-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           BEGIN;
           INSERT INTO public.profiles (id)
@@ -131,13 +153,21 @@ jobs:
 
           INSERT INTO public.class_chat_messages
             (author_id, author_name, author_role, body, created_at)
-          VALUES (
-            '00000000-0000-0000-0000-000000000036',
-            'Synthetic Retention Test',
-            'student',
-            'fresh synthetic row',
-            now()
-          );
+          VALUES
+            (
+              '00000000-0000-0000-0000-000000000036',
+              'Synthetic Retention Test',
+              'student',
+              'fresh synthetic row',
+              now()
+            ),
+            (
+              '00000000-0000-0000-0000-000000000036',
+              'Synthetic Retention Test',
+              'student',
+              'inside seven-day boundary row',
+              now() - interval '7 days' + interval '1 second'
+            );
 
           DO $behavior$
           DECLARE
@@ -145,6 +175,7 @@ jobs:
             second_batch integer;
             expired_remaining integer;
             fresh_remaining integer;
+            boundary_remaining integer;
           BEGIN
             first_batch := public.cleanup_expired_class_chat_messages();
             IF first_batch <> 500 THEN
@@ -172,8 +203,13 @@ jobs:
             FROM public.class_chat_messages
             WHERE body = 'fresh synthetic row';
 
-            IF expired_remaining <> 0 OR fresh_remaining <> 1 THEN
-              RAISE EXCEPTION 'Retention boundary failed: expired %, fresh %.', expired_remaining, fresh_remaining;
+            SELECT count(*) INTO boundary_remaining
+            FROM public.class_chat_messages
+            WHERE body = 'inside seven-day boundary row';
+
+            IF expired_remaining <> 0 OR fresh_remaining <> 1 OR boundary_remaining <> 1 THEN
+              RAISE EXCEPTION 'Retention boundary failed: expired %, fresh %, inside-boundary %.',
+                expired_remaining, fresh_remaining, boundary_remaining;
             END IF;
           END
           $behavior$;
