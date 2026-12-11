@@ -40,7 +40,7 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         <h2 className="font-bold text-stone-900">Role Preview</h2>
         <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">SAFE · READ-ONLY</span>
       </div>
-      <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ড্যাশবোর্ডের নমুনা UI দেখুন। Preview-তে বাস্তব শিক্ষার্থী রেকর্ড লোড হবে না এবং প্রোফাইল সম্পাদনা বা database write বন্ধ থাকবে।</p>
+      <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ও শিক্ষক ড্যাশবোর্ডের পুরোনো এবং নতুন UI তুলনা করুন। Preview-তে বাস্তব ব্যবহারকারীর তথ্য বা backend action ব্যবহার হবে না।</p>
       <div className="grid sm:grid-cols-2 gap-2">
         <button type="button" onClick={onPreviewStudent} className="w-full rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900 flex items-center justify-center gap-2">
           <Eye className="w-4 h-4" /> শিক্ষার্থী প্যানেল Preview
