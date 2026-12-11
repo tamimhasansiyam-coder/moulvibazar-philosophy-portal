@@ -1,13 +1,14 @@
 import React from 'react';
 import type { UserProfile } from '../../types';
-import { ShieldCheck, Users, GraduationCap, Settings, KeyRound } from 'lucide-react';
+import { ShieldCheck, Users, GraduationCap, Settings, KeyRound, Eye } from 'lucide-react';
 
 interface DeveloperDashboardProps {
   currentUser: UserProfile;
   onNavigate: (view: string) => void;
+  onPreviewStudent: () => void;
 }
 
-export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentUser, onNavigate }) => (
+export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentUser, onNavigate, onPreviewStudent }) => (
   <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
     <div className="rounded-2xl bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
       <div className="flex items-center gap-3 mb-4">
@@ -30,6 +31,18 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাকাউন্ট অবস্থা</p><p className="font-semibold">সক্রিয়</p></div>
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাক্সেস স্তর</p><p className="font-semibold">Developer-only</p></div>
       </div>
+    </section>
+
+    <section className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-3">
+      <div className="flex items-center gap-2">
+        <Eye className="w-5 h-5 text-emerald-800" />
+        <h2 className="font-bold text-stone-900">Role Preview</h2>
+        <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">SAFE · READ-ONLY</span>
+      </div>
+      <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ড্যাশবোর্ডের নমুনা UI দেখুন। Preview-তে বাস্তব শিক্ষার্থী রেকর্ড লোড হবে না এবং প্রোফাইল সম্পাদনা বা database write বন্ধ থাকবে।</p>
+      <button type="button" onClick={onPreviewStudent} className="w-full sm:w-auto rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900 flex items-center justify-center gap-2">
+        <Eye className="w-4 h-4" /> শিক্ষার্থী ড্যাশবোর্ড Preview করুন
+      </button>
     </section>
 
     <section className="space-y-3">
