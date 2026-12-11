@@ -418,9 +418,9 @@ BEGIN
     student.batch,
     student.semester,
     student.department,
-    CASE WHEN actor_role IN ('department_admin', 'super_admin') THEN student.email ELSE NULL END,
-    CASE WHEN actor_role IN ('department_admin', 'super_admin') THEN student.phone ELSE NULL END,
-    CASE WHEN actor_role IN ('department_admin', 'super_admin') THEN student.guardian_phone ELSE NULL END,
+    student.email,
+    student.phone,
+    student.guardian_phone,
     student.role,
     student.status,
     student.created_at,
@@ -491,7 +491,7 @@ GRANT EXECUTE ON FUNCTION public.get_student_management_page(TEXT, TEXT, TEXT, I
   TO authenticated;
 
 COMMENT ON FUNCTION public.get_student_management_page(TEXT, TEXT, TEXT, INTEGER, INTEGER)
-  IS 'Returns a bounded, server-paginated student list with per-student attendance aggregates for authorized department staff.';
+  IS 'Returns a bounded, server-paginated student list with attendance aggregates and all student/guardian phone contact fields for authorized staff; teacher rows remain limited to assigned course offerings. Guardian email is not collected or returned.';
 
 
 -- RLS controls which rows a teacher may update. This trigger additionally
