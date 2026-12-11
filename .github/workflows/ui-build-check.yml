@@ -1,0 +1,29 @@
+name: UI Build Check
+
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/teacher-course-session-menu-guard
+      - feat/persistent-light-dark-system-theme
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript check
+        run: npm run lint
+      - name: Production build
+        run: npm run build
