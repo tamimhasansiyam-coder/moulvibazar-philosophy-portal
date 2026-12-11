@@ -2,6 +2,19 @@
 <html lang="bn">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (() => {
+        let preference = 'system';
+        try {
+          preference = localStorage.getItem('mgc-theme-preference') || 'system';
+        } catch {
+          // Continue with the operating-system preference when storage is unavailable.
+        }
+        const dark = preference === 'dark' || (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>দর্শন বিভাগ পোর্টাল | মৌলভীবাজার সরকারি কলেজ</title>
     <meta name="description" content="মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগের প্রাতিষ্ঠানিক ব্যবস্থাপনা ও শিক্ষার্থী পোর্টাল - উপস্থিতি, নোটিশ, রুটিন এবং স্টাডি ম্যাটেরিয়াল ব্যবস্থাপনা।" />
