@@ -1,0 +1,155 @@
+name: Security Function Privilege Validation
+
+on:
+  push:
+    branches:
+      - draft/production-ledger-security-reconciliation
+  pull_request:
+    branches:
+      - feat/chat-retention-time-footer
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/security-function-privilege-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-function-privileges-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  disposable-supabase:
+    name: Full migration chain and function privilege contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Add disposable CI-only Developer fixture
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/015_single_developer_super_admin.sql")
+          source = migration.read_text()
+          marker = "CREATE TABLE IF NOT EXISTS public.super_admin_bootstrap_state"
+          if source.count(marker) != 1:
+              raise SystemExit("Expected one migration 015 insertion point; refusing to patch.")
+
+          fixture = r"""
+          -- CI ONLY: deterministic synthetic Developer identity for this disposable database.
+          -- This block is injected by GitHub Actions and is never committed to the migration.
+          INSERT INTO auth.users (
+            id, aud, role, email, encrypted_password, email_confirmed_at,
+            raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+          )
+          VALUES (
+            '00000000-0000-4000-8000-000000000015',
+            'authenticated',
+            'authenticated',
+            'ci-developer-015@example.invalid',
+            crypt('ci-only-not-a-real-password', gen_salt('bf')),
+            now(),
+            '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"full_name":"CI Synthetic Developer","account_type":"teacher","designation":"CI fixture","academic_qualification":"CI fixture","phone":"+8801000000015"}'::jsonb,
+            now(),
+            now()
+          )
+          ON CONFLICT (id) DO NOTHING;
+
+          UPDATE public.profiles
+          SET role = 'super_admin',
+              status = 'active'
+          WHERE id = '00000000-0000-4000-8000-000000000015';
+
+          DO $ci_fixture_assert$
+          BEGIN
+            IF (
+              SELECT count(*)
+              FROM public.profiles
+              WHERE role = 'super_admin' AND status = 'active'
+            ) <> 1 THEN
+              RAISE EXCEPTION 'CI fixture failed to establish exactly one active synthetic Super Admin.';
+            END IF;
+          END;
+          $ci_fixture_assert$;
+
+          """
+          migration.write_text(source.replace(marker, fixture + marker))
+          print("Injected synthetic Developer fixture into the runner workspace only.")
+          PY
+
+      - name: Configure isolated CI database port
+        run: |
+          set -euo pipefail
+          mkdir -p supabase
+          cat > supabase/config.toml <<'TOML'
+          project_id = "moulvibazar-philosophy-portal-ci"
+
+          [db]
+          port = 54323
+          TOML
+
+      - name: Start disposable local Supabase
+        run: |
+          set -euo pipefail
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+
+      - name: Apply all checked-in migrations to disposable database
+        run: |
+          set -euo pipefail
+          supabase db reset
+
+      - name: Verify trigger and role-helper function privileges
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/security_function_execute_contract.sql
+
+      - name: Verify RPC contracts, grants, and RLS policy optimization
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/security_policy_optimization.sql
+
+      - name: Verify teacher attendance permissions and audit trail
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/attendance_teacher_permissions.sql
+
+      - name: Run synthetic teacher attendance end-to-end test
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/attendance_teacher_end_to_end.sql
+
+      - name: Set up Node.js for frontend validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install frontend dependencies
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+
+      - name: Run TypeScript validation and production build
+        run: |
+          set -euo pipefail
+          npm run lint
+          npm run build
+
+      - name: Stop disposable Supabase
+        if: always()
+        run: supabase stop --no-backup

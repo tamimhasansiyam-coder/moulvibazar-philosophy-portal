@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { loadAttendanceWorkspace, loadAttendanceSessionPage, loadAttendanceSessionRecords, saveAttendanceSession, deleteAttendanceSession } from '../../lib/attendance/repository';
+import { loadAttendanceWorkspace, loadAttendanceSessionPage, loadAttendanceSessionRecords, loadAttendanceAuditEvents, saveAttendanceSession, deleteAttendanceSession, AttendanceAuditEvent } from '../../lib/attendance/repository';
 import { supabase } from '../../lib/supabase/client';
 import { AttendanceStatus, UserProfile } from '../../types';
 import { CourseOfferingSelect } from '../shared/CourseOfferingSelect';
@@ -22,7 +22,8 @@ import {
   Plus, 
   Edit3, 
   Trash2, 
-  Search 
+  Search,
+  ClipboardList
 } from 'lucide-react';
 
 type AttendanceStudent = Pick<UserProfile, 'id' | 'full_name' | 'roll_number' | 'reg_number' | 'session' | 'semester'>;
@@ -45,6 +46,10 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [sessions, setSessions] = useState<import('../../types').AttendanceSession[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<import('../../types').AttendanceRecord[]>([]);
   const [sessionSummaries, setSessionSummaries] = useState<import('../../lib/attendance/repository').AttendanceSessionSummary[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AttendanceAuditEvent[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditHasMore, setAuditHasMore] = useState(false);
+  const [auditError, setAuditError] = useState('');
   const [totalSessionCount, setTotalSessionCount] = useState(0);
   const [isLoadingMoreSessions, setIsLoadingMoreSessions] = useState(false);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
@@ -128,7 +133,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   }, []);
 
   // Mode: 'new' | 'edit' | 'list'
-  const [mode, setMode] = useState<'list' | 'create'>('create');
+  const [mode, setMode] = useState<'list' | 'create' | 'audit'>('create');
+  const canManageHistoricalAttendance = ['department_admin', 'super_admin'].includes(currentUser.role);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
 
   // Form states
@@ -350,6 +356,22 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     }
   };
 
+  const handleLoadAuditEvents = async (loadMore = false) => {
+    if (!canManageHistoricalAttendance || auditLoading) return;
+    setAuditLoading(true);
+    setAuditError('');
+    try {
+      const offset = loadMore ? auditEvents.length : 0;
+      const page = await loadAttendanceAuditEvents(offset, 100);
+      setAuditEvents((previous) => loadMore ? [...previous, ...page] : page);
+      setAuditHasMore(page.length === 100);
+    } catch (error: unknown) {
+      setAuditError(error instanceof Error ? error.message : 'অডিট লগ লোড করা যায়নি।');
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
   const handleLoadMoreSessions = async () => {
     if (isLoadingMoreSessions || sessions.length >= totalSessionCount) return;
     setIsLoadingMoreSessions(true);
@@ -375,7 +397,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             <span>দৈনন্দিন উপস্থিতি (হাজিরা) ব্যবস্থাপনা</span>
           </h1>
           <p className="text-xs text-stone-500 mt-1">
-            মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · শিক্ষকমণ্ডলী ও বিভাগীয় প্রধান কর্তৃক পরিচালিত
+            {currentUser.role === 'teacher' ? 'যেকোনো সক্রিয় কোর্সে নতুন হাজিরা জমা দিন; পুরোনো রেকর্ড কেবল দেখা যাবে।' : 'মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · হাজিরা ব্যবস্থাপনা'}
           </p>
         </div>
 
@@ -418,6 +440,18 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             <Calendar className="w-4 h-4" />
             <span>পূর্ববর্তী হাজিরার তালিকা ({toBengaliNumber(sessions.length)})</span>
           </button>
+          {canManageHistoricalAttendance && <button
+            type="button"
+            onClick={() => { setMode('audit'); void handleLoadAuditEvents(false); }}
+            className={`py-2 px-3.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+              mode === 'audit'
+                ? 'bg-emerald-800 text-white shadow-xs'
+                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+            }`}
+          >
+            <ClipboardList className="w-4 h-4" />
+            <span>অডিট লগ</span>
+          </button>}
         </div>
       </div>
 
@@ -655,6 +689,57 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       )}
 
       {/* Mode 2: List of Past Attendance Sessions */}
+      {mode === 'audit' && canManageHistoricalAttendance && (
+        <section className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-stone-200">
+            <h2 className="text-base font-bold text-stone-900">উপস্থিতি পরিবর্তনের অডিট লগ</h2>
+            <p className="text-xs text-stone-500 mt-1">প্রতিটি নতুন জমা, সম্পাদনা ও মুছে ফেলার সঙ্গে সংরক্ষিত Actor, সময় এবং Before/After তথ্য।</p>
+          </div>
+          {auditError && <div className="p-4 text-xs text-rose-700 bg-rose-50">{auditError}</div>}
+          {auditLoading && auditEvents.length === 0 ? (
+            <div className="p-8 text-center text-xs text-stone-500">অডিট লগ লোড হচ্ছে...</div>
+          ) : auditEvents.length === 0 ? (
+            <div className="p-8 text-center text-xs text-stone-500">এখনো কোনো অডিট ইভেন্ট পাওয়া যায়নি।</div>
+          ) : (
+            <div className="divide-y divide-stone-200">
+              {auditEvents.map((event) => (
+                <article key={event.id} className="p-4 space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                    <div className="text-sm font-semibold text-stone-900">{event.actor_name}</div>
+                    <time className="text-xs text-stone-500">{new Date(event.created_at).toLocaleString('bn-BD')}</time>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs text-stone-600">
+                    <span className="rounded bg-stone-100 px-2 py-1">{event.action === 'INSERT' ? 'নতুন জমা' : event.action === 'UPDATE' ? 'সম্পাদনা' : 'মুছে ফেলা'}</span>
+                    <span className="rounded bg-stone-100 px-2 py-1">{event.resource_type === 'attendance_session' ? 'হাজিরা সেশন' : 'শিক্ষার্থীর হাজিরা'}</span>
+                    <span className="rounded bg-stone-100 px-2 py-1">Role: {event.actor_role}</span>
+                  </div>
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-emerald-800 font-medium">Before / After বিস্তারিত দেখুন</summary>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-stone-700 mb-1">Before</div>
+                        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-stone-50 border border-stone-200 p-3 text-[11px]">{event.before_data ? JSON.stringify(event.before_data, null, 2) : '—'}</pre>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-stone-700 mb-1">After</div>
+                        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-stone-50 border border-stone-200 p-3 text-[11px]">{event.after_data ? JSON.stringify(event.after_data, null, 2) : '—'}</pre>
+                      </div>
+                    </div>
+                  </details>
+                </article>
+              ))}
+            </div>
+          )}
+          {auditHasMore && (
+            <div className="p-4 border-t border-stone-200 flex justify-center">
+              <button type="button" onClick={() => void handleLoadAuditEvents(true)} disabled={auditLoading} className="px-4 py-2 rounded-lg border border-stone-300 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50">
+                {auditLoading ? 'লোড হচ্ছে...' : 'আরও পুরোনো অডিট লগ দেখুন'}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
       {mode === 'list' && (
         <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-stone-200 flex items-center justify-between">
@@ -713,22 +798,22 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
+                      {currentUser.role !== 'teacher' && <button
                         type="button"
                         onClick={() => handleEditPastSession(sess.id)}
                         className="py-1.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>সম্পাদনা</span>
-                      </button>
-                      <button
+                      </button>}
+                      {currentUser.role !== 'teacher' && <button
                         type="button"
                         onClick={() => handleDeleteSession(sess.id)}
                         className="py-1.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>মুছে ফেলুন</span>
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 );

@@ -4,7 +4,8 @@
 
 BEGIN;
 
--- Teacher can use the bounded student-management RPC.
+-- Every active teacher can view all non-pending students, including contact and
+-- attendance fields, regardless of the teacher's currently assigned course.
 SELECT set_config(
   'request.jwt.claim.sub',
   (SELECT id::text FROM public.profiles
@@ -13,6 +14,27 @@ SELECT set_config(
   true
 );
 SET LOCAL ROLE authenticated;
+DO $test$
+DECLARE
+  visible_total BIGINT;
+  expected_total BIGINT;
+BEGIN
+  SELECT COALESCE(MAX(total_count), 0) INTO visible_total
+  FROM public.get_student_management_page(NULL, NULL, NULL, 500, 0);
+  SELECT COUNT(*) INTO expected_total
+  FROM public.profiles
+  WHERE role = 'student' AND status IS DISTINCT FROM 'pending';
+
+  IF visible_total <> expected_total THEN
+    RAISE EXCEPTION 'Teacher directory must include every non-pending student: expected %, got %.',
+      expected_total, visible_total;
+  END IF;
+
+  -- Student-directory rows include the attendance aggregates; dedicated
+  -- attendance administration/report RPCs remain restricted to administrators.
+END;
+$test$;
+
 SELECT count(*) AS teacher_student_rows
 FROM public.get_student_management_page(NULL, NULL, NULL, 50, 0);
 
@@ -24,8 +46,29 @@ DECLARE
   target_student UUID;
   affected_rows INTEGER := 0;
 BEGIN
-  SELECT * INTO student_row
-  FROM public.get_student_management_page(NULL, NULL, NULL, 1, 0)
+  SELECT page.* INTO student_row
+  FROM public.get_student_management_page(NULL, NULL, NULL, 500, 0) AS page
+  WHERE EXISTS (
+    SELECT 1
+    FROM public.class_routines AS assigned_routine
+    JOIN public.teachers AS assigned_teacher
+      ON assigned_teacher.id = assigned_routine.teacher_id
+     AND assigned_teacher.profile_id = auth.uid()
+     AND assigned_teacher.is_active = TRUE
+    JOIN public.course_offerings AS assigned_offering
+      ON assigned_offering.id = assigned_routine.course_offering_id
+    JOIN public.academic_sessions AS assigned_session
+      ON assigned_session.id = assigned_offering.academic_session_id
+    WHERE assigned_session.session_name = page.session
+      AND CASE assigned_offering.year
+        WHEN 1 THEN '১ম বর্ষ'
+        WHEN 2 THEN '২য় বর্ষ'
+        WHEN 3 THEN '৩য় বর্ষ'
+        WHEN 4 THEN '৪র্থ বর্ষ'
+        ELSE NULL
+      END = page.semester
+  )
+  ORDER BY page.created_at DESC
   LIMIT 1;
   target_student := student_row.id;
 

@@ -327,3 +327,46 @@ export async function deleteAttendanceSession(sessionId: string): Promise<void> 
   const { error } = await supabase.from('attendance_sessions').delete().eq('id', sessionId);
   if (error) throw error;
 }
+
+export interface AttendanceAuditEvent {
+  id: string;
+  actor_id: string | null;
+  actor_name: string;
+  actor_role: string;
+  action: 'INSERT' | 'UPDATE' | 'DELETE';
+  resource_type: 'attendance_session' | 'attendance_record';
+  resource_id: string;
+  session_id: string | null;
+  before_data: Record<string, unknown> | null;
+  after_data: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export async function loadAttendanceAuditEvents(
+  offset = 0,
+  limit = 100
+): Promise<AttendanceAuditEvent[]> {
+  if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+  const safeOffset = Math.max(0, Math.floor(offset));
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+  const { data, error } = await supabase
+    .from('attendance_audit_events')
+    .select('id,actor_id,actor_name,actor_role,action,resource_type,resource_id,session_id,before_data,after_data,created_at')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+  if (error) throw error;
+  return (data || []).map((row: any) => ({
+    id: String(row.id),
+    actor_id: row.actor_id ? String(row.actor_id) : null,
+    actor_name: String(row.actor_name || 'Unknown account'),
+    actor_role: String(row.actor_role || 'unknown'),
+    action: row.action as AttendanceAuditEvent['action'],
+    resource_type: row.resource_type as AttendanceAuditEvent['resource_type'],
+    resource_id: String(row.resource_id),
+    session_id: row.session_id ? String(row.session_id) : null,
+    before_data: row.before_data || null,
+    after_data: row.after_data || null,
+    created_at: String(row.created_at),
+  }));
+}

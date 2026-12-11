@@ -68,6 +68,13 @@ BEGIN
      OR has_function_privilege('anon', 'public.get_attendance_session_summaries(uuid[])', 'EXECUTE') THEN
     RAISE EXCEPTION 'Attendance summary RPC grants are incorrect.';
   END IF;
+  IF NOT has_function_privilege('authenticated', 'public.get_attendance_dashboard_summary()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated staff must be able to execute the attendance dashboard summary RPC.';
+  END IF;
+  IF has_function_privilege('anon', 'public.get_attendance_dashboard_summary()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute the attendance dashboard summary RPC.';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', 'public.get_attendance_report(text,text,uuid,text,integer,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated staff must be able to execute attendance-report RPC.';
   END IF;

@@ -162,9 +162,9 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
     {
       id: 'admin-attendance',
       label: 'দৈনিক হাজিরা গ্রহণ',
-      desc: 'রোল ধরে শিক্ষার্থীদের দৈনিক ক্লাসে উপস্থিতি গ্রহণ',
+      desc: isTeacher ? 'যেকোনো সক্রিয় কোর্সে নতুন হাজিরা জমা দিন' : 'রোল ধরে শিক্ষার্থীদের দৈনিক ক্লাসে উপস্থিতি গ্রহণ ও ব্যবস্থাপনা',
       icon: UserCheck,
-      show: isAdmin,
+      show: isAdmin || isTeacher,
     },
     {
       id: 'admin-reports',
@@ -423,8 +423,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
               </div>
             )}
 
-            {/* Admin Specific */}
-            {isAdmin && (
+            {/* Staff management */}
+            {(isAdmin || isTeacher) && (
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
