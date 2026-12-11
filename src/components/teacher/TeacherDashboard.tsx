@@ -18,7 +18,7 @@ const actions = [
 ];
 
 export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser, onNavigate, compactLayout = false }) => (
-  <div className={compactLayout ? "max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5" : "max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6"}>
+  <div className={(compactLayout ? "max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5" : "max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6") + " dark:[&_.bg-white]:!bg-stone-900 dark:[&_.text-stone-900]:!text-stone-100 dark:[&_.text-stone-800]:!text-stone-200 dark:[&_.text-stone-700]:!text-stone-300 dark:[&_.text-stone-600]:!text-stone-300 dark:[&_.text-stone-500]:!text-stone-400 dark:[&_.border-stone-200]:!border-stone-700 dark:[&_.bg-emerald-50]:!bg-emerald-950 dark:[&_.text-emerald-800]:!text-emerald-300 dark:[&_.border-emerald-100]:!border-emerald-800"}>
     <section className={compactLayout ? "rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white p-5 sm:p-6 border border-emerald-800 shadow-sm" : "rounded-2xl bg-gradient-to-r from-emerald-900 to-teal-950 text-white p-6 sm:p-8 border border-emerald-800 shadow-md"}>
       <div className="flex items-center gap-2 text-emerald-300 text-xs font-semibold mb-3">
         <GraduationCap className="w-4 h-4" />
@@ -34,8 +34,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser,
 
     <section className="space-y-3">
       <div>
-        <h2 className="text-lg font-bold text-stone-900 font-serif-bn">শিক্ষক কার্যক্রম</h2>
-        <p className="text-xs text-stone-500 mt-1">আপনার প্রয়োজনীয় বিভাগীয় সেবা দ্রুত ব্যবহার করুন।</p>
+        <h2 className="text-xl sm:text-2xl font-bold text-stone-900 font-serif-bn">শিক্ষক কার্যক্রম</h2>
+        <p className="text-sm text-stone-500 mt-1">আপনার প্রয়োজনীয় বিভাগীয় সেবা দ্রুত ব্যবহার করুন।</p>
       </div>
       <div className={compactLayout ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" : "grid grid-cols-1 sm:grid-cols-2 gap-4"}>
         {actions.map(({ id, title, description, icon: Icon }) => (
@@ -44,8 +44,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ currentUser,
             <div className={compactLayout ? "w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center mb-3 ring-1 ring-emerald-100" : "w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center mb-3"}>
               <Icon className="w-5 h-5" />
             </div>
-            <h3 className="font-semibold text-stone-900">{title}</h3>
-            <p className="text-xs text-stone-500 mt-1">{description}</p>
+            <h3 className="text-base sm:text-lg font-semibold text-stone-900">{title}</h3>
+            <p className="text-sm text-stone-500 mt-1 leading-relaxed">{description}</p>
           </button>
         ))}
       </div>
