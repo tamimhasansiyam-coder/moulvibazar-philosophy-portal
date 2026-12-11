@@ -30,6 +30,12 @@ BEGIN
   target_student := student_row.id;
 
   IF target_student IS NOT NULL THEN
+    IF student_row.email IS NULL
+       OR student_row.phone IS NULL
+       OR student_row.guardian_phone IS NULL THEN
+      RAISE EXCEPTION 'Teacher student-management RPC did not return student email, student phone, and guardian phone.';
+    END IF;
+
     PERFORM public.update_student_profile(
       target_student,
       student_row.full_name,
