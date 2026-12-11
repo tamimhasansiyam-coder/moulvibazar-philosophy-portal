@@ -260,3 +260,11 @@ html.dark button[class*="bg-emerald-700"]:not(:disabled):hover {
     transition-duration: 0ms;
   }
 }
+
+/* Portal-wide Lucide icon system: consistent optical weight and alignment. */
+svg.lucide {
+  flex-shrink: 0;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
