@@ -201,7 +201,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const isBelowThreshold = settings && stats.totalClasses > 0 ? stats.attendancePercentage < settings.min_attendance_threshold : false;
 
   return (
-    <div className={compactLayout ? "max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5" : "max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6"}>
+    <div className={(compactLayout ? "max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5" : "max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6") + " dark:[&_.bg-white]:!bg-stone-900 dark:[&_.bg-stone-50]:!bg-stone-900 dark:[&_.bg-stone-100]:!bg-stone-800 dark:[&_.text-stone-900]:!text-stone-100 dark:[&_.text-stone-800]:!text-stone-200 dark:[&_.text-stone-700]:!text-stone-300 dark:[&_.text-stone-600]:!text-stone-300 dark:[&_.text-stone-500]:!text-stone-400 dark:[&_.border-stone-200]:!border-stone-700 dark:[&_.border-stone-300]:!border-stone-600 dark:[&_.border-stone-200\\/70]:!border-stone-700 dark:[&_.bg-emerald-50]:!bg-emerald-950 dark:[&_.text-emerald-800]:!text-emerald-300 dark:[&_.border-emerald-200]:!border-emerald-800"}>
       {/* Student Profile Card */}
       <div className={compactLayout ? "bg-white rounded-xl border border-stone-200 p-5 shadow-xs" : "bg-white rounded-2xl border border-stone-200 p-6 shadow-xs"}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
