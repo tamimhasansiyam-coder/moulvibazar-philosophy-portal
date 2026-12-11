@@ -3,6 +3,7 @@ import { ShieldCheck, X } from 'lucide-react';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
+import { RolePreviewWorkspace } from './components/preview/RolePreviewWorkspace';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
 const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
 const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
@@ -36,6 +37,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
   const [previewLayout, setPreviewLayout] = useState<'classic' | 'compact'>('classic');
+  const [previewSubView, setPreviewSubView] = useState('dashboard');
   const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
@@ -417,7 +419,7 @@ export default function App() {
                 <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন Compact UI</button>
               </div>
             </div>
-            <StudentDashboard currentUser={studentPreviewUser} onNavigate={() => undefined} previewMode compactLayout={previewLayout === 'compact'} />
+            {previewSubView === 'dashboard' ? <StudentDashboard currentUser={studentPreviewUser} onNavigate={setPreviewSubView} previewMode compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="student" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}
           </>
         )}
 
@@ -437,7 +439,7 @@ export default function App() {
                 <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন Compact UI</button>
               </div>
             </div>
-            <TeacherDashboard currentUser={teacherPreviewUser} onNavigate={() => undefined} compactLayout={previewLayout === 'compact'} />
+            {previewSubView === 'dashboard' ? <TeacherDashboard currentUser={teacherPreviewUser} onNavigate={setPreviewSubView} compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="teacher" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}
           </>
         )}
 
@@ -456,7 +458,7 @@ export default function App() {
         )}
 
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
-          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => { setPreviewLayout('classic'); handleNavigate('student-preview'); }} onPreviewTeacher={() => { setPreviewLayout('classic'); handleNavigate('teacher-preview'); }} />
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => { setPreviewLayout('classic'); setPreviewSubView('dashboard'); handleNavigate('student-preview'); }} onPreviewTeacher={() => { setPreviewLayout('classic'); setPreviewSubView('dashboard'); handleNavigate('teacher-preview'); }} />
         )}
 
         {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
