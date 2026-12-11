@@ -16,6 +16,24 @@ BEGIN
     RAISE EXCEPTION 'Attendance roster RPC does not authorize teachers.';
   END IF;
 
+  IF position('actor_role IS NULL' IN roster_source) = 0 THEN
+    RAISE EXCEPTION 'Attendance roster RPC must fail closed for identities without an active profile.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.guard_attendance_session_write()'::regprocedure
+      AND prosecdef = TRUE
+      AND position('actor_role IS NULL' IN prosrc) > 0
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.guard_attendance_record_write()'::regprocedure
+      AND prosecdef = TRUE
+      AND position('actor_role IS NULL' IN prosrc) > 0
+  ) THEN
+    RAISE EXCEPTION 'Attendance write guards must be SECURITY DEFINER and fail closed across profile RLS.';
+  END IF;
+
   SELECT prosrc INTO save_source
   FROM pg_proc
   WHERE oid = 'public.save_attendance_session(uuid,date,uuid,text,text,text,jsonb,uuid)'::regprocedure;
