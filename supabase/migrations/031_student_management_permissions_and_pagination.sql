@@ -236,10 +236,10 @@ BEGIN
 
   SELECT *
   INTO old_student
-  FROM public.profiles
-  WHERE id = p_student_id
-    AND role = 'student'
-    AND status IS DISTINCT FROM 'pending'
+  FROM public.profiles AS student_profile
+  WHERE student_profile.id = p_student_id
+    AND student_profile.role = 'student'
+    AND student_profile.status IS DISTINCT FROM 'pending'
     AND (
       actor_role <> 'teacher'
       OR EXISTS (
@@ -247,7 +247,7 @@ BEGIN
         FROM public.attendance_records AS assigned_record
         JOIN public.attendance_sessions AS assigned_session
           ON assigned_session.id = assigned_record.session_id
-        WHERE assigned_record.student_id = public.profiles.id
+        WHERE assigned_record.student_id = student_profile.id
           AND assigned_session.creator_id = auth.uid()
       )
     )
