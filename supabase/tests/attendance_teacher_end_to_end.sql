@@ -35,12 +35,15 @@ ON CONFLICT (id) DO UPDATE SET
   status = EXCLUDED.status, session = EXCLUDED.session, semester = EXCLUDED.semester,
   roll_number = EXCLUDED.roll_number, reg_number = EXCLUDED.reg_number;
 
+-- Seed synthetic course fixtures as the disposable database owner only.
+SET LOCAL session_replication_role = replica;
 INSERT INTO public.courses (id, code, title, semester, is_active)
 VALUES ('00000000-0000-4000-8000-000000000386','CI-ATTENDANCE-038','CI Attendance Test Course',NULL,TRUE)
 ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, is_active = TRUE;
 INSERT INTO public.course_offerings (id, course_id, academic_session_id, year, is_active)
 VALUES ('00000000-0000-4000-8000-000000000387','00000000-0000-4000-8000-000000000386','00000000-0000-4000-8000-000000000385',1,TRUE)
 ON CONFLICT (id) DO UPDATE SET is_active = TRUE;
+SET LOCAL session_replication_role = origin;
 
 -- Authenticate as a teacher who has no assigned-course relationship.
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000381',TRUE);
