@@ -34,11 +34,11 @@ export const CourseOfferingSelect: React.FC<Props> = ({
   );
 
   return (
-    <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50/70 p-3">
+    <div className="space-y-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50/70 dark:bg-stone-800/70 p-3">
       <div>
-        <label className="mb-1 block font-medium text-stone-700">সেশন নির্বাচন <span className="text-rose-600">*</span></label>
+        <label className="mb-1 block font-medium text-stone-700 dark:text-stone-200">সেশন নির্বাচন <span className="text-rose-600">*</span></label>
         <select required value={selectedSessionId} onChange={(event) => onSessionChange(event.target.value)}
-          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
+          className="w-full rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 px-3 py-2 text-sm">
           <option value="">সেশন নির্বাচন করুন</option>
           {availableSessions.map((session) => <option key={session.id} value={session.id}>{session.session_name}{!session.is_active ? ' (আর্কাইভ)' : ''}</option>)}
         </select>
@@ -46,7 +46,7 @@ export const CourseOfferingSelect: React.FC<Props> = ({
       <div>
         <label className="mb-1 block font-medium text-stone-700">বর্ষ নির্বাচন <span className="text-rose-600">*</span></label>
         <select required value={selectedYear} disabled={!selectedSessionId} onChange={(event) => onYearChange(event.target.value)}
-          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-stone-100">
+          className="w-full rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-stone-100 dark:disabled:bg-stone-800">
           <option value="">বর্ষ নির্বাচন করুন</option>
           {YEARS.map((year) => <option key={year.value} value={year.value}>{year.label}</option>)}
         </select>
