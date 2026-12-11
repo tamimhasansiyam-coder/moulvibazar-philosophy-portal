@@ -458,7 +458,7 @@ export default function App() {
         )}
 
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
-          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => { setPreviewLayout('classic'); setPreviewSubView('dashboard'); handleNavigate('student-preview'); }} onPreviewTeacher={() => { setPreviewLayout('classic'); setPreviewSubView('dashboard'); handleNavigate('teacher-preview'); }} />
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => { setPreviewLayout('compact'); setPreviewSubView('dashboard'); handleNavigate('student-preview'); }} onPreviewTeacher={() => { setPreviewLayout('compact'); setPreviewSubView('dashboard'); handleNavigate('teacher-preview'); }} />
         )}
 
         {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
