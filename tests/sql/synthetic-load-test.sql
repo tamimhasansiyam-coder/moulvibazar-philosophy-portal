@@ -37,6 +37,16 @@ BEGIN
     RAISE EXCEPTION 'CI Developer bootstrap identity is missing.';
   END IF;
 
+  IF POSITION(
+    'guardian_email' IN LOWER(
+      pg_get_function_result(
+        'public.get_student_management_page(text,text,text,integer,integer)'::REGPROCEDURE
+      )
+    )
+  ) > 0 THEN
+    RAISE EXCEPTION 'Guardian email must not be part of the student-management RPC contract.';
+  END IF;
+
   PERFORM set_config('request.jwt.claim.sub', developer_id::text, TRUE);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
 
