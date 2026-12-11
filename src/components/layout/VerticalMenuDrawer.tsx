@@ -577,19 +577,19 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* Compact color mode selector */}
-          <div className="px-4 py-3 border-t border-stone-200 bg-white">
+          <div className="px-4 py-3 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
             <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-xs font-semibold text-stone-700">রঙের মোড</span>
+              <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">রঙের মোড</span>
               <span className="text-[10px] text-stone-400">Display</span>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 dark:bg-stone-800 p-1">
               {([
                 { value: 'light', label: 'Light', Icon: Sun },
                 { value: 'dark', label: 'Dark', Icon: Moon },
                 { value: 'system', label: 'System', Icon: Monitor },
               ] as const).map(({ value, label, Icon }) => (
                 <button key={value} type="button" onClick={() => onThemePreferenceChange(value)} aria-pressed={themePreference === value}
-                  className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${themePreference === value ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-stone-200' : 'text-stone-600 hover:bg-white/70'}`}>
+                  className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${themePreference === value ? 'bg-white dark:bg-stone-700 text-emerald-800 dark:text-emerald-200 shadow-sm ring-1 ring-stone-200 dark:ring-stone-600' : 'text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700'}`}>
                   <Icon className="h-3.5 w-3.5" /><span>{label}</span>
                 </button>
               ))}
