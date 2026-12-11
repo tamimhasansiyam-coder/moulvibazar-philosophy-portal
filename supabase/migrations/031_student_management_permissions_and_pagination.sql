@@ -141,9 +141,9 @@ BEGIN
 END;
 $function$;
 
--- Teacher scope is derived from assigned class routines: the attendance record must
--- belong to a course offering linked to a routine whose teacher directory row maps
--- to auth.uid(). Legacy attendance sessions without an offering do not grant access.
+-- Teacher scope is derived from assigned class routines: the student's academic
+-- session and year must match a course offering linked to a routine whose teacher
+-- directory row maps to auth.uid(). Legacy routines without an offering fail closed.
 -- Teachers and administrators update students through this narrowly scoped
 -- SECURITY DEFINER RPC. Teachers do not receive direct SELECT/UPDATE access to
 -- other profiles, and this function never accepts email, address, role, or department.
@@ -247,17 +247,23 @@ BEGIN
       actor_role <> 'teacher'
       OR EXISTS (
         SELECT 1
-        FROM public.attendance_records AS assigned_record
-        JOIN public.attendance_sessions AS assigned_session
-          ON assigned_session.id = assigned_record.session_id
-        JOIN public.class_routines AS assigned_routine
-          ON assigned_routine.course_offering_id = assigned_session.course_offering_id
+        FROM public.class_routines AS assigned_routine
         JOIN public.teachers AS assigned_teacher
           ON assigned_teacher.id = assigned_routine.teacher_id
          AND assigned_teacher.profile_id = auth.uid()
          AND assigned_teacher.is_active = TRUE
-        WHERE assigned_session.course_offering_id IS NOT NULL
-          AND assigned_record.student_id = public.profiles.id
+        JOIN public.course_offerings AS assigned_offering
+          ON assigned_offering.id = assigned_routine.course_offering_id
+        JOIN public.academic_sessions AS assigned_session
+          ON assigned_session.id = assigned_offering.academic_session_id
+        WHERE assigned_session.session_name = student_profile.session
+          AND CASE assigned_offering.year
+            WHEN 1 THEN '১ম বর্ষ'
+            WHEN 2 THEN '২য় বর্ষ'
+            WHEN 3 THEN '৩য় বর্ষ'
+            WHEN 4 THEN '৪র্থ বর্ষ'
+            ELSE NULL
+          END = student_profile.semester
       )
     )
   FOR UPDATE;
@@ -383,17 +389,23 @@ BEGIN
         actor_role <> 'teacher'
         OR EXISTS (
           SELECT 1
-          FROM public.attendance_records AS assigned_record
-          JOIN public.attendance_sessions AS assigned_session
-            ON assigned_session.id = assigned_record.session_id
-          JOIN public.class_routines AS assigned_routine
-            ON assigned_routine.course_offering_id = assigned_session.course_offering_id
+          FROM public.class_routines AS assigned_routine
           JOIN public.teachers AS assigned_teacher
             ON assigned_teacher.id = assigned_routine.teacher_id
            AND assigned_teacher.profile_id = auth.uid()
            AND assigned_teacher.is_active = TRUE
-          WHERE assigned_session.course_offering_id IS NOT NULL
-            AND assigned_record.student_id = profile.id
+          JOIN public.course_offerings AS assigned_offering
+            ON assigned_offering.id = assigned_routine.course_offering_id
+          JOIN public.academic_sessions AS assigned_session
+            ON assigned_session.id = assigned_offering.academic_session_id
+          WHERE assigned_session.session_name = profile.session
+            AND CASE assigned_offering.year
+              WHEN 1 THEN '১ম বর্ষ'
+              WHEN 2 THEN '২য় বর্ষ'
+              WHEN 3 THEN '৩য় বর্ষ'
+              WHEN 4 THEN '৪র্থ বর্ষ'
+              ELSE NULL
+            END = profile.semester
         )
       )
   )
