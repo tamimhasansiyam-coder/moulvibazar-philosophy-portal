@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Archive, Pencil, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 
 type AcademicSession = { id: string; session_name: string; is_active: boolean };
@@ -7,6 +7,8 @@ export const AcademicSessionManagement: React.FC = () => {
   const [sessions, setSessions] = useState<AcademicSession[]>([]);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [acting, setActing] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -18,6 +20,7 @@ export const AcademicSessionManagement: React.FC = () => {
       const { data, error: queryError } = await supabase.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false });
       if (queryError) throw queryError;
       setSessions((data || []) as AcademicSession[]);
+      setSelectedIds([]);
       setError('');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন তালিকা লোড করা যায়নি।');
@@ -45,19 +48,39 @@ export const AcademicSessionManagement: React.FC = () => {
     }
   };
 
-  const action = async (kind: 'archive' | 'restore' | 'delete', item: AcademicSession) => {
-    if (!supabase) return;
+  const runSelectedAction = async (kind: 'archive' | 'restore' | 'delete') => {
+    if (!supabase || acting || selectedIds.length === 0) return;
+    if (kind === 'edit') return;
     const message = kind === 'delete'
-      ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
-      : kind === 'archive' ? 'Archive this session? Existing records will be preserved.' : 'Restore this session?';
+      ? selectedIds.length === 1
+        ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
+        : selectedIds.length + 'টি সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সংশ্লিষ্ট সেশন মুছতে দেওয়া হবে না।'
+      : kind === 'archive'
+        ? selectedIds.length + 'টি সেশন Archive করবেন? বিদ্যমান রেকর্ড অক্ষত থাকবে।'
+        : selectedIds.length + 'টি সেশন Restore করবেন?';
     if (!window.confirm(message)) return;
+    setActing(true); setError('');
     try {
-      const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: item.id });
-      if (actionError) throw actionError;
+      for (const id of selectedIds) {
+        const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: id });
+        if (actionError) throw actionError;
+      }
       await refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন পরিবর্তন করা যায়নি।');
-    }
+      await refresh();
+    } finally { setActing(false); }
+  };
+
+  const editSelected = () => {
+    if (selectedIds.length !== 1 || showArchived) return;
+    const item = visible.find((session) => session.id === selectedIds[0]);
+    if (!item) return;
+    setEditingId(item.id); setName(item.session_name);
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   };
 
   const visible = sessions.filter((item) => showArchived ? !item.is_active : item.is_active);
@@ -83,15 +106,19 @@ export const AcademicSessionManagement: React.FC = () => {
       </form>
       {loading ? <p className="text-center text-xs text-stone-500 p-5">সেশন লোড হচ্ছে...</p> : visible.length === 0 ?
         <p className="text-center text-xs text-stone-500 p-5 border border-dashed rounded-lg">কোনো সেশন নেই।</p> :
-        <div className="grid gap-2">{visible.map(item => <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-stone-200 p-3">
-          <strong className="text-sm text-stone-800">{item.session_name}</strong>
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {!showArchived && <button type="button" onClick={() => { setEditingId(item.id); setName(item.session_name); }} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40"><Pencil className="w-4 h-4"/> Edit</button>}
-            {showArchived ? <button type="button" onClick={() => void action('restore', item)} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40"><RotateCcw className="w-4 h-4"/> Restore</button> :
-              <button type="button" onClick={() => void action('archive', item)} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/40 dark:border-amber-800 dark:bg-transparent dark:text-amber-300 dark:hover:bg-amber-950/40"><Archive className="w-4 h-4"/> Archive</button>}
-            <button type="button" onClick={() => void action('delete', item)} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600/40 dark:border-rose-800 dark:bg-transparent dark:text-rose-300 dark:hover:bg-rose-950/40"><Trash2 className="w-4 h-4"/> Delete</button>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-stone-50 p-2 dark:bg-stone-900/60">
+            <span className="mr-auto text-xs font-medium text-stone-600 dark:text-stone-300">{selectedIds.length} selected</span>
+            {!showArchived && <button type="button" disabled={selectedIds.length !== 1 || acting} onClick={editSelected} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 disabled:opacity-40 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-300"><Pencil className="mr-1 inline h-3.5 w-3.5"/>Edit</button>}
+            <button type="button" disabled={!selectedIds.length || acting} onClick={() => void runSelectedAction(showArchived ? 'restore' : 'archive')} className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40 dark:border-amber-800 dark:bg-transparent dark:text-amber-300">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'Restore' : 'Archive'}</button>
+            <button type="button" disabled={!selectedIds.length || acting} onClick={() => void runSelectedAction('delete')} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40 dark:border-rose-800 dark:bg-transparent dark:text-rose-300"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>Delete</button>
+            <button type="button" disabled={!selectedIds.length || acting} onClick={() => setSelectedIds([])} className="rounded-lg px-2 py-2 text-xs text-stone-500 disabled:opacity-40">Clear</button>
           </div>
-        </div>)}</div>}
+          <div className="grid gap-2">{visible.map(item => <label key={item.id} className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${selectedIds.includes(item.id) ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/20' : 'border-stone-200'}`}>
+            <input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} className="h-4 w-4 accent-emerald-700"/>
+            <strong className="text-sm text-stone-800 dark:text-stone-100">{item.session_name}</strong>
+          </label>)}</div>
+        </div>}
     </section>
   );
 };
