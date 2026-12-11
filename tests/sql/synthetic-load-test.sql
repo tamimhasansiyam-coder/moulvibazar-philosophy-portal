@@ -217,13 +217,19 @@ BEGIN
     RAISE EXCEPTION 'Synthetic teacher profile was not created or activated.';
   END IF;
 
-  INSERT INTO public.teachers (
-    profile_id, full_name, designation, academic_qualification, is_active
-  )
-  SELECT id, full_name, 'Lecturer', 'M.A.', TRUE
-  FROM public.profiles
-  WHERE id = teacher_id
-  RETURNING id INTO teacher_directory_id;
+  SELECT id INTO teacher_directory_id
+  FROM public.teachers
+  WHERE profile_id = teacher_id AND is_active = TRUE;
+
+  IF teacher_directory_id IS NULL THEN
+    INSERT INTO public.teachers (
+      profile_id, full_name, designation, academic_qualification, is_active
+    )
+    SELECT id, full_name, 'Lecturer', 'M.A.', TRUE
+    FROM public.profiles
+    WHERE id = teacher_id
+    RETURNING id INTO teacher_directory_id;
+  END IF;
 
   INSERT INTO public.class_routines (
     day_of_week, start_time, end_time, course_code, course_title,
