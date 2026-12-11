@@ -170,7 +170,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-emerald-800" />
@@ -185,7 +185,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="py-2 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ম্যাটেরিয়াল আপলোড করুন</span>
@@ -268,18 +268,18 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(item)}
-                        className="p-1 text-stone-500 hover:text-emerald-800 hover:bg-stone-100 rounded"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                         title="সম্পাদনা"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
+                        <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="p-1 text-stone-500 hover:text-rose-700 hover:bg-stone-100 rounded"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40"
                         title="মুছে ফেলুন"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
                       </button>
                     </div>
                   )}
