@@ -207,7 +207,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
 
       {/* Slide-out Drawer Panel (Right-side triggered by 3-dot) */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-200">
+        <div className="w-screen max-w-md bg-white dark:bg-stone-900 shadow-2xl flex flex-col border-l border-stone-200 dark:border-stone-700 animate-in slide-in-from-right duration-200">
           {/* Drawer Header */}
           <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3">
@@ -235,7 +235,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* User Status Bar inside Menu */}
-          <div className="p-3.5 bg-stone-50 border-b border-stone-200 text-xs">
+          <div className="p-3.5 bg-stone-50 dark:bg-stone-800 border-b border-stone-200 dark:border-stone-700 text-xs">
             {currentUser ? (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -244,10 +244,10 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       {currentUser.full_name.charAt(0)}
                     </div>
                     <div>
-                      <p className="font-bold text-stone-900 leading-tight">
+                      <p className="font-bold text-stone-900 dark:text-stone-100 leading-tight">
                         {currentUser.full_name}
                       </p>
-                      <p className="text-[11px] text-stone-500">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
                         {isAdmin ? (
                           <span className="text-emerald-700 font-medium flex items-center gap-1">
                             <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'Developer' : 'বিভাগীয় প্রধান'}
@@ -275,7 +275,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           <div className="flex-1 overflow-y-auto p-4 space-y-6">
             {/* General Navigation */}
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2 px-2">
                 সাধারণ সেকশনসমূহ
               </div>
               <div className="space-y-1">
@@ -289,8 +289,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       onClick={() => handleItemClick(item.id)}
                       className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
                         isActive
-                          ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
-                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                          ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold dark:bg-emerald-950/60 dark:text-emerald-100 dark:border-emerald-800'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -298,7 +298,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                           className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                             isActive
                               ? 'bg-emerald-800 text-white'
-                              : 'bg-stone-100 text-stone-600'
+                              : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -307,12 +307,12 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                           <div className="text-xs sm:text-sm font-medium">
                             {item.label}
                           </div>
-                          <div className="text-[11px] text-stone-500 line-clamp-1">
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
                             {item.desc}
                           </div>
                         </div>
                       </div>
-                      <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                      <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-stone-300 dark:text-stone-600'}`} />
                     </button>
                   );
                 })}
@@ -322,7 +322,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
             {/* Messaging / Directives */}
             {currentUser && (
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2 px-2">
                   যোগাযোগ ও দিকনির্দেশনা
                 </div>
                 <div className="space-y-1">
@@ -338,8 +338,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                           onClick={() => handleItemClick(item.id)}
                           className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
                             isActive
-                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
-                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold dark:bg-emerald-950/60 dark:text-emerald-100 dark:border-emerald-800'
+                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -347,7 +347,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                 isActive
                                   ? 'bg-emerald-800 text-white'
-                                  : 'bg-stone-100 text-stone-600'
+                                  : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
                               }`}
                             >
                               <Icon className="w-4 h-4" />
@@ -356,12 +356,12 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                               <div className="text-xs sm:text-sm font-medium">
                                 {item.label}
                               </div>
-                              <div className="text-[11px] text-stone-500 line-clamp-1">
+                              <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
                                 {item.desc}
                               </div>
                             </div>
                           </div>
-                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-stone-300 dark:text-stone-600'}`} />
                         </button>
                       );
                     })}
@@ -372,7 +372,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
             {/* Student Specific */}
             {isStudent && (
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2 px-2">
                   শিক্ষার্থী কর্নার
                 </div>
                 <div className="space-y-1">
@@ -388,8 +388,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                           onClick={() => handleItemClick(item.id)}
                           className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
                             isActive
-                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
-                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold dark:bg-emerald-950/60 dark:text-emerald-100 dark:border-emerald-800'
+                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -397,7 +397,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                 isActive
                                   ? 'bg-emerald-800 text-white'
-                                  : 'bg-stone-100 text-stone-600'
+                                  : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
                               }`}
                             >
                               <Icon className="w-4 h-4" />
@@ -406,12 +406,12 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                               <div className="text-xs sm:text-sm font-medium">
                                 {item.label}
                               </div>
-                              <div className="text-[11px] text-stone-500 line-clamp-1">
+                              <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
                                 {item.desc}
                               </div>
                             </div>
                           </div>
-                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-stone-300 dark:text-stone-600'}`} />
                         </button>
                       );
                     })}
@@ -424,7 +424,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 px-2">শিক্ষক কর্নার</div>
                 <button type="button" onClick={() => handleItemClick('teacher-dashboard')} className="w-full flex items-center justify-between p-2.5 rounded-xl text-left text-stone-700 hover:bg-stone-50 border border-transparent">
-                  <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center"><GraduationCap className="w-4 h-4" /></div><div><div className="text-xs sm:text-sm font-medium">শিক্ষক ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500">শিক্ষক কার্যক্রম ও বিভাগীয় সেবা</div></div></div>
+                  <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center"><GraduationCap className="w-4 h-4" /></div><div><div className="text-xs sm:text-sm font-medium">শিক্ষক ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500 dark:text-stone-400">শিক্ষক কার্যক্রম ও বিভাগীয় সেবা</div></div></div>
                   <ChevronRight className="w-4 h-4 text-stone-300" />
                 </button>
               </div>
@@ -450,8 +450,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                           onClick={() => handleItemClick(item.id)}
                           className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
                             isActive
-                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold'
-                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent'
+                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-2xs font-semibold dark:bg-emerald-950/60 dark:text-emerald-100 dark:border-emerald-800'
+                              : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 border border-transparent dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -459,7 +459,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                 isActive
                                   ? 'bg-emerald-800 text-white'
-                                  : 'bg-emerald-100/60 text-emerald-800'
+                                  : 'bg-emerald-100/60 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
                               }`}
                             >
                               <Icon className="w-4 h-4" />
@@ -468,12 +468,12 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                               <div className="text-xs sm:text-sm font-medium">
                                 {item.label}
                               </div>
-                              <div className="text-[11px] text-stone-500 line-clamp-1">
+                              <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
                                 {item.desc}
                               </div>
                             </div>
                           </div>
-                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-stone-300'}`} />
+                          <ChevronRight className={`w-4 h-4 ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-stone-300 dark:text-stone-600'}`} />
                         </button>
                       );
                     })}
@@ -484,8 +484,8 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
             {/* Account & Security Section */}
             {currentUser && (
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-2 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-stone-500" />
+                <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2 px-2 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
                   <span>অ্যাকাউন্ট ও নিরাপত্তা</span>
                 </div>
                 <div className="space-y-1">
@@ -499,7 +499,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0"><GraduationCap className="w-4 h-4" /></div>
-                      <div><div className="text-xs sm:text-sm font-medium">ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500">নিজস্ব পোর্টালে ফিরে যান</div></div>
+                      <div><div className="text-xs sm:text-sm font-medium">ড্যাশবোর্ড</div><div className="text-[11px] text-stone-500 dark:text-stone-400">নিজস্ব পোর্টালে ফিরে যান</div></div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-stone-300" />
                   </button>
@@ -513,7 +513,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0"><Edit3 className="w-4 h-4" /></div>
-                      <div><div className="text-xs sm:text-sm font-medium">প্রোফাইল এডিট</div><div className="text-[11px] text-stone-500">নাম, ইমেইল, মোবাইল ও ঠিকানা হালনাগাদ করুন</div></div>
+                      <div><div className="text-xs sm:text-sm font-medium">প্রোফাইল এডিট</div><div className="text-[11px] text-stone-500 dark:text-stone-400">নাম, ইমেইল, মোবাইল ও ঠিকানা হালনাগাদ করুন</div></div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-stone-300" />
                   </button>
@@ -533,7 +533,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                         <div className="text-xs sm:text-sm font-medium">
                           পাসওয়ার্ড পরিবর্তন করুন
                         </div>
-                        <div className="text-[11px] text-stone-500 line-clamp-1">
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
                           বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড দিন
                         </div>
                       </div>
@@ -564,7 +564,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                             <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full font-semibold">অসম্পূর্ণ !</span>
                           )}
                         </div>
-                        <div className="text-[11px] text-stone-500 line-clamp-1">
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
                           {(currentUser.email_verified || currentUser.phone_verified) ? 'অন্তত একটি মাধ্যম যাচাইকৃত' : 'ইমেইল বা মোবাইল যাচাই করুন'}
                         </div>
                       </div>
@@ -597,7 +597,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* Drawer Footer Actions */}
-          <div className="p-4 bg-stone-50 border-t border-stone-200 space-y-2">
+          <div className="p-4 bg-stone-50 dark:bg-stone-900 border-t border-stone-200 dark:border-stone-700 space-y-2">
             {currentUser ? (
               <button
                 type="button"
