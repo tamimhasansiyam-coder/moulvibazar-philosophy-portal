@@ -361,7 +361,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* About Department Section */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="bg-stone-100/80 rounded-xl p-5 sm:p-6 border border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div className="bg-stone-100 dark:bg-stone-800 rounded-xl p-5 sm:p-6 border border-stone-200 dark:border-stone-700 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900">
               মৌলভীবাজার সরকারি কলেজ দর্শন বিভাগ সম্পর্কে
