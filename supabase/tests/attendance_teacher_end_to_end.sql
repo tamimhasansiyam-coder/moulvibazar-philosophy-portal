@@ -3,14 +3,20 @@
 BEGIN;
 
 -- Stable synthetic identities and isolated academic catalog.
+-- Academic session must exist before synthetic student Auth users are created:
+-- migration 035 validates student session/year in the trusted Auth trigger.
+INSERT INTO public.academic_sessions (id, session_name, is_active, available_years)
+VALUES ('00000000-0000-4000-8000-000000000385','2099-2099-CI-ATTENDANCE',TRUE,ARRAY[1,2,3,4]::SMALLINT[])
+ON CONFLICT (id) DO UPDATE SET is_active = TRUE, available_years = ARRAY[1,2,3,4]::SMALLINT[];
+
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) VALUES
-  ('00000000-0000-4000-8000-000000000381','authenticated','authenticated','ci-attendance-teacher@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"CI Attendance Teacher"}'::jsonb,now(),now()),
-  ('00000000-0000-4000-8000-000000000382','authenticated','authenticated','ci-attendance-head@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"CI Department Head"}'::jsonb,now(),now()),
-  ('00000000-0000-4000-8000-000000000383','authenticated','authenticated','ci-attendance-student@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"CI Synthetic Student"}'::jsonb,now(),now()),
-  ('00000000-0000-4000-8000-000000000384','authenticated','authenticated','ci-attendance-wrong-cohort@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"CI Wrong Cohort Student"}'::jsonb,now(),now())
+  ('00000000-0000-4000-8000-000000000381','authenticated','authenticated','ci-attendance-teacher@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"account_type":"teacher","full_name":"CI Attendance Teacher","phone":"+8801000000381","designation":"CI Test Teacher","academic_qualification":"CI Test Qualification"}'::jsonb,now(),now()),
+  ('00000000-0000-4000-8000-000000000382','authenticated','authenticated','ci-attendance-head@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"account_type":"teacher","full_name":"CI Department Head","phone":"+8801000000382","designation":"CI Test Head","academic_qualification":"CI Test Qualification"}'::jsonb,now(),now()),
+  ('00000000-0000-4000-8000-000000000383','authenticated','authenticated','ci-attendance-student@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"account_type":"student","full_name":"CI Synthetic Student","roll_number":"CI-ROLL-383","reg_number":"CI-REG-383","session":"2099-2099-CI-ATTENDANCE","batch":"CI-TEST-BATCH","semester":"১ম বর্ষ","phone":"+8801000000383","guardian_phone":"+8801000000385"}'::jsonb,now(),now()),
+  ('00000000-0000-4000-8000-000000000384','authenticated','authenticated','ci-attendance-wrong-cohort@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"account_type":"student","full_name":"CI Wrong Cohort Student","roll_number":"CI-ROLL-384","reg_number":"CI-REG-384","session":"2099-2099-CI-ATTENDANCE","batch":"CI-TEST-BATCH","semester":"২য় বর্ষ","phone":"+8801000000384","guardian_phone":"+8801000000386"}'::jsonb,now(),now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, full_name, email, role, status, session, semester, roll_number, reg_number)
@@ -24,9 +30,6 @@ ON CONFLICT (id) DO UPDATE SET
   status = EXCLUDED.status, session = EXCLUDED.session, semester = EXCLUDED.semester,
   roll_number = EXCLUDED.roll_number, reg_number = EXCLUDED.reg_number;
 
-INSERT INTO public.academic_sessions (id, session_name, is_active)
-VALUES ('00000000-0000-4000-8000-000000000385','2099-2099-CI-ATTENDANCE',TRUE)
-ON CONFLICT (id) DO UPDATE SET is_active = TRUE;
 INSERT INTO public.courses (id, code, title, semester, is_active)
 VALUES ('00000000-0000-4000-8000-000000000386','CI-ATTENDANCE-038','CI Attendance Test Course',NULL,TRUE)
 ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, is_active = TRUE;
