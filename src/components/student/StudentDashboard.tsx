@@ -387,7 +387,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Late Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className="p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">দেরিতে উপস্থিতি</span>
             <Clock className="w-5 h-5 text-amber-600" />
@@ -403,7 +403,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Absent Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className="p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">অনুপস্থিত ক্লাস</span>
             <AlertTriangle className="w-5 h-5 text-rose-600" />
