@@ -235,3 +235,13 @@ EXECUTE FUNCTION public.sync_approved_teacher_application();
 REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.sync_approved_teacher_application() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.handle_new_auth_user() TO supabase_auth_admin;
+
+-- Fresh installations must attach the signup handler to auth.users.
+-- Production may already have this trigger from prior manual provisioning;
+-- replacing the same trigger name keeps the migration idempotent.
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_new_auth_user();
+

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
-import { loadAttendanceWorkspace } from '../../lib/attendance/repository';
-import { AttendanceSession, AttendanceSettings, AuditLog, UserProfile } from '../../types';
+import { AttendanceSettings, AuditLog, UserProfile } from '../../types';
 import { 
   toBengaliNumber, 
   formatBengaliPercent, 
@@ -34,14 +33,24 @@ interface AdminDashboardProps {
   onOpenChangePassword?: () => void;
 }
 
+type RecentAttendanceSummary = {
+  id: string;
+  class_date: string;
+  course_title: string;
+  semester: string;
+  start_time: string;
+  present_count: number;
+  late_count: number;
+  absent_count: number;
+};
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
   currentUser, 
   onNavigate,
   onOpenProfileEdit,
   onOpenChangePassword,
 }) => {
-  const [sessions, setSessions] = useState<AttendanceSession[]>([]);
-  const [attendanceRecords, setAttendanceRecords] = useState<Awaited<ReturnType<typeof loadAttendanceWorkspace>>['records']>([]);
+  const [sessions, setSessions] = useState<RecentAttendanceSummary[]>([]);
   const [overallAvgAttendance, setOverallAvgAttendance] = useState<number | null>(null);
   const [settings, setSettings] = useState<AttendanceSettings | null>(null);
   const [headOfDepartment, setHeadOfDepartment] = useState('');
@@ -56,18 +65,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const loadDashboard = async () => {
       if (!supabase) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
       const [
-        workspace,
+        summaryResult,
         studentCountResult,
-        profileResult,
         noticeResult,
         materialResult,
         auditResult,
         settingsResult,
       ] = await Promise.all([
-        loadAttendanceWorkspace(),
+        supabase.rpc('get_attendance_dashboard_summary'),
         supabase.from('profiles').select('id', { count: 'exact', head: true })
-          .eq('role', 'student').eq('status', 'active'),
-        supabase.from('profiles').select('id,semester')
           .eq('role', 'student').eq('status', 'active'),
         supabase.from('notices').select('id', { count: 'exact', head: true }),
         supabase.from('study_materials').select('id', { count: 'exact', head: true }),
@@ -76,7 +82,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           .select('id,late_credit_weight,min_attendance_threshold,department_name,head_of_department,contact_email,contact_phone,updated_by,updated_at')
           .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
       ]);
-      const failure = studentCountResult.error || profileResult.error || noticeResult.error ||
+      const failure = summaryResult.error || studentCountResult.error || noticeResult.error ||
         materialResult.error || auditResult.error || settingsResult.error;
       if (failure) throw failure;
       if (cancelled) return;
@@ -93,34 +99,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         updated_at: String(settingsResult.data.updated_at),
       } : null;
 
-      setSessions(workspace.sessions);
-      setAttendanceRecords(workspace.records);
+      const summary = summaryResult.data?.[0];
+      const recentSessions = Array.isArray(summary?.recent_sessions) ? summary.recent_sessions : [];
+      setSessions(recentSessions.map((item: any) => ({
+        id: String(item.id),
+        class_date: String(item.class_date),
+        course_title: String(item.course_title || ''),
+        semester: String(item.semester || ''),
+        start_time: String(item.start_time || ''),
+        present_count: Number(item.present_count || 0),
+        late_count: Number(item.late_count || 0),
+        absent_count: Number(item.absent_count || 0),
+      })));
       setSettings(policy);
       setHeadOfDepartment(policy?.head_of_department || '');
       setRegisteredStudentCount(studentCountResult.count || 0);
       setNoticeCount(noticeResult.count || 0);
       setMaterialCount(materialResult.count || 0);
       setAuditLogs((auditResult.data || []) as AuditLog[]);
-
-      if (!policy) {
-        setOverallAvgAttendance(null);
-        return;
-      }
-      let totalClasses = 0;
-      let totalCredits = 0;
-      for (const student of profileResult.data || []) {
-        const applicable = workspace.sessions.filter((session) => {
-          const hasRecord = workspace.records.some((record) => record.session_id === session.id && record.student_id === student.id);
-          return hasRecord || (student.semester ? session.semester.includes(student.semester) : true);
-        });
-        for (const session of applicable) {
-          const record = workspace.records.find((item) => item.session_id === session.id && item.student_id === student.id);
-          totalClasses++;
-          if (record?.status === 'present') totalCredits++;
-          else if (record?.status === 'late') totalCredits += policy.late_credit_weight;
-        }
-      }
-      setOverallAvgAttendance(totalClasses > 0 ? totalCredits / totalClasses * 100 : null);
+      setOverallAvgAttendance(
+        summary?.overall_avg_attendance === null || summary?.overall_avg_attendance === undefined
+          ? null
+          : Number(summary.overall_avg_attendance)
+      );
     };
     loadDashboard().catch((error: unknown) => {
       if (!cancelled) setDataError(error instanceof Error ? error.message : 'ড্যাশবোর্ডের তথ্য লোড করা যায়নি।');
@@ -280,10 +281,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ) : (
               <div className="space-y-3">
                 {sessions.slice(0, 3).map((sess) => {
-                  const records = attendanceRecords.filter((record) => record.session_id === sess.id);
-                  const presentCount = records.filter((r) => r.status === 'present').length;
-                  const lateCount = records.filter((r) => r.status === 'late').length;
-                  const absentCount = records.filter((r) => r.status === 'absent').length;
+                  const presentCount = sess.present_count;
+                  const lateCount = sess.late_count;
+                  const absentCount = sess.absent_count;
 
                   return (
                     <div

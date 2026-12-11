@@ -1,0 +1,147 @@
+name: Free Local Supabase Migration Test
+
+on:
+  push:
+    branches: [test/local-db-ci-harness, test/combined-migration-reconciliation]
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/seed.sql"
+      - "tests/sql/**"
+      - ".github/workflows/free-local-supabase-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: free-local-supabase-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  local-database:
+    name: Disposable local database (no hosted Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Initialize local-only Supabase configuration
+        run: |
+          set -euo pipefail
+          supabase init --force
+          test -f supabase/config.toml || test -f supabase/config.jsonc
+
+      - name: Create CI-only bootstrap identity before strict migration 015
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/015_single_developer_super_admin.sql")
+          source = migration.read_text(encoding="utf-8")
+          marker = "DO $bind_developer$"
+          if source.count(marker) != 1:
+              raise SystemExit("Expected exactly one Developer bootstrap block in migration 015")
+
+          fixture = """-- CI runner only: provide the pre-existing identity required by migration 015.
+          INSERT INTO auth.users (
+            id, aud, role, email, encrypted_password, email_confirmed_at,
+            raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+          ) VALUES (
+            'a0000000-0000-0000-0000-000000000001',
+            'authenticated', 'authenticated', 'ci-super-admin@local.test', '',
+            now(), '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"full_name":"CI Super Admin","account_type":"student","roll_number":"CI-0001","reg_number":"CI-REG-0001","session":"CI","batch":"CI","semester":"CI","phone":"+8801000000001","guardian_phone":"+8801000000002"}'::jsonb,
+            now(), now()
+          ) ON CONFLICT (id) DO NOTHING;
+
+          -- Migration 001 defines no auth.users -> profiles creation trigger.
+          -- Seed the linked profile explicitly in this disposable CI database.
+          INSERT INTO public.profiles (id, full_name, email, role, status)
+          VALUES (
+            'a0000000-0000-0000-0000-000000000001',
+            'CI Super Admin',
+            'ci-super-admin@local.test',
+            'super_admin',
+            'active'
+          )
+          ON CONFLICT (id) DO UPDATE
+          SET full_name = EXCLUDED.full_name,
+              email = EXCLUDED.email,
+              role = EXCLUDED.role,
+              status = EXCLUDED.status;
+
+          """
+          migration.write_text(source.replace(marker, fixture + marker), encoding="utf-8")
+          PY
+
+      - name: Start disposable local Supabase services
+        run: |
+          set -euo pipefail
+          supabase start -x studio,mailpit,vector,logflare,postgres-meta,edge-runtime,imgproxy
+
+      - name: Apply repository migrations to the disposable database
+        run: |
+          set -euo pipefail
+          supabase db reset
+
+      - name: Verify core schema and RLS
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/local-schema-smoke.sql
+
+      - name: Verify security policy grants and RLS optimization
+        run: |
+          set -euo pipefail
+          supabase db query -f supabase/tests/security_policy_optimization.sql
+
+      - name: Verify teacher approval and directory synchronization
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/teacher-directory-sync.sql
+
+      - name: Run 700-student synthetic load test
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/synthetic-load-test.sql
+
+      - name: Prepare 700-student concurrent load fixture
+        run: |
+          set -euo pipefail
+          supabase db query -f tests/sql/concurrent-load-setup.sql
+
+      - name: Run 20-client concurrent database workload
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d= -f2- | tr -d '"')"
+          test -n "$DB_URL"
+          DEVELOPER_ID="a0000000-0000-0000-0000-000000000001"
+          COURSE_ID="$(psql "$DB_URL" -Atqc "SELECT id FROM public.courses WHERE code='CONCURRENT-LOAD-001'")"
+          test -n "$COURSE_ID"
+          PG_COURSE_ID="'${COURSE_ID}'"
+          pgbench --exit-on-abort -n -r -c 20 -j 4 -T 30 \
+            -D developer_id="$DEVELOPER_ID" \
+            -D course_id="$PG_COURSE_ID" \
+            -f tests/sql/concurrent-load-workload.sql "$DB_URL"
+
+      - name: Clean up concurrent synthetic load fixture
+        if: always()
+        run: |
+          set -euo pipefail
+          if supabase status >/dev/null 2>&1; then
+            supabase db query -f tests/sql/concurrent-load-teardown.sql
+          fi
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
