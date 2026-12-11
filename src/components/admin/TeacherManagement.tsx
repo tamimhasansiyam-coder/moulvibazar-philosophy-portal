@@ -140,8 +140,8 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
           <label className="space-y-1">ছবির URL<input type="url" value={form.photo_url} onChange={e=>setForm({...form,photo_url:e.target.value})} className="w-full border rounded-lg p-2"/></label>
           <label className="space-y-1">ক্রম<input type="number" value={form.display_order} onChange={e=>setForm({...form,display_order:Number(e.target.value)})} className="w-full border rounded-lg p-2"/></label>
           <label className="space-y-1 sm:col-span-2">সংক্ষিপ্ত পরিচিতি<textarea value={form.bio} onChange={e=>setForm({...form,bio:e.target.value})} className="w-full border rounded-lg p-2" rows={2}/></label>
-          <div className="sm:col-span-2 flex gap-2">
-            <button disabled={busy} className="px-4 py-2 bg-emerald-800 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"><Save className="w-4 h-4"/>{busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}</button>
+          <div className="sm:col-span-2 flex items-center justify-center gap-2">
+            <button disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-emerald-900 disabled:opacity-50"><Save className="w-4 h-4"/>{busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}</button>
             {editingId && <button type="button" onClick={()=>{setEditingId('');setForm(emptyForm);}} className="px-4 py-2 border rounded-lg">বাতিল</button>}
           </div>
         </form>

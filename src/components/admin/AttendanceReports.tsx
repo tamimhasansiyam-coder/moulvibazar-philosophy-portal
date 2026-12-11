@@ -220,11 +220,11 @@ export const AttendanceReports: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="py-2 px-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-800 px-4 py-2 text-center text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-900 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Excel / CSV ডাউনলোড</span>
@@ -232,7 +232,7 @@ export const AttendanceReports: React.FC = () => {
           <button
             type="button"
             onClick={handlePrint}
-            className="py-2 px-3.5 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-stone-100 px-4 py-2 text-center text-xs font-semibold text-stone-800 transition-colors hover:bg-stone-200 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>প্রিন্ট করুন</span>

@@ -299,13 +299,13 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   if (!currentUser) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center shadow-xs">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 flex items-center justify-center shadow-xs">
           <MessageSquare className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-bold font-serif-bn text-stone-900">
+        <h2 className="text-xl font-bold font-serif-bn text-stone-900 dark:text-stone-100">
           দর্শন বিভাগের অ্যাকাডেমিক বার্তা ও লাইভ প্রশ্নোত্তর ব্যবস্থা
         </h2>
-        <p className="text-stone-600 text-xs max-w-md mx-auto leading-relaxed">
+        <p className="text-stone-600 dark:text-stone-300 dark:text-stone-600 text-xs max-w-md mx-auto leading-relaxed">
           শিক্ষক-পরিচালিত সক্রিয় লাইভ আলোচনা সেশন এবং শিক্ষকের প্রাতিষ্ঠানিক দিকনির্দেশনায় যুক্ত হতে অনুগ্রহ করে অ্যাকাউন্টে প্রবেশ করুন।
         </p>
         <button
@@ -328,24 +328,24 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 dark:border-stone-700 pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
-            <MessageSquare className="w-6 h-6 text-emerald-800" />
+          <h1 className="text-2xl font-bold font-serif-bn text-stone-900 dark:text-stone-100 flex items-center gap-2">
+            <MessageSquare className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />
             <span>অ্যাকাডেমিক বার্তা ও শিক্ষক-পরিচালিত লাইভ সেশন</span>
           </h1>
-          <p className="text-xs text-stone-500 mt-1">
+          <p className="text-xs text-stone-500 dark:text-stone-400 dark:text-stone-500 mt-1">
             মৌলভীবাজার সরকারি কলেজ · দর্শন বিভাগ · শিক্ষক কর্তৃক সার্বিক সেশন পরিচালনা ও অ্যাকাডেমিক যোগাযোগ
           </p>
         </div>
 
         {/* Teacher Authority Actions */}
         {isTeacher && (
-          <div className="flex items-center gap-2">
+          <div className="grid w-full grid-cols-2 items-stretch gap-2">
             <button
               type="button"
               onClick={() => setShowNewSessionModal(true)}
-              className="py-2 px-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-3 py-2.5 text-center text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800"
             >
               <Plus className="w-4 h-4" />
               <span>নতুন আলোচনা সেশন খুলুন</span>
@@ -353,7 +353,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
             <button
               type="button"
               onClick={() => setShowDirectiveModal(true)}
-              className="py-2 px-3.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-800 px-3 py-2.5 text-center text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-stone-900 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
             >
               <BellRing className="w-4 h-4 text-emerald-300" />
               <span>শিক্ষকের নির্দেশনা দিন</span>
@@ -364,7 +364,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
       {notification && (
         <div className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 shadow-2xs ${
-          notification.type === 'success' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'
+          notification.type === 'success' ? 'bg-emerald-50 text-emerald-900 dark:text-emerald-100 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'
         }`}>
           {notification.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
           <span>{notification.text}</span>
@@ -372,17 +372,17 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       )}
 
       {/* 2 Main Official Tabs - Free-form messaging outside sessions is removed */}
-      <div className="flex items-center gap-2 border-b border-stone-200 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex items-center gap-2 border-b border-stone-200 dark:border-stone-700 overflow-x-auto pb-1 scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveTab('live-sessions')}
           className={`py-2 px-4 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
             activeTab === 'live-sessions'
-              ? 'border-emerald-800 text-emerald-900 bg-emerald-50/60'
-              : 'border-transparent text-stone-600 hover:text-stone-900'
+              ? 'border-emerald-800 text-emerald-900 dark:text-emerald-100 bg-emerald-50/60 dark:bg-emerald-950/40'
+              : 'border-transparent text-stone-600 dark:text-stone-300 dark:text-stone-600 hover:text-stone-900 dark:text-stone-100'
           }`}
         >
-          <MessageCircle className="w-4 h-4 text-emerald-700" />
+          <MessageCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
           <span>লাইভ আলোচনা ও প্রশ্নোত্তর সেশন ({toBengaliNumber(sessions.length)})</span>
         </button>
 
@@ -391,11 +391,11 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           onClick={() => setActiveTab('teacher-directives')}
           className={`py-2 px-4 text-xs font-bold rounded-t-xl transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
             activeTab === 'teacher-directives'
-              ? 'border-emerald-800 text-emerald-900 bg-emerald-50/60'
-              : 'border-transparent text-stone-600 hover:text-stone-900'
+              ? 'border-emerald-800 text-emerald-900 dark:text-emerald-100 bg-emerald-50/60 dark:bg-emerald-950/40'
+              : 'border-transparent text-stone-600 dark:text-stone-300 dark:text-stone-600 hover:text-stone-900 dark:text-stone-100'
           }`}
         >
-          <BellRing className="w-4 h-4 text-emerald-700" />
+          <BellRing className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
           <span>শিক্ষকের প্রাতিষ্ঠানিক দিকনির্দেশনা ও নোটিশ ({toBengaliNumber(directives.length)})</span>
         </button>
       </div>
@@ -407,14 +407,14 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           <div className="lg:col-span-4 space-y-3">
             <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-700 flex items-center justify-between font-semibold">
               <span className="flex items-center gap-1.5">
-                <Radio className="w-3.5 h-3.5 text-emerald-800" />
+                <Radio className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-300" />
                 <span>আলোচনা সেশনসমূহ</span>
               </span>
               {isTeacher && (
                 <button
                   type="button"
                   onClick={() => setShowNewSessionModal(true)}
-                  className="text-emerald-800 hover:underline text-[11px] font-bold cursor-pointer"
+                  className="text-emerald-800 dark:text-emerald-300 hover:underline text-[11px] font-bold cursor-pointer"
                 >
                   + সেশন খুলুন
                 </button>
@@ -422,7 +422,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
             </div>
 
             {sessions.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
+              <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 dark:text-stone-500 text-xs">
                 বর্তমানে কোনো সেশন তৈরি করা নেই।
               </div>
             ) : (
@@ -436,7 +436,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left space-y-1.5 ${
                         isSelected
                           ? 'bg-emerald-50/70 border-emerald-400 shadow-2xs ring-1 ring-emerald-300'
-                          : 'bg-white border-stone-200 hover:border-stone-300'
+                          : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 hover:border-stone-300'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 text-[11px]">
@@ -444,28 +444,28 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                           {sess.semester}
                         </span>
                         {sess.is_active ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200 shrink-0">
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200 shrink-0">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                             লাইভ সক্রিয়
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full text-[10px] font-medium border border-stone-200 shrink-0">
+                          <span className="inline-flex items-center gap-1 text-stone-500 dark:text-stone-400 dark:text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full text-[10px] font-medium border border-stone-200 dark:border-stone-700 shrink-0">
                             <Lock className="w-2.5 h-2.5" /> সেশন বন্ধ
                           </span>
                         )}
                       </div>
 
-                      <h4 className="font-bold text-xs sm:text-sm text-stone-900 leading-snug line-clamp-2">
+                      <h4 className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 leading-snug line-clamp-2">
                         {sess.title}
                       </h4>
 
                       {sess.topic && (
-                        <p className="text-[11px] text-stone-500 line-clamp-1">
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400 dark:text-stone-500 line-clamp-1">
                           {sess.topic}
                         </p>
                       )}
 
-                      <div className="flex items-center justify-between text-[10px] text-stone-400 pt-1 border-t border-stone-100">
+                      <div className="flex items-center justify-between text-[10px] text-stone-400 dark:text-stone-500 pt-1 border-t border-stone-100">
                         <span>পরিচালক: {sess.teacher_name}</span>
                       </div>
                     </div>
@@ -478,16 +478,16 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           {/* Right Column: Chat Room inside Selected Session (8 cols) */}
           <div className="lg:col-span-8 min-w-0 min-h-0 self-start">
             {selectedSession ? (
-              <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col h-[70dvh] max-h-[70dvh] min-h-0 min-w-0 contain-layout">
+              <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-2xs overflow-hidden flex flex-col h-[70dvh] max-h-[70dvh] min-h-0 min-w-0 contain-layout">
                 {/* Session Title Header */}
-                <div className="shrink-0 p-4 bg-stone-100/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="shrink-0 p-4 bg-stone-100/80 border-b border-stone-200 dark:border-stone-700 flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-stone-900 font-serif-bn">
+                      <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 font-serif-bn">
                         {selectedSession.title}
                       </h3>
                       {selectedSession.is_active ? (
-                        <span className="inline-flex items-center gap-1.5 text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded text-[10px] font-bold border border-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 bg-emerald-100 px-2.5 py-0.5 rounded text-[10px] font-bold border border-emerald-300">
                           <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                           লাইভ চ্যাট সেশন চালু
                         </span>
@@ -497,7 +497,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-stone-500">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400 dark:text-stone-500">
                       পরিচালক: <span className="font-semibold text-stone-700">{selectedSession.teacher_name} (বিভাগীয় প্রধান / কোর্স শিক্ষক)</span> · {selectedSession.semester}
                     </p>
                   </div>
@@ -509,7 +509,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                         <button
                           type="button"
                           onClick={() => void handleDeleteSession(selectedSession.id)}
-                          className="px-3 py-1.5 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                          className="px-3 py-1.5 rounded-lg border border-rose-300 bg-white dark:bg-stone-900 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
                           title="এই সেশন ও এর সব বার্তা স্থায়ীভাবে মুছুন"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -543,12 +543,12 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 </div>
 
                 {/* Messages Container */}
-                <div ref={messagesContainerRef} className="flex-1 min-h-0 min-w-0 p-4 overflow-y-auto overscroll-contain [overflow-anchor:none] space-y-3 bg-stone-50/50">
+                <div ref={messagesContainerRef} className="flex-1 min-h-0 min-w-0 p-4 overflow-y-auto overscroll-contain [overflow-anchor:none] space-y-3 bg-stone-50/50 dark:bg-stone-800/50">
                   {sessionMessages.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-500 space-y-2">
-                      <MessageSquare className="w-8 h-8 text-stone-300" />
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-500 dark:text-stone-400 dark:text-stone-500 space-y-2">
+                      <MessageSquare className="w-8 h-8 text-stone-300 dark:text-stone-600" />
                       <p className="text-xs font-medium">এই সেশনে এখনো কোনো বার্তা প্রকাশ করা হয়নি।</p>
-                      <p className="text-[11px] text-stone-400">
+                      <p className="text-[11px] text-stone-400 dark:text-stone-500">
                         {selectedSession.is_active
                           ? 'লাইভ সেশন সক্রিয় রয়েছে। শিক্ষক ও শিক্ষার্থীরা এখানে আলোচনা করতে পারেন।'
                           : 'সেশনটি বর্তমানে বন্ধ রাখা হয়েছে।'}
@@ -564,15 +564,15 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                           key={msg.id}
                           className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} space-y-1`}
                         >
-                          <div className="flex items-center gap-1.5 text-[10px] text-stone-500 px-1">
+                          <div className="flex items-center gap-1.5 text-[10px] text-stone-500 dark:text-stone-400 dark:text-stone-500 px-1">
                             <span className="font-semibold text-stone-800">{isMe ? 'আপনি' : msg.author_name}</span>
                             {isMsgTeacher && (
-                              <span className="text-emerald-800 font-bold bg-emerald-100/80 px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5">
+                              <span className="text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-100/80 px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5">
                                 <ShieldCheck className="w-2.5 h-2.5" /> শিক্ষক
                               </span>
                             )}
                             {!isMsgTeacher && (
-                              <span className="text-stone-500 font-medium bg-stone-100 px-1 py-0.5 rounded text-[10px] flex items-center gap-0.5">
+                              <span className="text-stone-500 dark:text-stone-400 dark:text-stone-500 font-medium bg-stone-100 px-1 py-0.5 rounded text-[10px] flex items-center gap-0.5">
                                 <GraduationCap className="w-2.5 h-2.5" /> শিক্ষার্থী
                               </span>
                             )}
@@ -602,20 +602,20 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                               event.preventDefault();
                               setActiveMessageMenuId(msg.id);
                             }}
-                            className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed select-text ${isMe ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs cursor-pointer' : isMsgTeacher ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 rounded-bl-xs shadow-2xs' : 'bg-white border border-stone-200 text-stone-800 rounded-bl-xs shadow-2xs'}`}
+                            className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed select-text ${isMe ? 'bg-emerald-800 text-white rounded-br-xs shadow-2xs cursor-pointer' : isMsgTeacher ? 'bg-emerald-50/90 border border-emerald-200 text-stone-900 dark:text-stone-100 rounded-bl-xs shadow-2xs' : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-800 rounded-bl-xs shadow-2xs'}`}
                           >
                             {editingMessageId === msg.id ? (
                               <div className="space-y-2">
-                                <textarea value={editingMessageBody} onChange={(e) => setEditingMessageBody(e.target.value)} maxLength={1000} rows={3} className="w-full rounded-lg p-2 text-stone-900" />
+                                <textarea value={editingMessageBody} onChange={(e) => setEditingMessageBody(e.target.value)} maxLength={1000} rows={3} className="w-full rounded-lg p-2 text-stone-900 dark:text-stone-100" />
                                 <div className="flex gap-2">
-                                  <button type="button" onClick={() => void handleSaveMessageEdit(msg.id)} className="px-2 py-1 rounded bg-white text-emerald-900 font-semibold">সংরক্ষণ</button>
-                                  <button type="button" onClick={() => setEditingMessageId(null)} className="px-2 py-1 rounded bg-white/20 text-current">বাতিল</button>
+                                  <button type="button" onClick={() => void handleSaveMessageEdit(msg.id)} className="px-2 py-1 rounded bg-white dark:bg-stone-900 text-emerald-900 dark:text-emerald-100 font-semibold">সংরক্ষণ</button>
+                                  <button type="button" onClick={() => setEditingMessageId(null)} className="px-2 py-1 rounded bg-white dark:bg-stone-900/20 text-current">বাতিল</button>
                                 </div>
                               </div>
                             ) : <><p className="whitespace-pre-line">{msg.body}</p>{msg.edited_at && <span className="block mt-1 text-[10px] opacity-70">সম্পাদিত</span>}</>}
                           </div>
                           {isMe && editingMessageId !== msg.id && activeMessageMenuId === msg.id && (
-                            <div className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white p-1 shadow-md">
+                            <div className="flex items-center gap-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-1 shadow-md">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -623,7 +623,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                                   setEditingMessageBody(msg.body);
                                   setActiveMessageMenuId(null);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50"
                               >
                                 <Pencil className="h-3 w-3" /> সম্পাদনা
                               </button>
@@ -641,7 +641,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                                 type="button"
                                 onClick={() => setActiveMessageMenuId(null)}
                                 aria-label="মেনু বন্ধ করুন"
-                                className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100"
+                                className="rounded-md p-1.5 text-stone-400 dark:text-stone-500 hover:bg-stone-100"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -656,15 +656,15 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 {/* Controlled Input Section */}
                 {/* Rule: Students do NOT get any input field by default. Input only appears when teacher enables 'live chat session' */}
                 {canStudentSend || canTeacherSend ? (
-                  <div className="shrink-0 border-t border-stone-200 bg-white">
+                  <div className="shrink-0 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
                     {/* Live banner when active */}
                     {isLiveChatActive && (
-                      <div className="px-4 py-1.5 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between text-[11px] text-emerald-900">
+                      <div className="px-4 py-1.5 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between text-[11px] text-emerald-900 dark:text-emerald-100">
                         <span className="flex items-center gap-1.5 font-medium">
                           <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                           <span>লাইভ চ্যাট সেশন চালু রয়েছে। আপনার অ্যাকাডেমিক বক্তব্য বা প্রশ্ন লিখুন:</span>
                         </span>
-                        <span className="font-semibold text-emerald-800">
+                        <span className="font-semibold text-emerald-800 dark:text-emerald-300">
                           {selectedSession.semester}
                         </span>
                       </div>
@@ -682,7 +682,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                                 : 'সেশন বন্ধ অবস্থায় শিক্ষকের প্রাতিষ্ঠানিক বার্তা লিখুন...')
                             : 'সক্রিয় লাইভ সেশনে আপনার প্রশ্ন বা অ্যাকাডেমিক মতামত লিখুন...'
                         }
-                        className="flex-1 px-3.5 py-2 text-xs border border-stone-300 rounded-xl bg-white focus:outline-hidden focus:ring-1 focus:ring-emerald-700"
+                        className="flex-1 px-3.5 py-2 text-xs border border-stone-300 rounded-xl bg-white dark:bg-stone-900 focus:outline-hidden focus:ring-1 focus:ring-emerald-700"
                       />
                       <button
                         type="submit"
@@ -710,7 +710,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 )}
               </div>
             ) : (
-              <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+              <div className="p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 dark:text-stone-500 text-xs">
                 অনুগ্রহ করে বামদিকের তালিকা থেকে একটি সেশন নির্বাচন করুন।
               </div>
             )}
@@ -729,7 +729,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
               <button
                 type="button"
                 onClick={() => setShowDirectiveModal(true)}
-                className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+                className="text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer"
               >
                 + নতুন বার্তা প্রকাশ করুন
               </button>
@@ -737,7 +737,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
           </div>
 
           {directives.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
+            <div className="p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 dark:text-stone-500 text-xs">
               এখনো কোনো শিক্ষকের বার্তা প্রদান করা হয়নি।
             </div>
           ) : (
@@ -748,13 +748,13 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                   className={`p-5 rounded-2xl border transition-all space-y-2.5 ${
                     dir.is_urgent
                       ? 'bg-amber-50/40 border-amber-300 shadow-2xs'
-                      : 'bg-white border-stone-200 shadow-2xs'
+                      : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 shadow-2xs'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 font-bold text-emerald-900 bg-emerald-100 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200">
-                        <ShieldCheck className="w-3 h-3 text-emerald-700" />
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-900 dark:text-emerald-100 bg-emerald-100 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200">
+                        <ShieldCheck className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />
                         <span>{dir.teacher_name} ({dir.teacher_role})</span>
                       </span>
                       {dir.is_urgent && (
@@ -762,20 +762,20 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                           জরুরি নির্দেশনা
                         </span>
                       )}
-                      <span className="text-stone-400 text-[11px]">
+                      <span className="text-stone-400 dark:text-stone-500 text-[11px]">
                         {formatBengaliDateTime(dir.created_at)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded font-medium">
+                      <span className="text-[11px] bg-stone-100 text-stone-600 dark:text-stone-300 dark:text-stone-600 px-2 py-0.5 rounded font-medium">
                         {dir.semester}
                       </span>
                       {isTeacher && (
                         <button
                           type="button"
                           onClick={() => handleDeleteDirective(dir.id)}
-                          className="p-1 text-stone-400 hover:text-rose-600 transition-colors"
+                          className="p-1 text-stone-400 dark:text-stone-500 hover:text-rose-600 transition-colors"
                           title="বার্তা মুছুন"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -784,7 +784,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                     </div>
                   </div>
 
-                  <h3 className="text-base font-bold text-stone-900 leading-snug">
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 leading-snug">
                     {dir.title}
                   </h3>
 
@@ -801,17 +801,17 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       {/* Modal: Teacher opens new discussion session */}
       {showNewSessionModal && (
         <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-              <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
-                <Radio className="w-5 h-5 text-emerald-800" />
+          <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 dark:border-stone-700 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-700 pb-3">
+              <h3 className="font-bold font-serif-bn text-stone-900 dark:text-stone-100 text-base flex items-center gap-2">
+                <Radio className="w-5 h-5 text-emerald-800 dark:text-emerald-300" />
                 <span>নতুন শিক্ষক-পরিচালিত আলোচনা সেশন খুলুন</span>
               </h3>
               <button
                 type="button"
                 onClick={() => closeNewSessionModal()}
                 aria-label="বন্ধ করুন" title="বন্ধ করুন"
-                className="text-stone-400 hover:text-stone-600"
+                className="text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:text-stone-300 dark:text-stone-600"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -839,7 +839,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 <select
                   value={sessionForm.semester}
                   onChange={(e) => setSessionForm({ ...sessionForm, semester: e.target.value })}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white dark:bg-stone-900"
                 >
                   <option value="সকল বর্ষ">সকল বর্ষ</option>
                   <option value="১ম বর্ষ">১ম বর্ষ</option>
@@ -862,7 +862,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200 dark:border-stone-700">
                 <button
                   type="button"
                   onClick={() => closeNewSessionModal()}
@@ -885,17 +885,17 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
       {/* Modal: Teacher sends directive */}
       {showDirectiveModal && (
         <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-              <h3 className="font-bold font-serif-bn text-stone-900 text-base flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-800" />
+          <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-xl max-w-lg w-full p-4 sm:p-6 border border-stone-200 dark:border-stone-700 my-2 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-700 pb-3">
+              <h3 className="font-bold font-serif-bn text-stone-900 dark:text-stone-100 text-base flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-800 dark:text-emerald-300" />
                 <span>শিক্ষকের প্রাতিষ্ঠানিক নির্দেশনা প্রদান</span>
               </h3>
               <button
                 type="button"
                 onClick={() => closeDirectiveModal()}
                 aria-label="বন্ধ করুন" title="বন্ধ করুন"
-                className="text-stone-400 hover:text-stone-600"
+                className="text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:text-stone-300 dark:text-stone-600"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -923,7 +923,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                 <select
                   value={directiveForm.semester}
                   onChange={(e) => setDirectiveForm({ ...directiveForm, semester: e.target.value })}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white dark:bg-stone-900"
                 >
                   <option value="সকল বর্ষ">সকল বর্ষ (সকলের জন্য)</option>
                   <option value="১ম বর্ষ">১ম বর্ষ</option>
@@ -952,14 +952,14 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
                   type="checkbox"
                   checked={directiveForm.is_urgent}
                   onChange={(e) => setDirectiveForm({ ...directiveForm, is_urgent: e.target.checked })}
-                  className="text-emerald-800 rounded"
+                  className="text-emerald-800 dark:text-emerald-300 rounded"
                 />
                 <span className="font-semibold text-stone-800">
                   জরুরি নোটিফিকেশন হিসেবে হাইলাইট করুন
                 </span>
               </label>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200">
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-200 dark:border-stone-700">
                 <button
                   type="button"
                   onClick={() => closeDirectiveModal()}

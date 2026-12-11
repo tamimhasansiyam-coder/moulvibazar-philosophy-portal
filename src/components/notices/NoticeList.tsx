@@ -159,7 +159,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Bell className="w-6 h-6 text-emerald-800" />
@@ -171,14 +171,12 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
         </div>
 
         {isAdmin && (
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="py-2 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>নতুন নোটিশ তৈরি করুন</span>
-          </button>
+          <div className="w-full flex justify-center">
+            <button type="button" onClick={handleOpenCreate}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950">
+              <Plus className="h-4 w-4" /><span>নতুন নোটিশ তৈরি করুন</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -259,22 +257,22 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
                 </div>
 
                 {isAdmin && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex w-full items-center justify-center gap-2 py-1">
                     <button
                       type="button"
                       onClick={(e) => handleOpenEdit(notice, e)}
-                      className="p-1 text-stone-500 hover:text-emerald-700 hover:bg-stone-100 rounded"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                       title="নোটিশ সম্পাদনা"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
                     </button>
                     <button
                       type="button"
                       onClick={(e) => handleDelete(notice.id, e)}
-                      className="p-1 text-stone-500 hover:text-rose-700 hover:bg-stone-100 rounded"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40"
                       title="নোটিশ মুছে ফেলুন"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
                     </button>
                   </div>
                 )}
