@@ -265,12 +265,24 @@ CREATE POLICY "Staff can insert verified attendance records"
     AND recorded_by = (SELECT auth.uid())
   );
 
--- Teachers may read attendance outcomes across all cohorts so they can cover
--- colleagues' classes and review the attendance they are authorized to submit.
--- This does not grant teachers UPDATE or DELETE access to historical records.
-CREATE POLICY "Teachers can view attendance records"
+-- Consolidate student-self, teacher-wide, and administrator reads into one
+-- permissive SELECT policy. Multiple permissive policies for the same role and
+-- command create avoidable policy overlap and complicate security auditing.
+-- Teachers can cover colleagues' classes; students see only their own rows;
+-- admins retain full read access. No UPDATE or DELETE privilege is added.
+DROP POLICY IF EXISTS "Students can view their own attendance records"
+  ON public.attendance_records;
+DROP POLICY IF EXISTS "Teachers can view attendance records"
+  ON public.attendance_records;
+DROP POLICY IF EXISTS "Students, teachers, and admins can view attendance records"
+  ON public.attendance_records;
+CREATE POLICY "Students, teachers, and admins can view attendance records"
   ON public.attendance_records FOR SELECT TO authenticated
-  USING ((SELECT public.current_user_role()) = 'teacher');
+  USING (
+    (SELECT public.current_user_role()) = 'teacher'
+    OR student_id = (SELECT auth.uid())
+    OR (SELECT public.is_admin())
+  );
 
 -- Replace the original RPC with a role-aware create/update path. Teachers can
 -- create only; Department Admin and Super Admin may edit historical sessions.
