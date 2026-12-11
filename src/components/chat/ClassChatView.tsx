@@ -328,7 +328,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-stone-700 pb-4">
+      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 dark:border-stone-700 pb-4">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 dark:text-stone-100 flex items-center gap-2">
             <MessageSquare className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />
@@ -341,11 +341,11 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
 
         {/* Teacher Authority Actions */}
         {isTeacher && (
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setShowNewSessionModal(true)}
-              className="py-2 px-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800"
             >
               <Plus className="w-4 h-4" />
               <span>নতুন আলোচনা সেশন খুলুন</span>
@@ -353,7 +353,7 @@ export const ClassChatView: React.FC<ClassChatViewProps> = ({ currentUser, onOpe
             <button
               type="button"
               onClick={() => setShowDirectiveModal(true)}
-              className="py-2 px-3.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-800 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-stone-900 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
             >
               <BellRing className="w-4 h-4 text-emerald-300" />
               <span>শিক্ষকের নির্দেশনা দিন</span>
