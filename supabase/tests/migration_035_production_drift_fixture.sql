@@ -40,6 +40,11 @@ DROP FUNCTION IF EXISTS public.update_teacher_general_settings(JSONB);
 DROP POLICY IF EXISTS "Users read own profile or admins read non-super-admin profiles"
   ON public.profiles;
 
+-- The migration recreates this policy but does not DROP it first. Remove the
+-- clean-chain copy so the synthetic drift replay can reach its CREATE POLICY step.
+DROP POLICY IF EXISTS "Applicants and admins view non-private teacher applications"
+  ON public.teacher_applications;
+
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
