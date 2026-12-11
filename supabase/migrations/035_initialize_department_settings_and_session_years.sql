@@ -456,6 +456,12 @@ TO authenticated
 USING (
   (SELECT auth.uid()) = id
   OR ((SELECT public.is_active_admin()) AND role <> 'super_admin')
+  -- Teachers need student profile fields to validate and record attendance
+  -- across all courses, including cover classes for absent colleagues.
+  OR (
+    (SELECT public.current_user_role()) = 'teacher'
+    AND role = 'student'
+  )
 );
 
 DROP POLICY IF EXISTS "Applicants and admins can view teacher applications" ON public.teacher_applications;
