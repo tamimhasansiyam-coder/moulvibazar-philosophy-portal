@@ -141,6 +141,9 @@ BEGIN
 END;
 $function$;
 
+-- Teacher scope is derived from assigned class routines: the attendance record must
+-- belong to a course offering linked to a routine whose teacher directory row maps
+-- to auth.uid(). Legacy attendance sessions without an offering do not grant access.
 -- Teachers and administrators update students through this narrowly scoped
 -- SECURITY DEFINER RPC. Teachers do not receive direct SELECT/UPDATE access to
 -- other profiles, and this function never accepts email, address, role, or department.
@@ -236,10 +239,10 @@ BEGIN
 
   SELECT *
   INTO old_student
-  FROM public.profiles
-  WHERE id = p_student_id
-    AND role = 'student'
-    AND status IS DISTINCT FROM 'pending'
+  FROM public.profiles AS student_profile
+  WHERE student_profile.id = p_student_id
+    AND student_profile.role = 'student'
+    AND student_profile.status IS DISTINCT FROM 'pending'
     AND (
       actor_role <> 'teacher'
       OR EXISTS (
