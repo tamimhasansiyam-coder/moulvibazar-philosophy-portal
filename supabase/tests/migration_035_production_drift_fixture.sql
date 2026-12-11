@@ -35,6 +35,11 @@ DROP FUNCTION IF EXISTS public.guard_department_academic_configuration_write();
 -- Recreate the missing teacher settings RPC.
 DROP FUNCTION IF EXISTS public.update_teacher_general_settings(JSONB);
 
+-- The clean-install chain already created the final profile policy. Remove it so
+-- replaying migration 035 exercises its CREATE POLICY repair path.
+DROP POLICY IF EXISTS "Users read own profile or admins read non-super-admin profiles"
+  ON public.profiles;
+
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
