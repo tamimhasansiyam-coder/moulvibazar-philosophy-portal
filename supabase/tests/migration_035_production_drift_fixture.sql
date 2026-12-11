@@ -64,6 +64,11 @@ DROP POLICY IF EXISTS "Department admins insert non-private teachers and develop
 DROP POLICY IF EXISTS "Department admins update non-private teachers and developer man"
   ON public.teachers;
 
+-- Remove the clean-chain authenticated routine read policy because migration 035
+-- recreates it without an IF NOT EXISTS guard during replay.
+DROP POLICY IF EXISTS "Authenticated users can view published routines"
+  ON public.class_routines;
+
 -- Recreate the legacy permissive courses policy that can OR-bypass the intended policy.
 DROP POLICY IF EXISTS "Department admins manage courses" ON public.courses;
 DROP POLICY IF EXISTS "Active staff can manage courses" ON public.courses;
