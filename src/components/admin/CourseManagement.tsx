@@ -18,8 +18,6 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
   const [showArchived, setShowArchived] = useState(false);
   const [showArchivedOfferings, setShowArchivedOfferings] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
-  const [courseMode, setCourseMode] = useState<'edit' | 'archive' | 'delete' | null>(null);
   const [acting, setActing] = useState(false);
   const [form, setForm] = useState<CourseForm>(emptyForm);
   const [offeringCourse, setOfferingCourse] = useState('');
@@ -78,15 +76,9 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
         const { error: actionError } = await supabase.rpc('manage_course_catalog', { p_action: kind, p_course_id: id });
         if (actionError) throw actionError;
       }
-      setPendingDelete(null); setSelectedCourseIds([]); setCourseMode(null); await refresh();
+      setPendingDelete(null); await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'কোর্সের অবস্থা পরিবর্তন করা যায়নি।'); await refresh(); }
     finally { setActing(false); }
-  };
-
-  const editSelectedCourse = () => {
-    if (selectedCourseIds.length !== 1 || showArchived) return;
-    const course = visibleCourses.find(item => item.id === selectedCourseIds[0]);
-    if (course) { startEdit(course); setSelectedCourseIds([]); setCourseMode(null); }
   };
 
   const runOfferingAction = async (action: 'archive' | 'restore' | 'delete', item: CourseOffering) => {
@@ -104,8 +96,6 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
       setActing(false);
     }
   };
-
-  const toggleCourse = (id: string) => setSelectedCourseIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
 
   const saveOffering = async (event: React.FormEvent) => {
     event.preventDefault();
