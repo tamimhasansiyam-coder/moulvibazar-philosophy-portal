@@ -218,15 +218,13 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       {loading ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">স্টাডি ম্যাটেরিয়াল লোড হচ্ছে...</div>
       ) : filteredMaterials.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
-          কোনো স্টাডি ম্যাটেরিয়াল পাওয়া যায়নি
-        </div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs text-stone-500"><BookOpen className="h-9 w-9 text-stone-400"/><p>এখনো কোনো স্টাডি ম্যাটেরিয়াল পাওয়া যায়নি।</p>{isAdmin && <button type="button" onClick={handleOpenAdd} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white"><Plus className="mr-1 inline h-4 w-4"/>নতুন ম্যাটেরিয়াল তৈরি করুন</button>}</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredMaterials.map((item) => (
             <div
               key={item.id}
-              className="p-5 bg-white rounded-xl border border-stone-200 shadow-2xs hover:border-emerald-600/70 transition-all flex flex-col justify-between space-y-4"
+              className="p-5 bg-white rounded-2xl border border-stone-200 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
