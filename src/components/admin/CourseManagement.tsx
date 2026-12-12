@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, BookOpen, CheckSquare, Layers, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Archive, BookOpen, Layers, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 import { Course, UserProfile } from '../../types';
 import { AcademicSessionOption, CourseOffering, loadCourseOfferings, manageCourseOffering } from '../../lib/academic/offerings';
