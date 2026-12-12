@@ -372,6 +372,17 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                   />
                 </div>
 
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">ফাইলের আকার:</label>
+                  <input
+                    type="text"
+                    value={formData.file_size}
+                    onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
+                    placeholder="২.৫ মেগাবাইট"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
                 <div className="col-span-2">
                   <label className="block font-medium text-stone-700 mb-1">ফাইলের URL <span className="text-rose-600">*</span>:</label>
                   <input
@@ -380,17 +391,6 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                     value={formData.file_url}
                     onChange={(e) => setFormData({ ...formData, file_url: e.target.value })}
                     placeholder="https://..."
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-stone-700 mb-1">ফাইলের আকার:</label>
-                  <input
-                    type="text"
-                    value={formData.file_size}
-                    onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
-                    placeholder="২.৫ মেগাবাইট"
                     className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
                   />
                 </div>
