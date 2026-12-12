@@ -81,8 +81,8 @@ export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
         </div>
 
         <form onSubmit={submit} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-          {error && <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
-          {success && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{success}</span></div>}
+          {error && <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-800 dark:text-rose-200 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
+          {success && <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs text-emerald-800 dark:text-emerald-200 flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{success}</span></div>}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="sm:col-span-2 block text-xs font-medium text-stone-700 space-y-1">
@@ -106,16 +106,28 @@ export const TeacherRegisterForm: React.FC<TeacherRegisterFormProps> = ({
               <input type="tel" name="phone" required value={form.phone} onChange={change} className={fieldClass} placeholder="০১৭১১-২২৩৩৪৪" />
             </label>
             <label className="block text-xs font-medium text-stone-700 space-y-1">
-              <span className="flex justify-between items-center">পাসওয়ার্ড <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-emerald-800">{showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}</button></span>
+              <span className="flex justify-between items-center">
+                <span>পাসওয়ার্ড <span className="text-rose-600">*</span></span>
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-emerald-800 hover:bg-emerald-50" aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}>
+                  {showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
+                  <span>{showPassword ? 'লুকান' : 'দেখুন'}</span>
+                </button>
+              </span>
               <input type={showPassword ? 'text' : 'password'} name="password" required value={form.password} onChange={change} className={fieldClass} placeholder="কমপক্ষে ৮ অক্ষর" />
             </label>
             <label className="block text-xs font-medium text-stone-700 space-y-1">
-              পাসওয়ার্ড নিশ্চিত করুন
+              <span className="flex justify-between items-center">
+                <span>পাসওয়ার্ড নিশ্চিত করুন <span className="text-rose-600">*</span></span>
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-emerald-800 hover:bg-emerald-50" aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}>
+                  {showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
+                  <span>{showPassword ? 'লুকান' : 'দেখুন'}</span>
+                </button>
+              </span>
               <input type={showPassword ? 'text' : 'password'} name="confirmPassword" required value={form.confirmPassword} onChange={change} className={fieldClass} placeholder="পুনরায় লিখুন" />
             </label>
           </div>
 
-          <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-900 dark:text-amber-200">
             আবেদন জমা দেওয়ার পর ইমেইল যাচাই করতে হবে। বিভাগীয় প্রশাসক যাচাই করে অনুমোদন না দেওয়া পর্যন্ত শিক্ষক অ্যাকাউন্টে লগইন করা যাবে না।
           </div>
 
