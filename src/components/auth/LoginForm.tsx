@@ -23,10 +23,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
   const handleForgotPassword = async () => {
     setErrorMsg('');
     setForgotMsg('');
+    setShowForgotNotice(false);
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setErrorMsg('পাসওয়ার্ড রিসেটের জন্য আগে নিবন্ধিত ইমেইল ঠিকানা লিখুন।');
       return;
     }
+    setShowForgotNotice(true);
     if (!supabase) {
       setErrorMsg('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
       return;
@@ -119,7 +121,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
               </label>
               <button
                 type="button"
-                onClick={() => { setShowForgotNotice(true); void handleForgotPassword(); }}
+                onClick={() => { void handleForgotPassword(); }}
                 disabled={isResetLoading}
                 className="text-xs text-emerald-800 hover:underline disabled:opacity-50 cursor-pointer"
               >
@@ -127,7 +129,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onClose, onSwit
               </button>
             </div>
             {showForgotNotice && (
-              <div className={`mb-2 p-2.5 rounded-lg text-xs leading-relaxed animate-in fade-in duration-150 ${forgotMsg ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-900'}`}>
+              <div className={`mb-2 p-2.5 rounded-lg text-xs leading-relaxed animate-in fade-in duration-150 ${forgotMsg ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200' : 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'}`}>
                 {forgotMsg || 'আপনার ইমেইল ঠিকানায় রিসেট লিংক পাঠানোর অনুরোধ করা হচ্ছে।'}
               </div>
             )}
