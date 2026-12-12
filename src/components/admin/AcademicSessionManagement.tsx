@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, Pencil, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Archive, Calendar, Pencil, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 
 type AcademicSession = { id: string; session_name: string; is_active: boolean };
@@ -86,7 +86,7 @@ export const AcademicSessionManagement: React.FC = () => {
           <h2 className="text-lg font-bold text-stone-900">সেশন ব্যবস্থাপনা</h2>
           <p className="text-xs text-stone-500 mt-1">শিক্ষাবর্ষ ও সেশন পরিচালনা করুন।</p>
         </div>
-        <button type="button" onClick={() => setShowআর্কাইভd(v => !v)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40">
+        <button type="button" onClick={() => setShowArchived(v => !v)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40">
           {showArchived ? 'সক্রিয় সেশন দেখুন' : 'আর্কাইভ সেশন দেখুন'}
         </button>
       </div>
