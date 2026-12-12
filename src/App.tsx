@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
@@ -49,7 +49,7 @@ export default function App() {
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
       const isDark = themePreference === 'dark' || (themePreference === 'system' && media.matches);
@@ -405,7 +405,7 @@ export default function App() {
 
         {currentView === 'student-preview' && currentUser?.role === 'super_admin' && studentPreviewUser && (
           <>
-            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3" role="status">
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100" role="status">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wide">ভূমিকা প্রিভিউ · শিক্ষার্থী</p>
@@ -415,8 +415,8 @@ export default function App() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
-                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো বিন্যাস</button>
-                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>পুরোনো বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
               </div>
             </div>
             {previewSubView === 'dashboard' ? <StudentDashboard currentUser={studentPreviewUser} onNavigate={setPreviewSubView} previewMode compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="student" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}
@@ -425,7 +425,7 @@ export default function App() {
 
         {currentView === 'teacher-preview' && currentUser?.role === 'super_admin' && teacherPreviewUser && (
           <>
-            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3" role="status">
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100" role="status">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wide">ভূমিকা প্রিভিউ · শিক্ষক</p>
@@ -435,8 +435,8 @@ export default function App() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
-                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো বিন্যাস</button>
-                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>পুরোনো বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
               </div>
             </div>
             {previewSubView === 'dashboard' ? <TeacherDashboard currentUser={teacherPreviewUser} onNavigate={setPreviewSubView} compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="teacher" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}

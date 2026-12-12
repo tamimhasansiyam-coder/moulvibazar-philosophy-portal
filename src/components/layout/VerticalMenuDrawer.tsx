@@ -582,14 +582,14 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
               <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">রঙের মোড</span>
               <span className="text-[10px] text-stone-400">প্রদর্শন</span>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 dark:bg-stone-800 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-stone-200 bg-stone-100 dark:border-stone-700 dark:bg-stone-800 p-1">
               {([
                 { value: 'light', label: 'হালকা', Icon: Sun },
                 { value: 'dark', label: 'গাঢ়', Icon: Moon },
                 { value: 'system', label: 'সিস্টেম', Icon: Monitor },
               ] as const).map(({ value, label, Icon }) => (
                 <button key={value} type="button" onClick={() => onThemePreferenceChange(value)} aria-pressed={themePreference === value}
-                  className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${themePreference === value ? 'bg-white dark:bg-stone-700 text-emerald-800 dark:text-emerald-200 shadow-sm ring-1 ring-stone-200 dark:ring-stone-600' : 'text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700'}`}>
+                  className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${themePreference === value ? 'bg-white dark:bg-stone-700 text-emerald-800 dark:text-emerald-200 shadow-sm ring-1 ring-stone-200 dark:ring-stone-600' : 'text-stone-700 dark:text-stone-100 hover:bg-white/90 dark:hover:bg-stone-700'}`}>
                   <Icon className="h-3.5 w-3.5" /><span>{label}</span>
                 </button>
               ))}
@@ -605,9 +605,9 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                   onClose();
                   onLogout();
                 }}
-                className="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-11 py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-200 dark:border-rose-500/30"
               >
-                <LogOut className="w-4 h-4 text-rose-600" />
+                <LogOut className="w-4 h-4 text-rose-600 dark:text-rose-300" />
                 <span>লগআউট</span>
               </button>
             ) : (

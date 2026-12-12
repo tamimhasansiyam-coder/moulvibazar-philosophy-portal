@@ -716,12 +716,12 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
 
       {/* Mode 2: List of Past Attendance Sessions */}
       {mode === 'audit' && canManageHistoricalAttendance && (
-        <section className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
-          <div className="p-5 border-b border-stone-200">
+        <section className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-stone-200 dark:border-stone-700">
             <h2 className="text-base font-bold text-stone-900">উপস্থিতি পরিবর্তনের অডিট লগ</h2>
             <p className="text-xs text-stone-500 mt-1">প্রতিটি নতুন জমা, সম্পাদনা ও মুছে ফেলার সঙ্গে সংরক্ষিত কার্যসম্পাদনকারী, সময় এবং আগের/পরের পরিবর্তনের তথ্য।</p>
           </div>
-          {auditError && <div role="alert" className={`p-4 text-xs border ${auditSchemaUnavailable ? "text-amber-800 bg-amber-50 border-amber-200" : "text-rose-700 bg-rose-50 border-rose-200"}`}>{auditError}</div>}
+          {auditError && <div role="alert" className={`p-4 text-xs border ${auditSchemaUnavailable ? "text-amber-800 bg-amber-50 border-amber-200 dark:text-amber-200 dark:bg-amber-950/50 dark:border-amber-500/30" : "text-rose-700 bg-rose-50 border-rose-200 dark:text-rose-200 dark:bg-rose-950/50 dark:border-rose-500/30"}`}>{auditError}</div>}
           {auditLoading && auditEvents.length === 0 ? (
             <div className="p-8 text-center text-xs text-stone-500">অডিট লগ লোড হচ্ছে...</div>
           ) : auditEvents.length === 0 ? (

@@ -371,11 +371,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* Attendance Percentage */}
         <div className={`${compactLayout ? 'lg:col-span-2 p-5 rounded-xl' : 'p-6 rounded-2xl'} border shadow-xs ${
           isBelowThreshold 
-            ? 'bg-rose-50/50 border-rose-200' 
-            : 'bg-emerald-50/50 border-emerald-200'
+            ? 'bg-rose-50/50 border-rose-200 dark:bg-rose-950/50 dark:border-rose-800' 
+            : 'bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800'
         }`}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-600">
+            <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
               বর্তমান উপস্থিতি
             </span>
             {isBelowThreshold ? (
@@ -386,18 +386,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
           <div className="mt-3">
             <div className={`text-4xl font-extrabold font-serif-bn ${
-              isBelowThreshold ? 'text-rose-700' : 'text-emerald-800'
+              isBelowThreshold ? 'text-rose-700 dark:text-rose-200' : 'text-emerald-800 dark:text-emerald-200'
             }`}>
               {stats.totalClasses > 0 ? formatBengaliPercent(stats.attendancePercentage) : 'তথ্য নেই'}
             </div>
-            <div className="mt-2 text-xs text-stone-600 flex items-center justify-between">
+            <div className="mt-2 text-xs text-stone-600 dark:text-stone-300 flex items-center justify-between">
               <span>জাতীয় বিশ্ববিদ্যালয়ের লক্ষ্যমাত্রা:</span>
-              <span className="font-semibold text-stone-800">
+              <span className="font-semibold text-stone-800 dark:text-stone-100">
                 {settings ? toBengaliNumber(settings.min_attendance_threshold) : '—'}%
               </span>
             </div>
             {isBelowThreshold && (
-              <div className="mt-2 text-[11px] text-rose-700 font-medium">
+              <div className="mt-2 text-[11px] text-rose-700 font-medium dark:text-rose-200">
                 সতর্কতা: আপনার উপস্থিতি আবশ্যকীয় ৭৫% এর নিচে রয়েছে।
               </div>
             )}
@@ -477,7 +477,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           {allRecords.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
-              {previewMode ? 'এটি নমুনা Preview; বাস্তব উপস্থিতির রেকর্ড এখানে লোড করা হয়নি।' : 'এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি'}
+              {previewMode ? 'এটি নমুনা প্রিভিউ; বাস্তব উপস্থিতির রেকর্ড এখানে লোড করা হয়নি।' : 'এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি'}
             </div>
           ) : (
             <div className="space-y-2.5">
