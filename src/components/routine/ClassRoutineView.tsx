@@ -238,9 +238,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       {loading ? (
         <div className="p-8 sm:p-10 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">ক্লাস রুটিন লোড হচ্ছে...</div>
       ) : filteredRoutines.length === 0 ? (
-        <div className="p-8 sm:p-10 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
-          নির্বাচিত দিন বা সেশনের জন্য কোনো ক্লাস পাওয়া যায়নি
-        </div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs text-stone-500"><Calendar className="h-9 w-9 text-stone-400"/><p>নির্বাচিত দিন বা সেশনের জন্য কোনো ক্লাস পাওয়া যায়নি।</p>{isAdmin && <button type="button" onClick={handleOpenAdd} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white"><Plus className="mr-1 inline h-4 w-4"/>নতুন রুটিন তৈরি করুন</button>}</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredRoutines.map((routine) => {
