@@ -336,7 +336,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans selection:bg-emerald-200 selection:text-emerald-950">
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
+      <Suspense fallback={<div role="status" aria-label="লোড হচ্ছে" className="min-h-screen flex items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-700/20 border-t-emerald-700" /></div>}>
       {/* Header with single 3-dot menu trigger */}
       <Header
         currentUser={currentUser}
@@ -353,7 +353,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1">
-        <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
+        <Suspense fallback={<div role="status" aria-label="লোড হচ্ছে" className="min-h-[40vh] flex items-center justify-center"><span className="h-7 w-7 animate-spin rounded-full border-2 border-emerald-700/20 border-t-emerald-700" /></div>}>
         {currentView === 'home' && (
           <HomePage
             currentUser={currentUser}
