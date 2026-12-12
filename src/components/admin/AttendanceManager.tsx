@@ -455,7 +455,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           <button
             type="button"
             onClick={() => setMode('list')}
-            className={`col-span-2 w-full justify-center py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer sm:col-span-1 sm:w-auto ${
+            className={`col-span-1 min-w-0 w-full justify-center py-2 px-2 sm:px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer sm:col-span-1 sm:w-auto ${
               mode === 'list'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -467,7 +467,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
           {canManageHistoricalAttendance && <button
             type="button"
             onClick={() => { setMode('audit'); void handleLoadAuditEvents(false); }}
-            className={`col-span-2 w-full justify-center py-2 px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer sm:col-span-1 sm:w-auto ${
+            className={`col-span-1 min-w-0 w-full justify-center py-2 px-2 sm:px-3.5 text-xs font-semibold rounded-lg border border-stone-800/80 dark:border-stone-500 transition-colors flex items-center gap-1.5 cursor-pointer sm:col-span-1 sm:w-auto ${
               mode === 'audit'
                 ? 'bg-emerald-800 text-white shadow-xs'
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
