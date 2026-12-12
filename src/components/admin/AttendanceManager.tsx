@@ -368,7 +368,12 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       setAuditEvents((previous) => loadMore ? [...previous, ...page] : page);
       setAuditHasMore(page.length === 100);
     } catch (error: unknown) {
-      setAuditError(error instanceof Error ? error.message : 'অডিট লগ লোড করা যায়নি।');
+      const detail = error instanceof Error ? error.message : '';
+      const schemaUnavailable = detail.includes('attendance_audit_events') ||
+        detail.includes('PGRST205') || detail.includes('42P01');
+      setAuditError(schemaUnavailable
+        ? 'অডিট লগের প্রয়োজনীয় ডেটাবেস কাঠামো এখনো তৈরি হয়নি। Production Database-এ attendance_audit_events টেবিল নেই; তাই Actor ও আগের/পরের পরিবর্তনের তথ্য দেখানো যাচ্ছে না। অনুমোদিত migration ও RLS যাচাই না হওয়া পর্যন্ত এই লগ বন্ধ রাখা হয়েছে।'
+        : (detail || 'অডিট লগ লোড করা যায়নি।'));
     } finally {
       setAuditLoading(false);
     }
@@ -697,7 +702,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
         <section className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-stone-200">
             <h2 className="text-base font-bold text-stone-900">উপস্থিতি পরিবর্তনের অডিট লগ</h2>
-            <p className="text-xs text-stone-500 mt-1">প্রতিটি নতুন জমা, সম্পাদনা ও মুছে ফেলার সঙ্গে সংরক্ষিত Actor, সময় এবং Before/After তথ্য।</p>
+            <p className="text-xs text-stone-500 mt-1">প্রতিটি নতুন জমা, সম্পাদনা ও মুছে ফেলার সঙ্গে সংরক্ষিত কার্যসম্পাদনকারী, সময় এবং আগের/পরের পরিবর্তনের তথ্য।</p>
           </div>
           {auditError && <div className="p-4 text-xs text-rose-700 bg-rose-50">{auditError}</div>}
           {auditLoading && auditEvents.length === 0 ? (
@@ -715,17 +720,17 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
                   <div className="flex flex-wrap gap-2 text-xs text-stone-600">
                     <span className="rounded bg-stone-100 px-2 py-1">{event.action === 'INSERT' ? 'নতুন জমা' : event.action === 'UPDATE' ? 'সম্পাদনা' : 'মুছে ফেলা'}</span>
                     <span className="rounded bg-stone-100 px-2 py-1">{event.resource_type === 'attendance_session' ? 'হাজিরা সেশন' : 'শিক্ষার্থীর হাজিরা'}</span>
-                    <span className="rounded bg-stone-100 px-2 py-1">Role: {event.actor_role}</span>
+                    <span className="rounded bg-stone-100 px-2 py-1">ভূমিকা: {event.actor_role === "super_admin" ? "সুপার অ্যাডমিন" : event.actor_role === "department_admin" ? "বিভাগীয় প্রশাসক" : event.actor_role === "teacher" ? "শিক্ষক" : event.actor_role === "admin" ? "অ্যাডমিন" : "অজানা"}</span>
                   </div>
                   <details className="text-xs">
-                    <summary className="cursor-pointer text-emerald-800 font-medium">Before / After বিস্তারিত দেখুন</summary>
+                    <summary className="cursor-pointer text-emerald-800 font-medium">আগের ও পরের অবস্থা দেখুন</summary>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">
                       <div className="min-w-0">
-                        <div className="font-semibold text-stone-700 mb-1">Before</div>
+                        <div className="font-semibold text-stone-700 mb-1">আগের অবস্থা</div>
                         <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-stone-50 border border-stone-200 p-3 text-[11px]">{event.before_data ? JSON.stringify(event.before_data, null, 2) : '—'}</pre>
                       </div>
                       <div className="min-w-0">
-                        <div className="font-semibold text-stone-700 mb-1">After</div>
+                        <div className="font-semibold text-stone-700 mb-1">পরের অবস্থা</div>
                         <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-stone-50 border border-stone-200 p-3 text-[11px]">{event.after_data ? JSON.stringify(event.after_data, null, 2) : '—'}</pre>
                       </div>
                     </div>
