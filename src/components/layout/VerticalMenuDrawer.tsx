@@ -140,7 +140,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
   const adminMenuItems = [
     {
       id: 'developer-console',
-      label: 'Developer Console',
+      label: 'ডেভেলপার নিয়ন্ত্রণকেন্দ্র',
       desc: 'গোপন ডেভেলপার নিয়ন্ত্রণকেন্দ্র',
       icon: ShieldCheck,
       show: currentUser?.role === 'super_admin',
