@@ -115,8 +115,8 @@ export const AcademicSessionManagement: React.FC = () => {
               </div>
             </article>
           ))}
-        </div>
-        {pendingDelete && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm" role="presentation">
+        </div>}
+      {pendingDelete && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="delete-session-title" className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
             <h3 id="delete-session-title" className="text-base font-bold text-stone-900">সেশন মুছে ফেলার নিশ্চিতকরণ</h3>
             <p className="mt-3 text-sm text-stone-600">আপনি কি <strong className="text-stone-900">{pendingDelete.session_name}</strong> সেশনটি স্থায়ীভাবে মুছতে চান? সংশ্লিষ্ট একাডেমিক রেকর্ড থাকলে সার্ভার মুছতে বাধা দেবে।</p>
