@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, Calendar, CheckSquare, Pencil, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Archive, Calendar, Pencil, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 
 type AcademicSession = { id: string; session_name: string; is_active: boolean };
