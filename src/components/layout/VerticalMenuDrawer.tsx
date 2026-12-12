@@ -576,23 +576,40 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
             )}
           </div>
 
-          {/* Compact color mode selector */}
-          <div className="px-4 py-3 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">রঙের মোড</span>
-              <span className="text-[10px] text-stone-400">প্রদর্শন</span>
+          {/* Compact theme selector */}
+          <div className="border-t border-stone-200 bg-white px-3 py-3 dark:border-stone-700 dark:bg-stone-900 sm:px-4">
+            <div className="mb-2 px-1">
+              <span className="text-xs font-semibold tracking-wide text-stone-700 dark:text-stone-200">Theme</span>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-stone-200 bg-stone-100 dark:border-stone-700 dark:bg-stone-800 p-1">
+            <div className="relative grid grid-cols-3 gap-1 rounded-xl border border-stone-200 bg-stone-100 p-1 dark:border-stone-700 dark:bg-stone-800">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-1 top-1 w-[calc((100%-0.5rem)/3)] rounded-lg shadow-sm transition-all duration-300 ease-in-out ${themePreference === 'light'
+                  ? 'left-1 bg-gradient-to-br from-emerald-50 to-amber-50 ring-1 ring-emerald-200/80 dark:from-emerald-950/80 dark:to-amber-950/50 dark:ring-emerald-800/70'
+                  : themePreference === 'dark'
+                    ? 'left-[calc(33.333%+0.083rem)] bg-gradient-to-br from-emerald-950 to-indigo-950 ring-1 ring-emerald-800/80 shadow-emerald-950/40'
+                    : 'left-[calc(66.666%+0.166rem)] bg-gradient-to-br from-slate-50 to-emerald-50 ring-1 ring-slate-300/80 dark:from-slate-700 dark:to-emerald-950/70 dark:ring-slate-600/80'
+                }`}
+              />
               {([
-                { value: 'light', label: 'হালকা', Icon: Sun },
-                { value: 'dark', label: 'গাঢ়', Icon: Moon },
-                { value: 'system', label: 'সিস্টেম', Icon: Monitor },
-              ] as const).map(({ value, label, Icon }) => (
-                <button key={value} type="button" onClick={() => onThemePreferenceChange(value)} aria-pressed={themePreference === value}
-                  className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${themePreference === value ? 'bg-white dark:bg-stone-700 text-emerald-800 dark:text-emerald-200 shadow-sm ring-1 ring-stone-200 dark:ring-stone-600' : 'text-stone-700 dark:text-stone-100 hover:bg-white/90 dark:hover:bg-stone-700'}`}>
-                  <Icon className="h-3.5 w-3.5" /><span>{label}</span>
-                </button>
-              ))}
+                { value: 'light', label: 'Light', Icon: Sun, active: 'text-emerald-800 dark:text-emerald-200' },
+                { value: 'dark', label: 'Dark', Icon: Moon, active: 'text-emerald-100' },
+                { value: 'system', label: 'System', Icon: Monitor, active: 'text-slate-700 dark:text-emerald-100' },
+              ] as const).map(({ value, label, Icon, active }) => {
+                const isActive = themePreference === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => onThemePreferenceChange(value)}
+                    aria-pressed={isActive}
+                    className={`relative z-10 inline-flex min-w-0 min-h-10 items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 sm:gap-1.5 sm:px-2 sm:text-xs ${isActive ? active : 'text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'}`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
