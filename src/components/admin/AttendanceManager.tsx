@@ -329,7 +329,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       setAttendanceRecords([]);
       setSessionSummaries(workspace.sessionSummaries);
       setTotalSessionCount(workspace.totalSessionCount);
-      setMessage({ text: editingSessionId ? 'হাজিরা সফলভাবে হালনাগাদ করা হয়েছে।' : 'হাজিরা সফলভাবে Supabase-এ সংরক্ষণ করা হয়েছে।', type: 'success' });
+      setMessage({ text: editingSessionId ? 'হাজিরা সফলভাবে হালনাগাদ করা হয়েছে।' : 'হাজিরা সফলভাবে সংরক্ষণ করা হয়েছে।', type: 'success' });
       setEditingSessionId(null);
       setTimeout(() => {
         setMessage(null);
@@ -463,7 +463,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       </div>
 
       {attendanceDataError && <div className="p-4 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-xs">হাজিরার তথ্য লোড হয়নি: {attendanceDataError}</div>}
-      {attendanceDataLoading && <div className="p-4 rounded-xl bg-stone-50 text-stone-600 text-xs">Supabase থেকে হাজিরার তথ্য লোড হচ্ছে...</div>}
+      {attendanceDataLoading && <div className="p-4 rounded-xl bg-stone-50 text-stone-600 text-xs">সার্ভার থেকে হাজিরার তথ্য লোড হচ্ছে...</div>}
 
       {message && (
         <div className={`p-4 rounded-xl text-xs font-medium flex items-center gap-2.5 ${
