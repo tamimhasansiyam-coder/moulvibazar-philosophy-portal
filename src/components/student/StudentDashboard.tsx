@@ -31,6 +31,8 @@ interface StudentDashboardProps {
   onOpenChangePassword?: () => void;
   onOpenVerification?: () => void;
   onProfileUpdated?: (user: UserProfile) => void;
+  previewMode?: boolean;
+  compactLayout?: boolean;
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({ 
@@ -39,6 +41,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onOpenChangePassword,
   onOpenVerification,
   onProfileUpdated,
+  previewMode = false,
+  compactLayout = false,
 }) => {
   const [settings, setSettings] = useState<AttendanceSettings | null>(null);
   const [stats, setStats] = useState<StudentAttendanceStats>({
@@ -51,6 +55,36 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [visibleRecordCount, setVisibleRecordCount] = useState(20);
 
   useEffect(() => {
+    if (previewMode) {
+      setSettings({
+        id: 'role-preview-settings',
+        late_credit_weight: 0.5,
+        min_attendance_threshold: 75,
+        department_name: 'দর্শন বিভাগ',
+        head_of_department: 'নমুনা তথ্য',
+        contact_email: '',
+        contact_phone: '',
+        updated_at: new Date(0).toISOString(),
+      });
+      setStats({
+        totalClasses: 24,
+        presentCount: 19,
+        lateCount: 2,
+        absentCount: 3,
+        attendanceCredits: 20,
+        attendancePercentage: 83.33,
+        monthlyBreakdown: [
+          { monthKey: '2026-11', monthNameBengali: 'নভেম্বর ২০২৬', total: 12, present: 10, late: 1, absent: 1, percentage: 87.5 },
+          { monthKey: '2026-12', monthNameBengali: 'ডিসেম্বর ২০২৬', total: 12, present: 9, late: 1, absent: 2, percentage: 79.17 },
+        ],
+        courseBreakdown: [],
+      });
+      setAllRecords([]);
+      setAttendanceError('');
+      setAttendanceLoading(false);
+      return;
+    }
+
     let cancelled = false;
     loadStudentAttendanceWorkspace(currentUser.id).then((workspace) => {
       if (cancelled) return;
@@ -120,7 +154,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       }
     });
     return () => { cancelled = true; };
-  }, [currentUser.id, currentUser.session, currentUser.semester]);
+  }, [currentUser.id, currentUser.session, currentUser.semester, previewMode]);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [fullName, setFullName] = useState(currentUser.full_name);
@@ -130,7 +164,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) return;
+    if (previewMode || !fullName.trim()) return;
     if (!supabase) {
       setProfileMsg('সার্ভারের সঙ্গে সংযোগ পাওয়া যায়নি।');
       return;
@@ -167,9 +201,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const isBelowThreshold = settings && stats.totalClasses > 0 ? stats.attendancePercentage < settings.min_attendance_threshold : false;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className={(compactLayout ? "max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5" : "max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6") + " dark:[&_.bg-white]:!bg-stone-900 dark:[&_.bg-stone-50]:!bg-stone-900 dark:[&_.bg-stone-100]:!bg-stone-800 dark:[&_.text-stone-900]:!text-stone-100 dark:[&_.text-stone-800]:!text-stone-200 dark:[&_.text-stone-700]:!text-stone-300 dark:[&_.text-stone-600]:!text-stone-300 dark:[&_.text-stone-500]:!text-stone-400 dark:[&_.border-stone-200]:!border-stone-700 dark:[&_.border-stone-300]:!border-stone-600 dark:[&_.border-stone-200\\/70]:!border-stone-700 dark:[&_.bg-emerald-50]:!bg-emerald-950 dark:[&_.text-emerald-800]:!text-emerald-300 dark:[&_.border-emerald-200]:!border-emerald-800"}>
       {/* Student Profile Card */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs">
+      <div className={compactLayout ? "bg-white rounded-xl border border-stone-200 p-5 shadow-xs" : "bg-white rounded-2xl border border-stone-200 p-6 shadow-xs"}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-emerald-800 text-white flex items-center justify-center font-bold text-2xl font-serif-bn shadow-md">
@@ -191,7 +225,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onOpenChangePassword && (
+            {!previewMode && onOpenChangePassword && (
               <button
                 type="button"
                 onClick={onOpenChangePassword}
@@ -237,7 +271,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {currentUser.semester || 'তথ্য দেওয়া হয়নি'}
             </span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70 flex items-center">
+          {!previewMode && <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70 flex items-center">
             <button
               type="button"
               onClick={() => setIsEditingProfile(!isEditingProfile)}
@@ -246,11 +280,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <Edit3 className="w-3.5 h-3.5" />
               <span>তথ্য পরিবর্তন</span>
             </button>
-          </div>
+          </div>}
         </div>
 
         {/* Profile Edit Inline Panel */}
-        {isEditingProfile && (
+        {!previewMode && isEditingProfile && (
           <form onSubmit={handleSaveProfile} className="mt-6 p-4 bg-stone-50 rounded-xl border border-stone-300 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-stone-800 uppercase tracking-wider">
@@ -333,15 +367,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       {attendanceLoading && <div className="p-4 rounded-xl bg-stone-50 text-stone-600 text-xs">Supabase থেকে উপস্থিতির তথ্য লোড হচ্ছে...</div>}
 
       {/* Attendance Big Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={compactLayout ? "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"}>
         {/* Attendance Percentage */}
-        <div className={`p-6 rounded-2xl border shadow-xs ${
+        <div className={`${compactLayout ? 'lg:col-span-2 p-5 rounded-xl' : 'p-6 rounded-2xl'} border shadow-xs ${
           isBelowThreshold 
-            ? 'bg-rose-50/50 border-rose-200' 
-            : 'bg-emerald-50/50 border-emerald-200'
+            ? 'bg-rose-50/50 border-rose-200 dark:bg-rose-950/50 dark:border-rose-800' 
+            : 'bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800'
         }`}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-600">
+            <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
               বর্তমান উপস্থিতি
             </span>
             {isBelowThreshold ? (
@@ -352,18 +386,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
           <div className="mt-3">
             <div className={`text-4xl font-extrabold font-serif-bn ${
-              isBelowThreshold ? 'text-rose-700' : 'text-emerald-800'
+              isBelowThreshold ? 'text-rose-700 dark:text-rose-200' : 'text-emerald-800 dark:text-emerald-200'
             }`}>
               {stats.totalClasses > 0 ? formatBengaliPercent(stats.attendancePercentage) : 'তথ্য নেই'}
             </div>
-            <div className="mt-2 text-xs text-stone-600 flex items-center justify-between">
+            <div className="mt-2 text-xs text-stone-600 dark:text-stone-300 flex items-center justify-between">
               <span>জাতীয় বিশ্ববিদ্যালয়ের লক্ষ্যমাত্রা:</span>
-              <span className="font-semibold text-stone-800">
+              <span className="font-semibold text-stone-800 dark:text-stone-100">
                 {settings ? toBengaliNumber(settings.min_attendance_threshold) : '—'}%
               </span>
             </div>
             {isBelowThreshold && (
-              <div className="mt-2 text-[11px] text-rose-700 font-medium">
+              <div className="mt-2 text-[11px] text-rose-700 font-medium dark:text-rose-200">
                 সতর্কতা: আপনার উপস্থিতি আবশ্যকীয় ৭৫% এর নিচে রয়েছে।
               </div>
             )}
@@ -371,7 +405,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Present Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className={compactLayout ? "p-5 bg-white rounded-xl border border-stone-200 shadow-xs" : "p-6 bg-white rounded-2xl border border-stone-200 shadow-xs"}>
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">উপস্থিত ক্লাস</span>
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -387,7 +421,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Late Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className={compactLayout ? "p-5 bg-white rounded-xl border border-stone-200 shadow-xs" : "p-6 bg-white rounded-2xl border border-stone-200 shadow-xs"}>
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">দেরিতে উপস্থিতি</span>
             <Clock className="w-5 h-5 text-amber-600" />
@@ -403,7 +437,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* Absent Count */}
-        <div className="p-6 bg-white rounded-2xl border border-stone-200 shadow-xs">
+        <div className={compactLayout ? "p-5 bg-white rounded-xl border border-stone-200 shadow-xs" : "p-6 bg-white rounded-2xl border border-stone-200 shadow-xs"}>
           <div className="flex items-center justify-between text-stone-600">
             <span className="text-xs font-bold uppercase tracking-wider">অনুপস্থিত ক্লাস</span>
             <AlertTriangle className="w-5 h-5 text-rose-600" />
@@ -429,7 +463,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       </div>
 
       {/* Grid: Attendance Breakdown & Recent Logs */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className={compactLayout ? "grid grid-cols-1 lg:grid-cols-12 gap-5" : "grid grid-cols-1 lg:grid-cols-12 gap-8"}>
         {/* Left Column: Recent Class Attendance Records (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between border-b border-stone-200 pb-2">
@@ -443,7 +477,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           {allRecords.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
-              এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি
+              {previewMode ? 'এটি নমুনা প্রিভিউ; বাস্তব উপস্থিতির রেকর্ড এখানে লোড করা হয়নি।' : 'এখনো কোনো ক্লাসের উপস্থিতি রেকর্ড করা হয়নি'}
             </div>
           ) : (
             <div className="space-y-2.5">

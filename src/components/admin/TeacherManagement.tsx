@@ -121,11 +121,13 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
     else notify('success', 'বিভাগীয় প্রধানের নাম সংরক্ষিত হয়েছে।');
   };
 
+  const teacherCountBn = String(teachers.length).replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]);
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="border-b border-stone-200 pb-4">
         <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2"><Users className="w-6 h-6 text-emerald-800" /> শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা</h1>
-        <p className="text-xs text-stone-500 mt-1">শিক্ষকদের নাম, পদবি ও পরিচিতি পরিচালনা করুন। পদবি (যেমন প্রভাষক বা সহকারী অধ্যাপক) কোনো অ্যাকাউন্ট Role বা প্রশাসনিক অনুমতি পরিবর্তন করে না। নিষ্ক্রিয় করলে পুরোনো রেকর্ড মুছে যাবে না।</p>
+        <p className="text-xs text-stone-500 mt-1">শিক্ষকদের নাম, পদবি ও পরিচিতি পরিচালনা করুন। পদবি (যেমন প্রভাষক বা সহকারী অধ্যাপক) কোনো অ্যাকাউন্টের ভূমিকা বা প্রশাসনিক অনুমতি পরিবর্তন করে না। নিষ্ক্রিয় করলে পুরোনো রেকর্ড মুছে যাবে না।</p>
       </div>
       {message && <div className={`p-3 rounded-lg text-xs flex gap-2 items-center ${message.type === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>{message.type === 'success' ? <CheckCircle2 className="w-4 h-4"/> : <AlertCircle className="w-4 h-4"/>}{message.text}</div>}
 
@@ -160,7 +162,7 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
       </section>
 
       <section className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
-        <h2 className="font-bold text-stone-900">শিক্ষক তালিকা ({teachers.length})</h2>
+        <h2 className="font-bold text-stone-900">শিক্ষক তালিকা ({teacherCountBn})</h2>
         {teachers.length === 0 && <p className="text-xs text-stone-500">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>}
         {teachers.map(teacher=><div key={teacher.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border rounded-xl p-3">
           <div className="flex items-center gap-3 min-w-0">

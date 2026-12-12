@@ -372,7 +372,7 @@ export const StudentManagement: React.FC = () => {
                         {toBengaliNumber(student.roll_number)}
                       </td>
                       <td className="p-3">
-                        <div className="font-semibold text-stone-900">{student.full_name}</div>
+                        <div className="flex items-center gap-2"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-900">{student.full_name.trim().charAt(0) || "শি"}</span><span className="font-semibold text-stone-900">{student.full_name}</span></div>
                         <div className="text-[11px] text-stone-500">
                           রেজি: {toBengaliNumber(student.reg_number)} · {student.email}
                         </div>
@@ -408,7 +408,7 @@ export const StudentManagement: React.FC = () => {
                           <span className="text-stone-400">তথ্য নেই</span>
                         ) : (
                           <span className={`font-bold ${attendanceThreshold === null ? 'text-stone-700' : isEligible ? 'text-emerald-700' : 'text-rose-600'}`}>
-                            {formatBengaliPercent(percentage)}
+                            {formatBengaliPercent(percentage)}<span className="mt-1 block h-1.5 w-20 overflow-hidden rounded-full bg-stone-200"><span className={`block h-full rounded-full ${isEligible ? "bg-emerald-600" : "bg-rose-500"}`} style={{ width: `${Math.max(0, Math.min(100, percentage))}%` }} /></span>
                           </span>
                         )}
                       </td>

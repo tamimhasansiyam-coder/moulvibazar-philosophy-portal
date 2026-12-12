@@ -1,8 +1,9 @@
-import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
 import { UserProfile } from './types';
+import { RolePreviewWorkspace } from './components/preview/RolePreviewWorkspace';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
 const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
 const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
@@ -35,6 +36,8 @@ const VerticalMenuDrawer = lazy(() => import('./components/layout/VerticalMenuDr
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<string>('home');
+  const [previewLayout, setPreviewLayout] = useState<'classic' | 'compact'>('classic');
+  const [previewSubView, setPreviewSubView] = useState('dashboard');
   const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
@@ -46,7 +49,7 @@ export default function App() {
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
       const isDark = themePreference === 'dark' || (themePreference === 'system' && media.matches);
@@ -217,6 +220,10 @@ export default function App() {
       setCurrentView('home');
       return;
     }
+    if (['student-preview', 'teacher-preview'].includes(view) && currentUser?.role !== 'super_admin') {
+      setCurrentView('home');
+      return;
+    }
     if (view === 'student-dashboard' && currentUser?.role !== 'student') {
       setShowLoginModal(true);
       return;
@@ -300,9 +307,36 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const studentPreviewUser: UserProfile | null = currentUser?.role === 'super_admin' ? {
+    ...currentUser,
+    id: 'role-preview-student',
+    full_name: 'ডেমো শিক্ষার্থী',
+    roll_number: '2023-001',
+    reg_number: 'PREVIEW-001',
+    session: '2023-24',
+    batch: '2023',
+    semester: '১ম বর্ষ',
+    department: 'দর্শন বিভাগ',
+    email: 'student-preview@example.invalid',
+    phone: undefined,
+    guardian_phone: undefined,
+    role: 'student',
+    status: 'active',
+  } : null;
+  const teacherPreviewUser: UserProfile | null = currentUser?.role === 'super_admin' ? {
+    ...currentUser,
+    id: 'role-preview-teacher',
+    full_name: 'ডেমো শিক্ষক',
+    email: 'teacher-preview@example.invalid',
+    phone: undefined,
+    role: 'teacher',
+    status: 'active',
+    department: 'দর্শন বিভাগ',
+  } : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans selection:bg-emerald-200 selection:text-emerald-950">
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
+      <Suspense fallback={<div role="status" aria-label="লোড হচ্ছে" className="min-h-screen flex items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-700/20 border-t-emerald-700" /></div>}>
       {/* Header with single 3-dot menu trigger */}
       <Header
         currentUser={currentUser}
@@ -319,7 +353,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1">
-        <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
+        <Suspense fallback={<div role="status" aria-label="লোড হচ্ছে" className="min-h-[40vh] flex items-center justify-center"><span className="h-7 w-7 animate-spin rounded-full border-2 border-emerald-700/20 border-t-emerald-700" /></div>}>
         {currentView === 'home' && (
           <HomePage
             currentUser={currentUser}
@@ -369,6 +403,46 @@ export default function App() {
           />
         )}
 
+        {currentView === 'student-preview' && currentUser?.role === 'super_admin' && studentPreviewUser && (
+          <>
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100" role="status">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide">ভূমিকা প্রিভিউ · শিক্ষার্থী</p>
+                  <p className="text-xs mt-1">ডেমো শিক্ষার্থী · বাস্তব শিক্ষার্থীর তথ্য ব্যবহার, Supabase-এ তথ্য পড়া/লেখা বা ভূমিকা পরিবর্তন হচ্ছে না।</p>
+                </div>
+                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">প্রিভিউ বন্ধ করুন</button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>পুরোনো বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
+              </div>
+            </div>
+            {previewSubView === 'dashboard' ? <StudentDashboard currentUser={studentPreviewUser} onNavigate={setPreviewSubView} previewMode compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="student" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}
+          </>
+        )}
+
+        {currentView === 'teacher-preview' && currentUser?.role === 'super_admin' && teacherPreviewUser && (
+          <>
+            <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100" role="status">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide">ভূমিকা প্রিভিউ · শিক্ষক</p>
+                  <p className="text-xs mt-1">ডেমো শিক্ষক · বাস্তব শিক্ষকের তথ্য ব্যবহার, ভূমিকা পরিবর্তন বা সার্ভার-সংক্রান্ত কোনো কার্যক্রম হচ্ছে না।</p>
+                </div>
+                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">প্রিভিউ বন্ধ করুন</button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>পুরোনো বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950 dark:bg-amber-900/60 dark:border-amber-500/40 dark:text-amber-100"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
+              </div>
+            </div>
+            {previewSubView === 'dashboard' ? <TeacherDashboard currentUser={teacherPreviewUser} onNavigate={setPreviewSubView} compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="teacher" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}
+          </>
+        )}
+
         {currentView === 'student-dashboard' && currentUser && currentUser.role === 'student' && (
           <StudentDashboard
             currentUser={currentUser}
@@ -384,7 +458,7 @@ export default function App() {
         )}
 
         {currentView === 'developer-console' && currentUser?.role === 'super_admin' && (
-          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} />
+          <DeveloperDashboard currentUser={currentUser} onNavigate={handleNavigate} onPreviewStudent={() => { setPreviewLayout('compact'); setPreviewSubView('dashboard'); handleNavigate('student-preview'); }} onPreviewTeacher={() => { setPreviewLayout('compact'); setPreviewSubView('dashboard'); handleNavigate('teacher-preview'); }} />
         )}
 
         {currentView === 'admin-dashboard' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'department_admin') && (
@@ -513,6 +587,7 @@ export default function App() {
 
       {/* Vertical 3-Dot Navigation Menu Drawer */}
       <VerticalMenuDrawer
+        key={themePreference}
         isOpen={showVerticalMenu}
         onClose={() => closeOverlay(() => setShowVerticalMenu(false))}
         currentView={currentView}

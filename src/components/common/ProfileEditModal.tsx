@@ -18,6 +18,14 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ currentUser,
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isStudent = currentUser.role === 'student';
+  const roleLabel: Record<string, string> = {
+    student: 'শিক্ষার্থী প্রোফাইল',
+    teacher: 'শিক্ষক প্রোফাইল',
+    admin: 'অ্যাডমিন প্রোফাইল',
+    department_admin: 'বিভাগীয় অ্যাডমিন প্রোফাইল',
+    super_admin: 'সুপার অ্যাডমিন প্রোফাইল',
+    developer: 'ডেভেলপার প্রোফাইল',
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +89,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ currentUser,
         <div className="bg-stone-900 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-emerald-800 text-emerald-200 flex items-center justify-center"><User className="w-5 h-5" /></div>
-            <div><h3 className="font-bold text-base">প্রোফাইল এডিট</h3><p className="text-[11px] text-stone-400">{isStudent ? 'শিক্ষার্থী প্রোফাইল' : 'শিক্ষক প্রোফাইল'}</p></div>
+            <div><h3 className="font-bold text-base">প্রোফাইল এডিট</h3><p className="text-[11px] text-stone-400">{roleLabel[currentUser.role] || 'ব্যবহারকারী প্রোফাইল'}</p></div>
           </div>
           <button type="button" onClick={onClose} aria-label="বন্ধ করুন" title="বন্ধ করুন" className="p-2 text-stone-300 hover:text-white rounded-lg"><X className="w-5 h-5" /></button>
         </div>
