@@ -63,17 +63,6 @@ export const AcademicSessionManagement: React.FC = () => {
     } finally { setActing(false); }
   };
 
-  const editSelected = () => {
-    if (selectedIds.length !== 1 || showArchived) return;
-    const item = visible.find((session) => session.id === selectedIds[0]);
-    if (!item) return;
-    setEditingId(item.id); setName(item.session_name); setSelectedIds([]); setSelectionMode(null);
-  };
-
-  const toggleSelected = (id: string) => {
-    setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
-  };
-
   const visible = sessions.filter((item) => showArchived ? !item.is_active : item.is_active);
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 shadow-sm">
