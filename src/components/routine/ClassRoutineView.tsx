@@ -171,7 +171,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Calendar className="w-6 h-6 text-emerald-800" />
@@ -186,7 +186,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex min-h-11 self-center items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
+            className="inline-flex min-h-11 self-stretch sm:self-auto items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ক্লাস যুক্ত করুন</span>
@@ -328,7 +328,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
             </div>
 
             <form onSubmit={handleSave} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সপ্তাহের দিন:</label>
                   <select
