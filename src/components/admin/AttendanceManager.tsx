@@ -50,6 +50,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditHasMore, setAuditHasMore] = useState(false);
   const [auditError, setAuditError] = useState('');
+  const [auditSchemaUnavailable, setAuditSchemaUnavailable] = useState(false);
   const [totalSessionCount, setTotalSessionCount] = useState(0);
   const [isLoadingMoreSessions, setIsLoadingMoreSessions] = useState(false);
   const [attendanceDataLoading, setAttendanceDataLoading] = useState(true);
@@ -362,6 +363,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
     if (!canManageHistoricalAttendance || auditLoading) return;
     setAuditLoading(true);
     setAuditError('');
+    setAuditSchemaUnavailable(false);
     try {
       const offset = loadMore ? auditEvents.length : 0;
       const page = await loadAttendanceAuditEvents(offset, 100);
@@ -371,8 +373,9 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       const detail = error instanceof Error ? error.message : '';
       const schemaUnavailable = detail.includes('attendance_audit_events') ||
         detail.includes('PGRST205') || detail.includes('42P01');
+      setAuditSchemaUnavailable(schemaUnavailable);
       setAuditError(schemaUnavailable
-        ? 'অডিট লগের প্রয়োজনীয় ডেটাবেস কাঠামো এখনো তৈরি হয়নি। Production Database-এ attendance_audit_events টেবিল নেই; তাই Actor ও আগের/পরের পরিবর্তনের তথ্য দেখানো যাচ্ছে না। অনুমোদিত migration ও RLS যাচাই না হওয়া পর্যন্ত এই লগ বন্ধ রাখা হয়েছে।'
+        ? 'অডিট লগের প্রয়োজনীয় ডেটাবেস কাঠামো এখনো তৈরি হয়নি। Production Database-এ attendance_audit_events টেবিল নেই; তাই কার্যসম্পাদনকারী ও আগের/পরের পরিবর্তনের তথ্য দেখানো যাচ্ছে না। অনুমোদিত migration ও RLS যাচাই না হওয়া পর্যন্ত এই লগ বন্ধ রাখা হয়েছে।'
         : (detail || 'অডিট লগ লোড করা যায়নি।'));
     } finally {
       setAuditLoading(false);
@@ -704,7 +707,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
             <h2 className="text-base font-bold text-stone-900">উপস্থিতি পরিবর্তনের অডিট লগ</h2>
             <p className="text-xs text-stone-500 mt-1">প্রতিটি নতুন জমা, সম্পাদনা ও মুছে ফেলার সঙ্গে সংরক্ষিত কার্যসম্পাদনকারী, সময় এবং আগের/পরের পরিবর্তনের তথ্য।</p>
           </div>
-          {auditError && <div className="p-4 text-xs text-rose-700 bg-rose-50">{auditError}</div>}
+          {auditError && <div role="alert" className={`p-4 text-xs border ${auditSchemaUnavailable ? "text-amber-800 bg-amber-50 border-amber-200" : "text-rose-700 bg-rose-50 border-rose-200"}`}>{auditError}</div>}
           {auditLoading && auditEvents.length === 0 ? (
             <div className="p-8 text-center text-xs text-stone-500">অডিট লগ লোড হচ্ছে...</div>
           ) : auditEvents.length === 0 ? (
