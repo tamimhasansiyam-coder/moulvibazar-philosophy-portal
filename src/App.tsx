@@ -587,6 +587,7 @@ export default function App() {
 
       {/* Vertical 3-Dot Navigation Menu Drawer */}
       <VerticalMenuDrawer
+        key={themePreference}
         isOpen={showVerticalMenu}
         onClose={() => closeOverlay(() => setShowVerticalMenu(false))}
         currentView={currentView}
