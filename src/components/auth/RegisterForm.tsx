@@ -280,9 +280,15 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onClose, 
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">
-                পাসওয়ার্ড নিশ্চিত করুন <span className="text-rose-600">*</span>
-              </label>
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-xs font-medium text-stone-700">
+                  পাসওয়ার্ড নিশ্চিত করুন <span className="text-rose-600">*</span>
+                </label>
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-[11px] text-emerald-800 hover:underline flex items-center gap-1 cursor-pointer">
+                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showPassword ? 'লুকান' : 'দেখুন'}</span>
+                </button>
+              </div>
               <input
                 type={showPassword ? 'text' : 'password'}
                 name="confirmPassword"
