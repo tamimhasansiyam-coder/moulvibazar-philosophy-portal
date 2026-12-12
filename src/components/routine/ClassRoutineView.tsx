@@ -299,7 +299,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                     title="সম্পাদনা"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
+                    <Edit3 className="w-3.5 h-3.5" /><span>সম্পাদনা</span>
                   </button>
                   <button
                     type="button"
@@ -307,7 +307,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40"
                     title="মুছে ফেলুন"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
+                    <Trash2 className="w-3.5 h-3.5" /><span>মুছুন</span>
                   </button>
                 </div>
               )}
