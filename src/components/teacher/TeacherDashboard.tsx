@@ -10,7 +10,7 @@ interface TeacherDashboardProps {
 
 const actions = [
   { id: 'notices', title: 'বিভাগীয় নোটিশ', description: 'প্রকাশিত নোটিশ ও জরুরি ঘোষণা দেখুন', icon: Bell },
-  { id: 'course-management', title: 'কোর্স ব্যবস্থাপনা', description: 'কোর্স যোগ, সম্পাদনা ও Archive করুন', icon: BookOpen },
+  { id: 'course-management', title: 'কোর্স ব্যবস্থাপনা', description: 'কোর্স যোগ, সম্পাদনা ও আর্কাইভ করুন', icon: BookOpen },
   { id: 'routine', title: 'ক্লাস রুটিন', description: 'বিভাগের সাপ্তাহিক ক্লাস সূচি দেখুন', icon: CalendarDays },
   { id: 'materials', title: 'স্টাডি ম্যাটেরিয়াল', description: 'শিক্ষাসামগ্রী ও একাডেমিক রিসোর্স দেখুন', icon: BookOpen },
   { id: 'admin-students', title: 'শিক্ষার্থী ব্যবস্থাপনা', description: 'শিক্ষার্থীদের তথ্য হালনাগাদ ও অ্যাকাউন্ট সক্রিয়/নিষ্ক্রিয় করুন', icon: Users },
