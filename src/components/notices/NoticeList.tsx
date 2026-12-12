@@ -159,7 +159,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Bell className="w-6 h-6 text-emerald-800" />
@@ -171,7 +171,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
         </div>
 
         {isAdmin && (
-          <div className="w-full flex justify-center">
+          <div className="w-full sm:w-auto flex justify-start sm:justify-end">
             <button type="button" onClick={handleOpenCreate}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950">
               <Plus className="h-4 w-4" /><span>নতুন নোটিশ তৈরি করুন</span>
@@ -364,7 +364,7 @@ export const NoticeList: React.FC<NoticeListProps> = ({ currentUser, onSelectNot
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
