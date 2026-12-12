@@ -7,8 +7,6 @@ export const AcademicSessionManagement: React.FC = () => {
   const [sessions, setSessions] = useState<AcademicSession[]>([]);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [selectionMode, setSelectionMode] = useState<'edit' | 'archive' | 'delete' | null>(null);
   const [acting, setActing] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -22,8 +20,6 @@ export const AcademicSessionManagement: React.FC = () => {
       const { data, error: queryError } = await supabase.from('academic_sessions').select('id,session_name,is_active').order('session_name', { ascending: false });
       if (queryError) throw queryError;
       setSessions((data || []) as AcademicSession[]);
-      setSelectedIds([]);
-      setSelectionMode(null);
       setError('');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন তালিকা লোড করা যায়নি।');
@@ -91,8 +87,8 @@ export const AcademicSessionManagement: React.FC = () => {
         </button>
       </div>
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}</div>}
-      <form onSubmit={save} className="flex flex-col sm:flex-row justify-center gap-2">
-        <input required maxLength={40} value={name} onChange={e => setName(e.target.value)}
+      <form id="session-form" onSubmit={save} className="flex flex-col sm:flex-row justify-center gap-2">
+        <input id="session-name-input" required maxLength={40} value={name} onChange={e => setName(e.target.value)}
           placeholder="যেমন: ২০২৩-২০২৪" className="flex-1 rounded-lg border border-stone-300 px-3 py-2.5 text-sm" />
         <button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">
           <Save className="w-4 h-4" /> {saving ? 'সংরক্ষণ হচ্ছে...' : editingId ? 'পরিবর্তন সংরক্ষণ' : 'সেশন যোগ করুন'}
@@ -100,7 +96,11 @@ export const AcademicSessionManagement: React.FC = () => {
         {editingId && <button type="button" onClick={() => { setEditingId(null); setName(''); }} className="rounded-lg border border-stone-300 px-3 py-2 text-xs"><X className="inline w-4 h-4" /> বাতিল</button>}
       </form>
       {loading ? <p className="text-center text-xs text-stone-500 p-5">সেশন লোড হচ্ছে...</p> : visible.length === 0 ?
-        <p className="text-center text-xs text-stone-500 p-5 border border-dashed rounded-lg"><span className="inline-flex flex-col items-center gap-2"><Calendar className="h-8 w-8 text-stone-400"/>কোনো সেশন নেই।</span></p> :
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-stone-300 p-8 text-center">
+          <Calendar className="h-9 w-9 text-stone-400" />
+          <p className="text-sm text-stone-600">এখনো কোনো সেশন তৈরি হয়নি।</p>
+          <button type="button" onClick={() => document.getElementById('session-name-input')?.focus()} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white">+ নতুন সেশন তৈরি করুন</button>
+        </div> :
         <div className="grid gap-3 sm:grid-cols-2">
           {visible.map(item => (
             <article key={item.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
