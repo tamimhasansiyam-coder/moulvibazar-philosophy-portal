@@ -17,11 +17,11 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
           <ShieldCheck className="w-6 h-6 text-emerald-200" />
         </div>
         <div>
-          <p className="text-xs uppercase tracking-widest text-emerald-200">Private developer area</p>
-          <h1 className="text-2xl font-bold">Developer Console</h1>
+          <p className="text-xs uppercase tracking-widest text-emerald-200">ব্যক্তিগত ডেভেলপার এলাকা</p>
+          <h1 className="text-2xl font-bold">ডেভেলপার নিয়ন্ত্রণকেন্দ্র</h1>
         </div>
       </div>
-      <p className="text-sm text-slate-200">এই নিয়ন্ত্রণকেন্দ্রটি শুধুমাত্র সক্রিয় Developer account-এর জন্য। সাধারণ ব্যবহারকারী ও বিভাগীয় প্রধানের অ্যাকাউন্ট তালিকায় আপনার পরিচয় প্রকাশ করা হয় না।</p>
+      <p className="text-sm text-slate-200">এই নিয়ন্ত্রণকেন্দ্রটি শুধুমাত্র সক্রিয় ডেভেলপার অ্যাকাউন্ট-এর জন্য। সাধারণ ব্যবহারকারী ও বিভাগীয় প্রধানের অ্যাকাউন্ট তালিকায় আপনার পরিচয় প্রকাশ করা হয় না।</p>
     </div>
 
     <section className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
@@ -30,14 +30,14 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">নাম</p><p className="font-semibold break-words">{currentUser.full_name}</p></div>
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">ইমেইল</p><p className="font-semibold break-all">{currentUser.email}</p></div>
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাকাউন্ট অবস্থা</p><p className="font-semibold">সক্রিয়</p></div>
-        <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাক্সেস স্তর</p><p className="font-semibold">Developer-only</p></div>
+        <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">অ্যাক্সেস স্তর</p><p className="font-semibold">শুধু ডেভেলপার</p></div>
       </div>
     </section>
 
     <section className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-3">
       <div className="flex items-center gap-2">
         <Eye className="w-5 h-5 text-emerald-800" />
-        <h2 className="font-bold text-stone-900">Role Preview</h2>
+        <h2 className="font-bold text-stone-900">ভূমিকা প্রিভিউ</h2>
         <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">SAFE · READ-ONLY</span>
       </div>
       <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ও শিক্ষক ড্যাশবোর্ডের পুরোনো এবং নতুন UI তুলনা করুন। Preview-তে বাস্তব ব্যবহারকারীর তথ্য বা backend action ব্যবহার হবে না।</p>
