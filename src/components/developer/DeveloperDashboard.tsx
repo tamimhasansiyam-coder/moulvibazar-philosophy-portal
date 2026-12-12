@@ -25,7 +25,7 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
     </div>
 
     <section className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
-      <h2 className="font-bold text-stone-900 flex items-center gap-2"><KeyRound className="w-4 h-4 text-emerald-800" /> Developer account</h2>
+      <h2 className="font-bold text-stone-900 flex items-center gap-2"><KeyRound className="w-4 h-4 text-emerald-800" /> ডেভেলপার অ্যাকাউন্ট</h2>
       <div className="grid sm:grid-cols-2 gap-3 text-sm">
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">নাম</p><p className="font-semibold break-words">{currentUser.full_name}</p></div>
         <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">ইমেইল</p><p className="font-semibold break-all">{currentUser.email}</p></div>
@@ -38,7 +38,7 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
       <div className="flex items-center gap-2">
         <Eye className="w-5 h-5 text-emerald-800" />
         <h2 className="font-bold text-stone-900">ভূমিকা প্রিভিউ</h2>
-        <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">SAFE · READ-ONLY</span>
+        <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">নিরাপদ · শুধু-পাঠ</span>
       </div>
       <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ও শিক্ষক ড্যাশবোর্ডের পুরোনো এবং নতুন UI তুলনা করুন। Preview-তে বাস্তব ব্যবহারকারীর তথ্য বা backend action ব্যবহার হবে না।</p>
       <div className="grid sm:grid-cols-2 gap-2">
@@ -65,6 +65,6 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         </button>
       </div>
     </section>
-    <p className="text-xs text-stone-500">নিরাপত্তা: এই পেজের রুট-গার্ড UI স্তরের অতিরিক্ত সুরক্ষা। প্রকৃত অনুমতি Supabase Auth, database trigger এবং Row Level Security দ্বারা নিয়ন্ত্রিত হয়।</p>
+    <p className="text-xs text-stone-500">নিরাপত্তা: এই পেজের রুট-গার্ড UI স্তরের অতিরিক্ত সুরক্ষা। প্রকৃত অনুমতি সার্ভার-নিয়ন্ত্রিত লগইন, ডেটাবেস ট্রিগার এবং Row Level Security দ্বারা নিয়ন্ত্রিত হয়।</p>
   </div>
 );
