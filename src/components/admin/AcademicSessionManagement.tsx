@@ -10,10 +10,11 @@ export const AcademicSessionManagement: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState<'edit' | 'archive' | 'delete' | null>(null);
   const [acting, setActing] = useState(false);
-  const [showArchived, setShowআর্কাইভd] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<AcademicSession | null>(null);
 
   const refresh = async () => {
     try {
@@ -42,6 +43,7 @@ export const AcademicSessionManagement: React.FC = () => {
       });
       if (saveError) throw saveError;
       setName(''); setEditingId(null);
+      setPendingDelete(null);
       await refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'সেশন সংরক্ষণ করা যায়নি।');
@@ -50,19 +52,11 @@ export const AcademicSessionManagement: React.FC = () => {
     }
   };
 
-  const runSelectedAction = async (kind: 'archive' | 'restore' | 'delete') => {
-    if (!supabase || acting || selectedIds.length === 0) return;
-    const message = kind === 'delete'
-      ? selectedIds.length === 1
-        ? 'এই সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সিস্টেম মুছতে দেবে না।'
-        : selectedIds.length + 'টি সেশন স্থায়ীভাবে মুছবেন? কোনো একাডেমিক রেকর্ড যুক্ত থাকলে সংশ্লিষ্ট সেশন মুছতে দেওয়া হবে না।'
-      : kind === 'archive'
-        ? selectedIds.length + 'টি সেশন আর্কাইভ করবেন? বিদ্যমান রেকর্ড অক্ষত থাকবে।'
-        : selectedIds.length + 'টি সেশন পুনরুদ্ধার করবেন?';
-    if (!window.confirm(message)) return;
+  const runSelectedAction = async (kind: 'archive' | 'restore' | 'delete', ids: string[]) => {
+    if (!supabase || acting || ids.length === 0) return;
     setActing(true); setError('');
     try {
-      for (const id of selectedIds) {
+      for (const id of ids) {
         const { error: actionError } = await supabase.rpc('manage_academic_session', { p_action: kind, p_session_id: id });
         if (actionError) throw actionError;
       }
@@ -86,7 +80,7 @@ export const AcademicSessionManagement: React.FC = () => {
 
   const visible = sessions.filter((item) => showArchived ? !item.is_active : item.is_active);
   return (
-    <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
+    <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-stone-900">সেশন ব্যবস্থাপনা</h2>
@@ -106,22 +100,28 @@ export const AcademicSessionManagement: React.FC = () => {
         {editingId && <button type="button" onClick={() => { setEditingId(null); setName(''); }} className="rounded-lg border border-stone-300 px-3 py-2 text-xs"><X className="inline w-4 h-4" /> বাতিল</button>}
       </form>
       {loading ? <p className="text-center text-xs text-stone-500 p-5">সেশন লোড হচ্ছে...</p> : visible.length === 0 ?
-        <p className="text-center text-xs text-stone-500 p-5 border border-dashed rounded-lg">কোনো সেশন নেই।</p> :
-        <div className="space-y-3">
-          {!selectionMode ? <div className="flex flex-wrap items-center justify-center gap-2">
-            {!showArchived && <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('edit');}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/70 dark:focus-visible:ring-offset-stone-950"><Pencil className="mr-1 inline h-3.5 w-3.5"/>সম্পাদনা</button>}
-            <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('archive');}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60 dark:focus-visible:ring-offset-stone-950">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'পুনরুদ্ধার' : 'আর্কাইভ'}</button>
-            <button type="button" onClick={()=>{setSelectedIds([]);setSelectionMode('delete');}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-100 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 dark:focus-visible:ring-offset-stone-950"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>মুছুন</button>
-          </div> : <div className="rounded-lg bg-stone-50 p-3 space-y-2 dark:bg-stone-900/60">
-            <div className="flex flex-col items-center justify-center gap-2 text-center"><span className="text-xs font-medium text-stone-600 dark:text-stone-300">{selectedIds.length} selected · {selectionMode==='edit' ? 'একটি সেশন নির্বাচন করুন' : selectionMode==='delete' ? 'মুছে ফেলার জন্য সেশন নির্বাচন করুন' : showArchived ? 'পুনরুদ্ধারের জন্য সেশন নির্বাচন করুন' : 'আর্কাইভের জন্য সেশন নির্বাচন করুন'}</span>
-              <button type="button" disabled={!selectedIds.length || acting || (selectionMode==='edit' && selectedIds.length!==1)} onClick={()=>selectionMode==='edit' ? editSelected() : void runSelectedAction(selectionMode==='delete' ? 'delete' : showArchived ? 'restore' : 'archive')} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{selectionMode==='edit' ? 'নির্বাচিত সেশন সম্পাদনা' : selectionMode==='delete' ? 'নির্বাচিত সেশন মুছুন' : showArchived ? 'নির্বাচিত সেশন পুনরুদ্ধার' : 'নির্বাচিত সেশন আর্কাইভ'}</button>
-              <button type="button" onClick={()=>{setSelectionMode(null);setSelectedIds([]);}} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 dark:border-stone-700 dark:text-stone-200">বাতিল</button>
-            </div>
-          </div>}
-          <div className="grid gap-2">{visible.map(item => <div key={item.id} className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${selectedIds.includes(item.id) ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/20' : 'border-stone-200'}`}>
-            {selectionMode && <input type="checkbox" aria-label={`Select ${item.session_name}`} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} className="h-4 w-4 accent-emerald-700"/>}
-            <strong className="text-sm text-stone-800 dark:text-stone-100">{item.session_name}</strong>
-          </div>)}</div>
+        <p className="text-center text-xs text-stone-500 p-5 border border-dashed rounded-lg"><span className="inline-flex flex-col items-center gap-2"><Calendar className="h-8 w-8 text-stone-400"/>কোনো সেশন নেই।</span></p> :
+        <div className="grid gap-3 sm:grid-cols-2">
+          {visible.map(item => (
+            <article key={item.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><p className="font-semibold text-stone-900 dark:text-stone-100 break-words">{item.session_name}</p><p className="mt-1 text-xs text-stone-500">{item.is_active ? 'সক্রিয় সেশন' : 'আর্কাইভ করা সেশন'}</p></div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800">{item.is_active ? 'সক্রিয়' : 'আর্কাইভ'}</span>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {!showArchived && <button type="button" onClick={() => { setEditingId(item.id); setName(item.session_name); }} className="min-h-10 rounded-xl border border-stone-200 px-3 text-xs font-semibold text-stone-700 hover:bg-stone-50"><Pencil className="mr-1 inline h-3.5 w-3.5"/>সম্পাদনা</button>}
+                <button type="button" disabled={acting} onClick={() => void runSelectedAction(showArchived ? 'restore' : 'archive', [item.id])} className="min-h-10 rounded-xl border border-amber-200 px-3 text-xs font-semibold text-amber-800 disabled:opacity-50">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'পুনরুদ্ধার' : 'আর্কাইভ'}</button>
+                <button type="button" disabled={acting} onClick={() => setPendingDelete(item)} className="min-h-10 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700 disabled:opacity-50"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>মুছুন</button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {pendingDelete && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-session-title" className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+            <h3 id="delete-session-title" className="text-base font-bold text-stone-900">সেশন মুছে ফেলার নিশ্চিতকরণ</h3>
+            <p className="mt-3 text-sm text-stone-600">আপনি কি <strong className="text-stone-900">{pendingDelete.session_name}</strong> সেশনটি স্থায়ীভাবে মুছতে চান? সংশ্লিষ্ট একাডেমিক রেকর্ড থাকলে সার্ভার মুছতে বাধা দেবে।</p>
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setPendingDelete(null)} className="min-h-11 rounded-xl border border-stone-300 px-4 text-sm">বাতিল</button><button type="button" disabled={acting} onClick={() => void runSelectedAction('delete', [pendingDelete.id])} className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{acting ? 'মুছছে...' : 'নিশ্চিত করে মুছুন'}</button></div>
+          </section>
         </div>}
     </section>
   );
