@@ -408,15 +408,15 @@ export default function App() {
             <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3" role="status">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide">Role Preview · Student</p>
-                  <p className="text-xs mt-1">ডেমো শিক্ষার্থী · বাস্তব শিক্ষার্থী তথ্য, Supabase read/write বা Role পরিবর্তন হচ্ছে না।</p>
+                  <p className="text-xs font-bold uppercase tracking-wide">ভূমিকা প্রিভিউ · শিক্ষার্থী</p>
+                  <p className="text-xs mt-1">ডেমো শিক্ষার্থী · বাস্তব শিক্ষার্থীর তথ্য ব্যবহার, Supabase-এ তথ্য পড়া/লেখা বা ভূমিকা পরিবর্তন হচ্ছে না।</p>
                 </div>
-                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Preview বন্ধ করুন</button>
+                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">প্রিভিউ বন্ধ করুন</button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
-                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো UI</button>
-                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন Compact UI</button>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
               </div>
             </div>
             {previewSubView === 'dashboard' ? <StudentDashboard currentUser={studentPreviewUser} onNavigate={setPreviewSubView} previewMode compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="student" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}
@@ -428,15 +428,15 @@ export default function App() {
             <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-6xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col gap-3" role="status">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide">Role Preview · Teacher</p>
-                  <p className="text-xs mt-1">ডেমো শিক্ষক · কোনো বাস্তব শিক্ষক তথ্য, Role পরিবর্তন বা backend action হচ্ছে না।</p>
+                  <p className="text-xs font-bold uppercase tracking-wide">ভূমিকা প্রিভিউ · শিক্ষক</p>
+                  <p className="text-xs mt-1">ডেমো শিক্ষক · বাস্তব শিক্ষকের তথ্য ব্যবহার, ভূমিকা পরিবর্তন বা সার্ভার-সংক্রান্ত কোনো কার্যক্রম হচ্ছে না।</p>
                 </div>
-                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Preview বন্ধ করুন</button>
+                <button type="button" onClick={() => handleNavigate('developer-console')} className="shrink-0 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">প্রিভিউ বন্ধ করুন</button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold mr-1">ডিজাইন:</span>
-                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো UI</button>
-                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন Compact UI</button>
+                <button type="button" aria-pressed={previewLayout === 'classic'} onClick={() => setPreviewLayout('classic')} className={previewLayout === 'classic' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>পুরোনো বিন্যাস</button>
+                <button type="button" aria-pressed={previewLayout === 'compact'} onClick={() => setPreviewLayout('compact')} className={previewLayout === 'compact' ? "rounded-lg px-3 py-2 text-xs font-semibold bg-amber-900 text-white" : "rounded-lg px-3 py-2 text-xs font-semibold bg-white border border-amber-300 text-amber-950"}>নতুন সংক্ষিপ্ত বিন্যাস</button>
               </div>
             </div>
             {previewSubView === 'dashboard' ? <TeacherDashboard currentUser={teacherPreviewUser} onNavigate={setPreviewSubView} compactLayout={previewLayout === 'compact'} /> : <RolePreviewWorkspace role="teacher" activeView={previewSubView} onNavigate={setPreviewSubView} onDashboard={() => setPreviewSubView('dashboard')} />}

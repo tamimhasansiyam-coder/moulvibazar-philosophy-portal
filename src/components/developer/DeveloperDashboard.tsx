@@ -40,13 +40,13 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         <h2 className="font-bold text-stone-900">ভূমিকা প্রিভিউ</h2>
         <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">নিরাপদ · শুধু-পাঠ</span>
       </div>
-      <p className="text-xs leading-relaxed text-stone-600">প্রকৃত Role পরিবর্তন না করে শিক্ষার্থী ও শিক্ষক ড্যাশবোর্ডের পুরোনো এবং নতুন UI তুলনা করুন। Preview-তে বাস্তব ব্যবহারকারীর তথ্য বা backend action ব্যবহার হবে না।</p>
+      <p className="text-xs leading-relaxed text-stone-600">প্রকৃত ভূমিকা পরিবর্তন না করে শিক্ষার্থী ও শিক্ষক ড্যাশবোর্ডের পুরোনো ও নতুন বিন্যাস তুলনা করুন। এই প্রিভিউতে বাস্তব ব্যবহারকারীর তথ্য বা সার্ভার-সংক্রান্ত কোনো কার্যক্রম ব্যবহার হবে না।</p>
       <div className="grid sm:grid-cols-2 gap-2">
         <button type="button" onClick={onPreviewStudent} className="w-full rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900 flex items-center justify-center gap-2">
-          <Eye className="w-4 h-4" /> শিক্ষার্থী প্যানেল Preview
+          <Eye className="w-4 h-4" /> শিক্ষার্থী প্যানেল দেখুন
         </button>
         <button type="button" onClick={onPreviewTeacher} className="w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 flex items-center justify-center gap-2">
-          <Eye className="w-4 h-4" /> শিক্ষক প্যানেল Preview
+          <Eye className="w-4 h-4" /> শিক্ষক প্যানেল দেখুন
         </button>
       </div>
     </section>
@@ -65,6 +65,6 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentU
         </button>
       </div>
     </section>
-    <p className="text-xs text-stone-500">নিরাপত্তা: এই পেজের রুট-গার্ড UI স্তরের অতিরিক্ত সুরক্ষা। প্রকৃত অনুমতি সার্ভার-নিয়ন্ত্রিত লগইন, ডেটাবেস ট্রিগার এবং Row Level Security দ্বারা নিয়ন্ত্রিত হয়।</p>
+    <p className="text-xs text-stone-500">নিরাপত্তা: এই পাতার প্রবেশ-নিয়ন্ত্রণ পর্দার স্তরের অতিরিক্ত সুরক্ষা। প্রকৃত অনুমতি সার্ভার-নিয়ন্ত্রিত লগইন, ডেটাবেস ট্রিগার এবং Row Level Security দ্বারা নিয়ন্ত্রিত হয়।</p>
   </div>
 );

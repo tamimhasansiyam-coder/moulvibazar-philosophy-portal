@@ -250,7 +250,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                       <p className="text-[11px] text-stone-500 dark:text-stone-400">
                         {isAdmin ? (
                           <span className="text-emerald-700 font-medium flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'Developer' : 'বিভাগীয় প্রধান'}
+                            <ShieldCheck className="w-3 h-3" /> {currentUser.role === 'super_admin' ? 'ডেভেলপার' : 'বিভাগীয় প্রধান'}
                           </span>
                         ) : isTeacher ? (
                           <span className="text-emerald-700 font-medium">শিক্ষক অ্যাকাউন্ট</span>
@@ -272,7 +272,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           </div>
 
           {/* Drawer Scrollable Navigation Items */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <div className="flex-1 overflow-y-auto bg-stone-50 p-4 space-y-6 transition-colors dark:bg-stone-900">
             {/* General Navigation */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2 px-2">

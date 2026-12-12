@@ -97,10 +97,10 @@ export const AcademicSessionManagement: React.FC = () => {
                 <div className="min-w-0"><p className="font-semibold text-stone-900 dark:text-stone-100 break-words">{item.session_name}</p><p className="mt-1 text-xs text-stone-500">{item.is_active ? 'সক্রিয় সেশন' : 'আর্কাইভ করা সেশন'}</p></div>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800">{item.is_active ? 'সক্রিয়' : 'আর্কাইভ'}</span>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {!showArchived && <button type="button" onClick={() => { setEditingId(item.id); setName(item.session_name); }} className="min-h-10 rounded-xl border border-stone-200 px-3 text-xs font-semibold text-stone-700 hover:bg-stone-50"><Pencil className="mr-1 inline h-3.5 w-3.5"/>সম্পাদনা</button>}
-                <button type="button" disabled={acting} onClick={() => void runSelectedAction(showArchived ? 'restore' : 'archive', [item.id])} className="min-h-10 rounded-xl border border-amber-200 px-3 text-xs font-semibold text-amber-800 disabled:opacity-50">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'পুনরুদ্ধার' : 'আর্কাইভ'}</button>
-                <button type="button" disabled={acting} onClick={() => setPendingDelete(item)} className="min-h-10 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700 disabled:opacity-50"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>মুছুন</button>
+              <div className="mt-4 flex flex-wrap items-center gap-1">
+                {!showArchived && <button type="button" onClick={() => { setEditingId(item.id); setName(item.session_name); }} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"><Pencil className="h-3.5 w-3.5"/>সম্পাদনা</button>}
+                <button type="button" disabled={acting} onClick={() => void runSelectedAction(showArchived ? 'restore' : 'archive', [item.id])} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-50 disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-950/30">{showArchived ? <RotateCcw className="h-3.5 w-3.5"/> : <Archive className="h-3.5 w-3.5"/>}{showArchived ? 'পুনরুদ্ধার' : 'আর্কাইভ'}</button>
+                <button type="button" aria-label="সেশন মুছুন" title="সেশন মুছুন" disabled={acting} onClick={() => setPendingDelete(item)} className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40"><Trash2 className="h-4 w-4"/></button>
               </div>
             </article>
           ))}

@@ -370,9 +370,23 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({ currentUse
       setAuditEvents((previous) => loadMore ? [...previous, ...page] : page);
       setAuditHasMore(page.length === 100);
     } catch (error: unknown) {
-      const detail = error instanceof Error ? error.message : '';
-      const schemaUnavailable = detail.includes('attendance_audit_events') ||
-        detail.includes('PGRST205') || detail.includes('42P01');
+      const errorRecord = error && typeof error === 'object'
+        ? error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown; status?: unknown; statusCode?: unknown; cause?: unknown }
+        : {};
+      const causeRecord = errorRecord.cause && typeof errorRecord.cause === 'object'
+        ? errorRecord.cause as { message?: unknown; code?: unknown; details?: unknown; status?: unknown; statusCode?: unknown }
+        : {};
+      const detail = [errorRecord.message, errorRecord.details, errorRecord.hint, causeRecord.message, causeRecord.details]
+        .filter((value): value is string => typeof value === 'string')
+        .join(' ');
+      const errorCode = String(errorRecord.code ?? causeRecord.code ?? '');
+      const httpStatus = String(errorRecord.status ?? errorRecord.statusCode ?? causeRecord.status ?? causeRecord.statusCode ?? '');
+      const normalizedDetail = detail.toLowerCase();
+      const referencesAuditTable = normalizedDetail.includes('attendance_audit_events');
+      const describesMissingTable = /does not exist|could not find|not found|schema cache|unknown relation|missing relation/.test(normalizedDetail);
+      const schemaUnavailable = ['42P01', 'PGRST205', '404'].includes(errorCode) ||
+        (httpStatus === '404' && referencesAuditTable) ||
+        (referencesAuditTable && describesMissingTable);
       setAuditSchemaUnavailable(schemaUnavailable);
       setAuditError(schemaUnavailable
         ? 'অডিট লগের প্রয়োজনীয় ডেটাবেস কাঠামো এখনো তৈরি হয়নি। Production Database-এ attendance_audit_events টেবিল নেই; তাই কার্যসম্পাদনকারী ও আগের/পরের পরিবর্তনের তথ্য দেখানো যাচ্ছে না। অনুমোদিত migration ও RLS যাচাই না হওয়া পর্যন্ত এই লগ বন্ধ রাখা হয়েছে।'

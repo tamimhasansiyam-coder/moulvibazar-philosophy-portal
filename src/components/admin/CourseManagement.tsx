@@ -131,17 +131,17 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
           <label className="text-xs text-stone-700 space-y-1">কোর্স কোড *<input required maxLength={40} value={form.code} onChange={e=>setForm({...form,code:e.target.value})} placeholder="যেমন: PHI-201" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm"/></label>
           <label className="text-xs text-stone-700 space-y-1">কোর্সের নাম *<input required maxLength={200} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="কোর্সের পূর্ণ নাম" className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm"/></label>
           <label className="text-xs text-stone-700 space-y-1">ক্রেডিট<input required type="number" min="0" max="99" step="0.5" value={form.credits} onChange={e=>setForm({...form,credits:e.target.value})} className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm"/></label>
-          <div className="sm:col-span-2 flex items-end justify-start"><button disabled={saving} type="submit" className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"><Save className="w-4 h-4"/>{saving ? 'সংরক্ষণ হচ্ছে...' : 'কোর্স সংরক্ষণ করুন'}</button></div>
+          <div className="w-full sm:col-span-2"><button disabled={saving} type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"><Save className="w-4 h-4"/>{saving ? 'সংরক্ষণ হচ্ছে...' : 'কোর্স সংরক্ষণ করুন'}</button></div>
         </form>
         <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-stone-800">{showArchived ? 'আর্কাইভ করা কোর্স' : 'সক্রিয় ক্যাটালগ কোর্স'} ({visibleCourses.length})</h3><button type="button" onClick={()=>setShowArchived(v=>!v)} className="text-xs text-emerald-800 underline">{showArchived ? 'সক্রিয় কোর্স' : 'আর্কাইভ দেখুন'}</button></div>
         {loading ? <p className="text-xs text-stone-500">কোর্স লোড হচ্ছে...</p> : visibleCourses.length === 0 ? <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-stone-300 p-8 text-center"><BookOpen className="h-9 w-9 text-stone-400"/><p className="text-sm text-stone-600">এখনো কোনো কোর্স তৈরি হয়নি।</p><button type="button" onClick={() => document.getElementById('course-catalog-form')?.scrollIntoView({behavior:'smooth',block:'center'})} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white"><Plus className="mr-1 inline h-4 w-4"/>নতুন কোর্স তৈরি করুন</button></div> :
           <div className="grid gap-3 sm:grid-cols-2">
             {visibleCourses.map(course => <article key={course.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words text-sm font-bold text-stone-900">{course.code} · {course.title}</p><p className="mt-1 text-xs text-stone-500">{course.credits} ক্রেডিট</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800">{course.is_active === false ? 'আর্কাইভ' : 'সক্রিয়'}</span></div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {!showArchived && <button type="button" onClick={() => startEdit(course)} className="min-h-10 rounded-xl border border-stone-200 px-3 text-xs font-semibold text-stone-700"><Pencil className="mr-1 inline h-3.5 w-3.5"/>সম্পাদনা</button>}
-                <button type="button" disabled={acting} onClick={() => void courseAction(showArchived ? 'restore' : 'archive', [course.id])} className="min-h-10 rounded-xl border border-amber-200 px-3 text-xs font-semibold text-amber-800 disabled:opacity-50">{showArchived ? <RotateCcw className="mr-1 inline h-3.5 w-3.5"/> : <Archive className="mr-1 inline h-3.5 w-3.5"/>}{showArchived ? 'পুনরুদ্ধার' : 'আর্কাইভ'}</button>
-                <button type="button" onClick={() => setPendingDelete(course)} className="min-h-10 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>মুছুন</button>
+              <div className="mt-4 flex flex-wrap items-center gap-1">
+                {!showArchived && <button type="button" onClick={() => startEdit(course)} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"><Pencil className="h-3.5 w-3.5"/>সম্পাদনা</button>}
+                <button type="button" disabled={acting} onClick={() => void courseAction(showArchived ? 'restore' : 'archive', [course.id])} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-50 disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-950/30">{showArchived ? <RotateCcw className="h-3.5 w-3.5"/> : <Archive className="h-3.5 w-3.5"/>}{showArchived ? 'পুনরুদ্ধার' : 'আর্কাইভ'}</button>
+                <button type="button" aria-label="কোর্স মুছুন" title="কোর্স মুছুন" onClick={() => setPendingDelete(course)} className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"><Trash2 className="h-4 w-4"/></button>
               </div>
             </article>)}
           </div>}
@@ -174,13 +174,13 @@ export const CourseManagement: React.FC<Props> = ({ currentUser }) => {
                   <p className="mt-1 text-xs text-stone-500">{item.session.session_name} · {YEARS[item.year - 1]}</p>
                   <span className="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800">{item.is_active && item.session_is_active && item.course_is_active ? 'সক্রিয়' : 'আর্কাইভ'}</span>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" disabled={acting} onClick={() => void runOfferingAction(showArchivedOfferings ? 'restore' : 'archive', item)} className="min-h-10 rounded-xl border border-amber-200 px-3 text-xs font-semibold text-amber-800 disabled:opacity-50">
-                    {showArchivedOfferings ? <RotateCcw className="mr-1 inline h-3.5 w-3.5" /> : <Archive className="mr-1 inline h-3.5 w-3.5" />}
+                <div className="mt-4 flex flex-wrap items-center gap-1">
+                  <button type="button" disabled={acting} onClick={() => void runOfferingAction(showArchivedOfferings ? 'restore' : 'archive', item)} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-50 disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-950/30">
+                    {showArchivedOfferings ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                     {showArchivedOfferings ? 'পুনরুদ্ধার' : 'আর্কাইভ'}
                   </button>
-                  <button type="button" disabled={acting} onClick={() => setPendingDeleteOffering(item)} className="min-h-10 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700 disabled:opacity-50">
-                    <Trash2 className="mr-1 inline h-3.5 w-3.5" /> মুছুন
+                  <button type="button" aria-label="কোর্স অফারিং মুছুন" title="কোর্স অফারিং মুছুন" disabled={acting} onClick={() => setPendingDeleteOffering(item)} className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40">
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </article>
