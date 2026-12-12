@@ -243,15 +243,24 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRoutines.map((routine) => (
+          {filteredRoutines.map((routine) => {
+            const weekdayNames = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const [startHour, startMinute] = routine.start_time.split(':').map(Number);
+            const [endHour, endMinute] = routine.end_time.split(':').map(Number);
+            const startMinutes = startHour * 60 + startMinute;
+            const endMinutes = endHour * 60 + endMinute;
+            const isLive = routine.day_of_week === weekdayNames[now.getDay()] && currentMinutes >= startMinutes && currentMinutes < endMinutes;
+            return (
             <div
               key={routine.id}
-              className="p-5 bg-white rounded-xl border border-stone-200 shadow-2xs hover:border-emerald-600/70 transition-all flex flex-col justify-between space-y-4"
+              className="p-5 bg-white rounded-2xl border border-stone-200 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-                    {routine.day_of_week}
+                  <span className="inline-flex items-center gap-2 font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+                    {routine.day_of_week}{isLive && <span className="inline-flex items-center gap-1 text-rose-700"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-600"/>চলমান</span>}
                   </span>
                   <span className="text-stone-500 font-mono font-medium">
                     {routine.course_code}
@@ -276,7 +285,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
                 <div className="flex items-center gap-2">
                   <User className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span>শিক্ষক: {teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name}</span>
+                  <span className="inline-flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-900">{(teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name || "শি").trim().charAt(0)}</span>শিক্ষক: {teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
@@ -305,7 +314,8 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
