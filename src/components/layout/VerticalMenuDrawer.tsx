@@ -155,14 +155,14 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
     {
       id: 'course-management',
       label: 'কোর্স ব্যবস্থাপনা',
-      desc: 'কোর্স যোগ, সম্পাদনা, Archive ও Delete',
+      desc: 'কোর্স যোগ, সম্পাদনা, আর্কাইভ ও মুছে ফেলা',
       icon: BookOpen,
       show: ['department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
     {
       id: 'session-management',
       label: 'সেশন ব্যবস্থাপনা',
-      desc: 'সেশন যোগ, সম্পাদনা, Archive ও Delete',
+      desc: 'সেশন যোগ, সম্পাদনা, আর্কাইভ ও মুছে ফেলা',
       icon: Calendar,
       show: ['department_admin', 'super_admin'].includes(currentUser?.role || ''),
     },
@@ -580,13 +580,13 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
           <div className="px-4 py-3 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
             <div className="flex items-center justify-between gap-3 mb-2">
               <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">রঙের মোড</span>
-              <span className="text-[10px] text-stone-400">Display</span>
+              <span className="text-[10px] text-stone-400">প্রদর্শন</span>
             </div>
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 dark:bg-stone-800 p-1">
               {([
-                { value: 'light', label: 'Light', Icon: Sun },
-                { value: 'dark', label: 'Dark', Icon: Moon },
-                { value: 'system', label: 'System', Icon: Monitor },
+                { value: 'light', label: 'হালকা', Icon: Sun },
+                { value: 'dark', label: 'গাঢ়', Icon: Moon },
+                { value: 'system', label: 'সিস্টেম', Icon: Monitor },
               ] as const).map(({ value, label, Icon }) => (
                 <button key={value} type="button" onClick={() => onThemePreferenceChange(value)} aria-pressed={themePreference === value}
                   className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${themePreference === value ? 'bg-white dark:bg-stone-700 text-emerald-800 dark:text-emerald-200 shadow-sm ring-1 ring-stone-200 dark:ring-stone-600' : 'text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700'}`}>
@@ -608,7 +608,7 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
                 className="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4 text-rose-600" />
-                <span>লগআউট (Logout)</span>
+                <span>লগআউট</span>
               </button>
             ) : (
               <div className="grid grid-cols-2 gap-2">
