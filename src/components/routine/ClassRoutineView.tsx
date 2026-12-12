@@ -336,7 +336,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
             </div>
 
             <form onSubmit={handleSave} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সপ্তাহের দিন:</label>
                   <select
@@ -378,7 +378,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                   />
                 </div>
 
-                <div className="col-span-2">
+                <div className="sm:col-span-3">
                   <CourseOfferingSelect
                     sessions={sessions}
                     offerings={offerings}
