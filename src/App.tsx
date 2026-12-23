@@ -6,6 +6,7 @@ import { UserProfile } from './types';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
 const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
 const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
+const TeacherDirectoryPage = lazy(() => import('./components/public/TeacherDirectoryPage').then((module) => ({ default: module.TeacherDirectoryPage })));
 const LoginForm = lazy(() => import('./components/auth/LoginForm').then((module) => ({ default: module.LoginForm })));
 const RegistrationChoice = lazy(() => import('./components/auth/RegistrationChoice').then((module) => ({ default: module.RegistrationChoice })));
 const RegisterForm = lazy(() => import('./components/auth/RegisterForm').then((module) => ({ default: module.RegisterForm })));
@@ -308,6 +309,8 @@ export default function App() {
             onSelectNotice={handleSelectNotice}
           />
         )}
+
+        {currentView === 'teachers' && <TeacherDirectoryPage />}
 
         {currentView === 'notices' && (
           <NoticeList
