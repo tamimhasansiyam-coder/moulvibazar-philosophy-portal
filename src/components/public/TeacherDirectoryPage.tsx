@@ -10,6 +10,7 @@ type PublicTeacher = {
   academic_qualification: string;
   photo_url: string | null;
   bio: string | null;
+  office_hours?: string | null;
 };
 
 const TeacherAvatar: React.FC<{ teacher: PublicTeacher }> = ({ teacher }) => {
