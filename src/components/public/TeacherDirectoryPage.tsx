@@ -10,6 +10,43 @@ type PublicTeacher = {
   academic_qualification: string;
   photo_url: string | null;
   bio: string | null;
+  specialization?: string | null;
+  research_interests?: string | null;
+  office_hours?: string | null;
+  public_phone?: string | null;
+  public_email?: string | null;
+};
+
+const getTeacherInitials = (name: string) =>
+  name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
+    .map((part) => Array.from(part)[0] || '').join('').toLocaleUpperCase();
+
+const TeacherAvatar: React.FC<{ teacher: PublicTeacher }> = ({ teacher }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => setImageFailed(false), [teacher.photo_url]);
+
+  if (teacher.photo_url && !imageFailed) {
+    return (
+      <img
+        src={teacher.photo_url}
+        alt={teacher.full_name}
+        loading="lazy"
+        onError={() => setImageFailed(true)}
+        className="h-20 w-20 shrink-0 rounded-2xl border border-stone-200 object-cover dark:border-stone-700"
+      />
+    );
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={`${teacher.full_name} — ছবি নেই`}
+      className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-lg font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+    >
+      {getTeacherInitials(teacher.full_name) || 'শি'}
+    </div>
+  );
 };
 
 export const TeacherDirectoryPage: React.FC = () => {
@@ -108,31 +145,35 @@ export const TeacherDirectoryPage: React.FC = () => {
           {teachers.map((teacher) => (
             <article key={teacher.id} className="flex h-full flex-col rounded-2xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900">
               <div className="flex items-center gap-3">
-                {teacher.photo_url ? (
-                  <img
-                    src={teacher.photo_url}
-                    alt={teacher.full_name}
-                    loading="lazy"
-                    className="h-20 w-20 shrink-0 rounded-2xl border border-stone-200 object-cover dark:border-stone-700"
-                  />
-                ) : (
-                  <div aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                    <GraduationCap className="h-8 w-8" />
-                  </div>
-                )}
+                <TeacherAvatar teacher={teacher} />
                 <div className="min-w-0">
                   <h2 className="break-words font-serif-bn text-base font-bold leading-6 text-stone-900 dark:text-white">{teacher.full_name}</h2>
                   <p className="mt-1 text-xs leading-5 text-emerald-800 dark:text-emerald-300">{teacher.designation || 'পদবি উল্লেখ নেই'}</p>
+                  {teacher.academic_qualification && (
+                    <p className="mt-1 text-xs leading-5 text-stone-600 dark:text-stone-300">{teacher.academic_qualification}</p>
+                  )}
                 </div>
               </div>
-              {teacher.academic_qualification && (
-                <p className="mt-4 text-xs leading-6 text-stone-600 dark:text-stone-300">
-                  <span className="font-semibold text-stone-800 dark:text-stone-100">শিক্ষাগত যোগ্যতা: </span>
-                  {teacher.academic_qualification}
-                </p>
+              {teacher.specialization && (
+                <p className="mt-3 text-xs leading-6 text-stone-600 dark:text-stone-300"><span className="font-semibold text-stone-800 dark:text-stone-100">বিশেষায়িত বিষয়: </span>{teacher.specialization}</p>
+              )}
+              {teacher.research_interests && (
+                <p className="mt-2 text-xs leading-6 text-stone-600 dark:text-stone-300"><span className="font-semibold text-stone-800 dark:text-stone-100">গবেষণার আগ্রহ: </span>{teacher.research_interests}</p>
               )}
               {teacher.bio && (
                 <p className="mt-2 whitespace-pre-line text-xs leading-6 text-stone-600 dark:text-stone-400">{teacher.bio}</p>
+              )}
+              {teacher.office_hours && (
+                <p className="mt-3 rounded-xl bg-stone-50 px-3 py-2 text-xs leading-5 text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                  <span className="font-semibold">সাক্ষাতের সময়: </span>{teacher.office_hours}
+                </p>
+              )}
+              {(teacher.public_phone || teacher.public_email) && (
+                <div className="mt-3 border-t border-stone-100 pt-3 text-xs leading-5 text-stone-600 dark:border-stone-700 dark:text-stone-300">
+                  <p className="font-semibold text-stone-800 dark:text-stone-100">অনুমোদিত অফিসিয়াল যোগাযোগ</p>
+                  {teacher.public_phone && <p>ফোন: {teacher.public_phone}</p>}
+                  {teacher.public_email && <p className="break-all">ইমেইল: {teacher.public_email}</p>}
+                </div>
               )}
             </article>
           ))}

@@ -19,6 +19,71 @@ import {
   Download 
 } from 'lucide-react';
 
+
+type TeacherCardData = {
+  id: string;
+  full_name: string;
+  designation: string;
+  academic_qualification: string;
+  photo_url: string | null;
+  bio: string | null;
+  specialization?: string | null;
+  research_interests?: string | null;
+  office_hours?: string | null;
+  public_phone?: string | null;
+  public_email?: string | null;
+};
+
+const getTeacherInitials = (name: string) =>
+  name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
+    .map((part) => Array.from(part)[0] || '').join('').toLocaleUpperCase();
+
+const TeacherAvatar: React.FC<{ name: string; photoUrl: string | null; size?: 'small' | 'large' }> = ({
+  name, photoUrl, size = 'small',
+}) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const dimensions = size === 'large' ? 'h-20 w-20 text-xl' : 'h-16 w-16 text-base';
+
+  useEffect(() => setImageFailed(false), [photoUrl]);
+
+  if (photoUrl && !imageFailed) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name}
+        loading="lazy"
+        onError={() => setImageFailed(true)}
+        className={`${dimensions} shrink-0 rounded-2xl border border-stone-200 object-cover dark:border-stone-700`}
+      />
+    );
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={`${name} — ছবি নেই`}
+      className={`${dimensions} flex shrink-0 items-center justify-center rounded-2xl bg-emerald-50 font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200`}
+    >
+      {getTeacherInitials(name) || 'শি'}
+    </div>
+  );
+};
+
+const TeacherAdditionalDetails: React.FC<{ teacher: TeacherCardData }> = ({ teacher }) => (
+  <div className="mt-3 space-y-2 text-xs leading-5 text-stone-600 dark:text-stone-300">
+    {teacher.specialization && <p><span className="font-semibold">বিশেষায়িত বিষয়: </span>{teacher.specialization}</p>}
+    {teacher.research_interests && <p><span className="font-semibold">গবেষণার আগ্রহ: </span>{teacher.research_interests}</p>}
+    {teacher.office_hours && <p><span className="font-semibold">সাক্ষাতের সময়: </span>{teacher.office_hours}</p>}
+    {(teacher.public_phone || teacher.public_email) && (
+      <div className="border-t border-stone-100 pt-2 dark:border-stone-700">
+        <p className="font-semibold text-stone-700 dark:text-stone-200">অনুমোদিত অফিসিয়াল যোগাযোগ</p>
+        {teacher.public_phone && <p>ফোন: {teacher.public_phone}</p>}
+        {teacher.public_email && <p className="break-all">ইমেইল: {teacher.public_email}</p>}
+      </div>
+    )}
+  </div>
+);
+
 interface HomePageProps {
   currentUser: UserProfile | null;
   onNavigate: (view: string) => void;
@@ -36,14 +101,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [headOfDepartment, setHeadOfDepartment] = useState('বিভাগীয় প্রধান');
   const [minAttendanceThreshold, setMinAttendanceThreshold] = useState<number | null>(null);
-  const [teacherDirectory, setTeacherDirectory] = useState<Array<{
-    id: string;
-    full_name: string;
-    designation: string;
-    academic_qualification: string;
-    photo_url: string | null;
-    bio: string | null;
-  }>>([]);
+  const [teacherDirectory, setTeacherDirectory] = useState<TeacherCardData[]>([]);
   const [teacherDirectoryStatus, setTeacherDirectoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [notices, setNotices] = useState<Notice[]>([]);
   const [noticeCount, setNoticeCount] = useState(0);
@@ -464,29 +522,19 @@ export const HomePage: React.FC<HomePageProps> = ({
             {teacherDirectory.slice(0, 3).map((teacher) => (
               <article key={teacher.id} className="flex h-full flex-col rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
                 <div className="flex items-center gap-3">
-                  {teacher.photo_url ? (
-                    <img
-                      src={teacher.photo_url}
-                      alt={teacher.full_name}
-                      loading="lazy"
-                      className="h-16 w-16 rounded-2xl border border-stone-200 object-cover dark:border-stone-700"
-                    />
-                  ) : (
-                    <div aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                      <GraduationCap className="h-7 w-7" />
-                    </div>
-                  )}
+                  <TeacherAvatar name={teacher.full_name} photoUrl={teacher.photo_url} />
                   <div className="min-w-0">
                     <h3 className="break-words font-serif-bn text-base font-bold text-stone-900 dark:text-white">{teacher.full_name}</h3>
                     <p className="mt-1 text-xs leading-5 text-emerald-800 dark:text-emerald-300">{teacher.designation || 'পদবি উল্লেখ নেই'}</p>
+                    {teacher.academic_qualification && (
+                      <p className="mt-1 text-xs leading-5 text-stone-600 dark:text-stone-300">{teacher.academic_qualification}</p>
+                    )}
                   </div>
                 </div>
-                {teacher.academic_qualification && (
-                  <p className="mt-3 text-xs leading-5 text-stone-600 dark:text-stone-300">{teacher.academic_qualification}</p>
-                )}
                 {teacher.bio && (
-                  <p className="mt-2 line-clamp-3 text-xs leading-6 text-stone-600 dark:text-stone-400">{teacher.bio}</p>
+                  <p className="mt-3 line-clamp-3 text-xs leading-6 text-stone-600 dark:text-stone-400">{teacher.bio}</p>
                 )}
+                <TeacherAdditionalDetails teacher={teacher} />
               </article>
             ))}
           </div>
