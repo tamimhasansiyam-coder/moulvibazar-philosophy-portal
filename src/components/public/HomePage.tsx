@@ -79,7 +79,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
         if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
       } catch {
-        if (mounted) setTeacherDirectoryStatus('error');
+        // Keep the last successfully loaded homepage data if a refresh fails.
       }
     };
 
