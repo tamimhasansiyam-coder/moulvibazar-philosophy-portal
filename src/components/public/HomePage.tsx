@@ -385,24 +385,35 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          <div className="md:col-span-4 bg-white p-5 rounded-xl border border-stone-200 shadow-xs text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-800 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6" />
+          <aside className="md:col-span-4 rounded-xl border border-stone-200 bg-white p-5 text-center shadow-xs space-y-3 dark:border-stone-700 dark:bg-stone-900">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+              <GraduationCap className="h-6 w-6" />
             </div>
             <div>
-              <div className="text-sm font-bold text-stone-900">শিক্ষার্থী পোর্টাল সুবিধা</div>
-              <p className="text-xs text-stone-500 mt-1">
+              <div className="text-sm font-bold text-stone-900 dark:text-white">শিক্ষার্থী পোর্টাল</div>
+              <p className="mt-1 text-xs leading-6 text-stone-600 dark:text-stone-300">
                 প্রতিদিনের ক্লাসে নিজের উপস্থিতির হার পর্যবেক্ষণ করুন ও অভিভাবককে অবহিত রাখুন।
               </p>
             </div>
-            {!currentUser && <button
-              type="button"
-              onClick={onOpenRegister}
-              className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              নিবন্ধন করুন
-            </button>}
-          </div>
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('teachers')}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+              >
+                শিক্ষক পরিচিতি <ArrowRight className="h-4 w-4" />
+              </button>
+              {!currentUser && (
+                <button
+                  type="button"
+                  onClick={onOpenRegister}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                >
+                  নিবন্ধন করুন <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </aside>
         </div>
       </section>
     </div>
