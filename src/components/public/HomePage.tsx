@@ -36,7 +36,6 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [headOfDepartment, setHeadOfDepartment] = useState('বিভাগীয় প্রধান');
   const [minAttendanceThreshold, setMinAttendanceThreshold] = useState<number | null>(null);
-  const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [noticeCount, setNoticeCount] = useState(0);
   const [routines, setRoutines] = useState<ClassRoutine[]>([]);
@@ -50,13 +49,12 @@ export const HomePage: React.FC<HomePageProps> = ({
     let mounted = true;
 
     const refreshHomeData = async () => {
-      const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult, teachersResult] = await Promise.all([
+      const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult] = await Promise.all([
         supabase!.rpc('get_public_portal_stats'),
         supabase!.from('notices').select('*').eq('publication_status', 'published').order('created_at', { ascending: false }).limit(3),
         supabase!.from('notices').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
         supabase!.from('class_routines').select('*').eq('is_published', true).order('day_of_week').order('start_time').limit(4),
         supabase!.from('study_materials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
-        supabase!.from('teachers').select('id,full_name').eq('is_active', true),
       ]);
       if (!mounted) return;
 
@@ -78,7 +76,6 @@ export const HomePage: React.FC<HomePageProps> = ({
       if (!noticeCountResult.error) setNoticeCount(noticeCountResult.count || 0);
       if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
       if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
-      if (!teachersResult.error) setTeacherDirectory(teachersResult.data || []);
     };
 
     void refreshHomeData();
@@ -308,7 +305,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span>{routine.room_number}</span>
                     </div>
                     <div className="text-stone-600 text-[11px]">
-                      শিক্ষক: {teacherDirectory.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name} ({routine.semester})
+                      শিক্ষক: {routine.teacher_name} ({routine.semester})
                     </div>
                   </div>
                 ))}
@@ -359,49 +356,63 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>}
 
-      {/* About Department Section */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="bg-stone-100/80 rounded-2xl p-6 sm:p-8 border border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <div className="md:col-span-8 space-y-3">
-            <h3 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900">
-              মৌলভীবাজার সরকারি কলেজ দর্শন বিভাগ সম্পর্কে
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-              মৌলভীবাজার সরকারি কলেজ সিলেট বিভাগের অন্যতম প্রাচীন ও গৌরবোজ্জ্বল সরকারি উচ্চশিক্ষা প্রতিষ্ঠান। দর্শন বিভাগে স্নাতক (সম্মান) ও স্নাতকোত্তর শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের কারিকুলাম অনুযায়ী মানসম্মত পাঠদান নিশ্চিত করা হয়। বিভাগটি যুক্তিবোধ, মুক্তচিন্তা ও নৈতিক চরিত্র গঠনের ব্রত নিয়ে শিক্ষার্থীদের মেধা বিকাশে নিরবচ্ছিন্ন ভূমিকা পালন করছে।
-            </p>
-            <div className="pt-2 flex flex-wrap gap-4 text-xs text-stone-600 font-medium">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                স্নাতক (সম্মান) ৪ বছর মেয়াদি কোর্স
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                স্নাতকোত্তর ১ বছর মেয়াদি কোর্স
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                সেমিনার লাইব্রেরি ও ডিজিটাল আর্কাইভ
-              </span>
-            </div>
-          </div>
-
-          <div className="md:col-span-4 bg-white p-5 rounded-xl border border-stone-200 shadow-xs text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-800 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-sm font-bold text-stone-900">শিক্ষার্থী পোর্টাল সুবিধা</div>
-              <p className="text-xs text-stone-500 mt-1">
-                প্রতিদিনের ক্লাসে নিজের উপস্থিতির হার পর্যবেক্ষণ করুন ও অভিভাবককে অবহিত রাখুন।
+      {/* Public department introduction */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:border-stone-700 dark:bg-stone-900">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="space-y-4 p-5 sm:p-7 lg:col-span-8">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                <GraduationCap className="h-4 w-4" />
+                বিভাগ পরিচিতি
+              </div>
+              <h2 className="font-serif-bn text-xl font-bold leading-snug text-stone-900 sm:text-2xl dark:text-white">
+                মৌলভীবাজার সরকারি কলেজের দর্শন বিভাগ
+              </h2>
+              <p className="text-sm leading-7 text-stone-700 dark:text-stone-300">
+                মৌলভীবাজার সরকারি কলেজ সিলেট বিভাগের অন্যতম প্রাচীন ও গৌরবোজ্জ্বল সরকারি উচ্চশিক্ষা প্রতিষ্ঠান। দর্শন বিভাগে স্নাতক (সম্মান) ও স্নাতকোত্তর শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের কারিকুলাম অনুযায়ী মানসম্মত পাঠদান নিশ্চিত করা হয়। বিভাগটি যুক্তিবোধ, মুক্তচিন্তা ও নৈতিক চরিত্র গঠনের ব্রত নিয়ে শিক্ষার্থীদের মেধা বিকাশে নিরবচ্ছিন্ন ভূমিকা পালন করছে।
               </p>
+              <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
+                <div className="flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  <span>স্নাতক (সম্মান) ৪ বছর মেয়াদি কোর্স</span>
+                </div>
+                <div className="flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  <span>স্নাতকোত্তর ১ বছর মেয়াদি কোর্স</span>
+                </div>
+                <div className="flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  <span>সেমিনার লাইব্রেরি ও ডিজিটাল আর্কাইভ</span>
+                </div>
+              </div>
             </div>
-            {!currentUser && <button
-              type="button"
-              onClick={onOpenRegister}
-              className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              নিবন্ধন করুন
-            </button>}
+            <aside className="flex flex-col justify-center gap-3 border-t border-stone-200 bg-stone-50 p-5 sm:p-7 lg:col-span-4 lg:border-l lg:border-t-0 dark:border-stone-700 dark:bg-stone-800/70">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200">
+                <BookOpen className="h-6 w-6" />
+              </div>
+              <h3 className="font-serif-bn text-base font-bold text-stone-900 dark:text-white">শিক্ষার্থী পোর্টাল</h3>
+              <p className="text-xs leading-6 text-stone-600 dark:text-stone-300">
+                ক্লাসের উপস্থিতি, নোটিশ, রুটিন ও পাঠ-উপকরণ একই জায়গা থেকে দেখুন।
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('teachers')}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+              >
+                <span>শিক্ষক পরিচিতি</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              {!currentUser && (
+                <button
+                  type="button"
+                  onClick={onOpenRegister}
+                  className="mt-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                >
+                  নিবন্ধন করুন
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+            </aside>
           </div>
         </div>
       </section>
