@@ -461,7 +461,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         )}
         {teacherDirectoryStatus === 'ready' && teacherDirectory.length > 0 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {teacherDirectory.map((teacher) => (
+            {teacherDirectory.slice(0, 3).map((teacher) => (
               <article key={teacher.id} className="flex h-full flex-col rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
                 <div className="flex items-center gap-3">
                   {teacher.photo_url ? (
@@ -491,6 +491,16 @@ export const HomePage: React.FC<HomePageProps> = ({
             ))}
           </div>
         )}
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onClick={() => onNavigate('teachers')}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 px-5 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          >
+            সকল শিক্ষক দেখুন
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
       </section>
     </div>
   );

@@ -98,6 +98,12 @@ export const VerticalMenuDrawer: React.FC<VerticalMenuDrawerProps> = ({
       icon: Home,
     },
     {
+      id: 'teachers',
+      label: 'শিক্ষক পরিচিতি',
+      desc: 'দর্শন বিভাগের সকল সক্রিয় শিক্ষকের পরিচয় ও যোগ্যতা',
+      icon: Users,
+    },
+    {
       id: 'notices',
       label: 'নোটিশ বোর্ড',
       desc: 'জরুরি বিজ্ঞপ্তি, ছুটির ঘোষণা ও পরীক্ষার নোটিশ',
