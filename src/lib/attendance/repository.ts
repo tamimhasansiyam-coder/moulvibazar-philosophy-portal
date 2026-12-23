@@ -359,7 +359,7 @@ export async function loadAttendanceAuditEvents(
   return (data || []).map((row: any) => ({
     id: String(row.id),
     actor_id: row.actor_id ? String(row.actor_id) : null,
-    actor_name: String(row.actor_name || 'Unknown account'),
+    actor_name: String(row.actor_name || 'অজানা অ্যাকাউন্ট'),
     actor_role: String(row.actor_role || 'unknown'),
     action: row.action as AttendanceAuditEvent['action'],
     resource_type: row.resource_type as AttendanceAuditEvent['resource_type'],

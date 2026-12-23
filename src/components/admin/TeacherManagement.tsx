@@ -121,11 +121,13 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
     else notify('success', 'বিভাগীয় প্রধানের নাম সংরক্ষিত হয়েছে।');
   };
 
+  const teacherCountBn = String(teachers.length).replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]);
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="border-b border-stone-200 pb-4">
         <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2"><Users className="w-6 h-6 text-emerald-800" /> শিক্ষক ও বিভাগীয় প্রধান ব্যবস্থাপনা</h1>
-        <p className="text-xs text-stone-500 mt-1">শিক্ষকদের নাম, পদবি ও পরিচিতি পরিচালনা করুন। পদবি (যেমন প্রভাষক বা সহকারী অধ্যাপক) কোনো অ্যাকাউন্ট Role বা প্রশাসনিক অনুমতি পরিবর্তন করে না। নিষ্ক্রিয় করলে পুরোনো রেকর্ড মুছে যাবে না।</p>
+        <p className="text-xs text-stone-500 mt-1">শিক্ষকদের নাম, পদবি ও পরিচিতি পরিচালনা করুন। পদবি (যেমন প্রভাষক বা সহকারী অধ্যাপক) কোনো অ্যাকাউন্টের ভূমিকা বা প্রশাসনিক অনুমতি পরিবর্তন করে না। নিষ্ক্রিয় করলে পুরোনো রেকর্ড মুছে যাবে না।</p>
       </div>
       {message && <div className={`p-3 rounded-lg text-xs flex gap-2 items-center ${message.type === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>{message.type === 'success' ? <CheckCircle2 className="w-4 h-4"/> : <AlertCircle className="w-4 h-4"/>}{message.text}</div>}
 
@@ -160,19 +162,42 @@ export const TeacherManagement: React.FC<{ currentUser: UserProfile }> = ({ curr
       </section>
 
       <section className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
-        <h2 className="font-bold text-stone-900">শিক্ষক তালিকা ({teachers.length})</h2>
+        <h2 className="font-bold text-stone-900">শিক্ষক তালিকা ({teacherCountBn})</h2>
         {teachers.length === 0 && <p className="text-xs text-stone-500">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>}
-        {teachers.map(teacher=><div key={teacher.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border rounded-xl p-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {teacher.photo_url ? <img src={teacher.photo_url} alt="" className="w-12 h-12 rounded-full object-cover"/> : <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-800 flex items-center justify-center"><Users className="w-5 h-5"/></div>}
-            <div className="min-w-0"><div className="font-semibold text-sm text-stone-900">{teacher.full_name}</div><div className="text-xs text-stone-500">{teacher.designation || 'পদবি উল্লেখ নেই'} · {teacher.academic_qualification || 'যোগ্যতা উল্লেখ নেই'}</div><div className="text-[11px] text-stone-400">{teacher.email || ''} {teacher.phone || ''}</div></div>
-          </div>
-          <div className="flex gap-2 items-center shrink-0">
-            <span className={`text-[10px] px-2 py-1 rounded-full ${teacher.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-500'}`}>{teacher.is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়'}</span>
-            <button type="button" onClick={()=>editTeacher(teacher)} className="p-2 border rounded-lg" aria-label="সম্পাদনা"><Pencil className="w-4 h-4"/></button>
-            <button type="button" onClick={()=>toggleTeacher(teacher)} className="p-2 border rounded-lg" aria-label={teacher.is_active ? 'নিষ্ক্রিয়' : 'সক্রিয়'}>{teacher.is_active ? <UserX className="w-4 h-4"/> : <UserCheck className="w-4 h-4"/>}</button>
-          </div>
-        </div>)}
+        {teachers.map((teacher) => (
+          <article key={teacher.id} className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-stone-700 dark:bg-stone-900">
+            <div className="flex min-w-0 items-start gap-3">
+              {teacher.photo_url ? (
+                <img src={teacher.photo_url} alt={teacher.full_name} loading="lazy" className="h-14 w-14 shrink-0 rounded-2xl border border-stone-200 object-cover dark:border-stone-700" />
+              ) : (
+                <div aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                  <Users className="h-6 w-6" />
+                </div>
+              )}
+              <div className="min-w-0 space-y-1">
+                <div className="break-words font-serif-bn text-sm font-bold text-stone-900 dark:text-white">{teacher.full_name}</div>
+                <div className="text-xs leading-5 text-stone-600 dark:text-stone-300">{teacher.designation || 'পদবি উল্লেখ নেই'} · {teacher.academic_qualification || 'যোগ্যতা উল্লেখ নেই'}</div>
+                {teacher.bio && <p className="line-clamp-2 text-xs leading-5 text-stone-500 dark:text-stone-400">{teacher.bio}</p>}
+                <div className="break-all text-[11px] leading-5 text-stone-500 dark:text-stone-400">
+                  {teacher.email && <span>{teacher.email}</span>}
+                  {teacher.email && teacher.phone && <span aria-hidden="true"> · </span>}
+                  {teacher.phone && <span>{teacher.phone}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-stone-100 pt-3 sm:border-0 sm:pt-0 dark:border-stone-700">
+              <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${teacher.is_active ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'}`}>
+                {teacher.is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+              </span>
+              <button type="button" onClick={() => editTeacher(teacher)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-stone-200 text-stone-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-emerald-950/50" aria-label={`${teacher.full_name} সম্পাদনা`}>
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => toggleTeacher(teacher)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-stone-200 text-stone-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-emerald-950/50" aria-label={teacher.is_active ? `${teacher.full_name} নিষ্ক্রিয় করুন` : `${teacher.full_name} সক্রিয় করুন`}>
+                {teacher.is_active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+              </button>
+            </div>
+          </article>
+        ))}
       </section>
     </div>
   );

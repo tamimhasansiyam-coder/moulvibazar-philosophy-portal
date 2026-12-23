@@ -171,7 +171,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <Calendar className="w-6 h-6 text-emerald-800" />
@@ -186,7 +186,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex min-h-11 self-center items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
+            className="inline-flex min-h-11 self-stretch sm:self-auto items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ক্লাস যুক্ত করুন</span>
@@ -238,20 +238,27 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
       {loading ? (
         <div className="p-8 sm:p-10 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">ক্লাস রুটিন লোড হচ্ছে...</div>
       ) : filteredRoutines.length === 0 ? (
-        <div className="p-8 sm:p-10 text-center bg-white rounded-xl border border-stone-200 text-stone-500 text-xs">
-          নির্বাচিত দিন বা সেশনের জন্য কোনো ক্লাস পাওয়া যায়নি
-        </div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs text-stone-500"><Calendar className="h-9 w-9 text-stone-400"/><p>নির্বাচিত দিন বা সেশনের জন্য কোনো ক্লাস পাওয়া যায়নি।</p>{isAdmin && <button type="button" onClick={handleOpenAdd} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white"><Plus className="mr-1 inline h-4 w-4"/>নতুন রুটিন তৈরি করুন</button>}</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRoutines.map((routine) => (
+          {filteredRoutines.map((routine) => {
+            const weekdayNames = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const [startHour, startMinute] = routine.start_time.split(':').map(Number);
+            const [endHour, endMinute] = routine.end_time.split(':').map(Number);
+            const startMinutes = startHour * 60 + startMinute;
+            const endMinutes = endHour * 60 + endMinute;
+            const isLive = routine.day_of_week === weekdayNames[now.getDay()] && currentMinutes >= startMinutes && currentMinutes < endMinutes;
+            return (
             <div
               key={routine.id}
-              className="p-5 bg-white rounded-xl border border-stone-200 shadow-2xs hover:border-emerald-600/70 transition-all flex flex-col justify-between space-y-4"
+              className="p-5 bg-white rounded-2xl border border-stone-200 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-                    {routine.day_of_week}
+                  <span className="inline-flex items-center gap-2 font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+                    {routine.day_of_week}{isLive && <span className="inline-flex items-center gap-1 text-rose-700"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-600"/>চলমান</span>}
                   </span>
                   <span className="text-stone-500 font-mono font-medium">
                     {routine.course_code}
@@ -276,7 +283,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                 </div>
                 <div className="flex items-center gap-2">
                   <User className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span>শিক্ষক: {teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name}</span>
+                  <span className="inline-flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-900">{(teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name || "শি").trim().charAt(0)}</span>শিক্ষক: {teachers.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
@@ -292,7 +299,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                     title="সম্পাদনা"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
+                    <Edit3 className="w-3.5 h-3.5" /><span>সম্পাদনা</span>
                   </button>
                   <button
                     type="button"
@@ -300,12 +307,13 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40"
                     title="মুছে ফেলুন"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
+                    <Trash2 className="w-3.5 h-3.5" /><span>মুছুন</span>
                   </button>
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -328,7 +336,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
             </div>
 
             <form onSubmit={handleSave} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-medium text-stone-700 mb-1">সপ্তাহের দিন:</label>
                   <select
@@ -370,7 +378,7 @@ export const ClassRoutineView: React.FC<ClassRoutineViewProps> = ({ currentUser 
                   />
                 </div>
 
-                <div className="col-span-2">
+                <div className="sm:col-span-3">
                   <CourseOfferingSelect
                     sessions={sessions}
                     offerings={offerings}

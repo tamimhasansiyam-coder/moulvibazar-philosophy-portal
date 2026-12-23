@@ -27,7 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   onBack,
 }) => {
   return (
-    <header className="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-xs">
+    <header className="sticky top-0 z-40 border-b border-white/50 bg-white/80 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-4">
         {/* Back navigation and institutional brand */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -52,10 +52,10 @@ export const Header: React.FC<HeaderProps> = ({
             <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-200" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold font-serif-bn text-emerald-900 tracking-tight leading-tight truncate sm:whitespace-normal">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold font-serif-bn text-emerald-900 tracking-tight leading-tight truncate sm:whitespace-normal dark:text-emerald-200">
               দর্শন বিভাগ
             </h1>
-            <h2 className="text-[11px] sm:text-xs md:text-sm font-semibold font-serif-bn text-stone-600 leading-snug">
+            <h2 className="text-[11px] sm:text-xs md:text-sm font-semibold font-serif-bn text-stone-600 leading-snug dark:text-slate-200">
               মৌলভীবাজার সরকারি কলেজ
             </h2>
           </div>
@@ -67,14 +67,14 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenVerticalMenu}
-            className="relative p-2 sm:p-2.5 bg-stone-100 hover:bg-emerald-50 text-stone-800 hover:text-emerald-950 border border-stone-300 hover:border-emerald-300 rounded-xl transition-all cursor-pointer shadow-2xs group focus:outline-none focus:ring-2 focus:ring-emerald-700/40"
+            className="relative p-2 sm:p-2.5 bg-stone-100 hover:bg-emerald-50 text-stone-800 hover:text-emerald-950 border border-stone-300 hover:border-emerald-300 rounded-xl transition-all cursor-pointer shadow-2xs group focus:outline-none focus:ring-2 focus:ring-emerald-700/40 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-700"
             aria-label="সকল মেনু ও সেটিংস (৩-ডট)"
             title="মেনু খুলুন"
           >
             <MoreVertical className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-800 group-hover:scale-110 transition-transform" />
             {/* Active login indicator dot */}
             {currentUser && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-600 border-2 border-white rounded-full ring-1 ring-white" />
+              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-600 border-2 border-white rounded-full ring-1 ring-white dark:border-slate-900 dark:ring-slate-900" />
             )}
           </button>
         </div>

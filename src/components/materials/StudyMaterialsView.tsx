@@ -170,7 +170,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col items-stretch gap-4 border-b border-stone-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold font-serif-bn text-stone-900 flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-emerald-800" />
@@ -185,7 +185,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex min-h-11 self-center items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
+            className="inline-flex min-h-11 self-stretch sm:self-auto items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all hover:-translate-y-0.5 hover:from-emerald-900 hover:to-emerald-800 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-600 dark:from-emerald-700 dark:to-emerald-800 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ম্যাটেরিয়াল আপলোড করুন</span>
@@ -218,15 +218,13 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
       {loading ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">স্টাডি ম্যাটেরিয়াল লোড হচ্ছে...</div>
       ) : filteredMaterials.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-stone-200 text-stone-500 text-xs">
-          কোনো স্টাডি ম্যাটেরিয়াল পাওয়া যায়নি
-        </div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs text-stone-500"><BookOpen className="h-9 w-9 text-stone-400"/><p>এখনো কোনো স্টাডি ম্যাটেরিয়াল পাওয়া যায়নি।</p>{isAdmin && <button type="button" onClick={handleOpenAdd} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white"><Plus className="mr-1 inline h-4 w-4"/>নতুন ম্যাটেরিয়াল তৈরি করুন</button>}</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredMaterials.map((item) => (
             <div
               key={item.id}
-              className="p-5 bg-white rounded-xl border border-stone-200 shadow-2xs hover:border-emerald-600/70 transition-all flex flex-col justify-between space-y-4"
+              className="p-5 bg-white rounded-2xl border border-stone-200 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
@@ -271,7 +269,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                         className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                         title="সম্পাদনা"
                       >
-                        <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
+                        <Edit3 className="w-3.5 h-3.5" /><span>সম্পাদনা</span>
                       </button>
                       <button
                         type="button"
@@ -279,7 +277,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                         className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40"
                         title="মুছে ফেলুন"
                       >
-                        <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
+                        <Trash2 className="w-3.5 h-3.5" /><span>মুছুন</span>
                       </button>
                     </div>
                   )}
@@ -336,7 +334,7 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="col-span-2">
                   <CourseOfferingSelect
                     sessions={sessions}
@@ -374,6 +372,17 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                   />
                 </div>
 
+                <div>
+                  <label className="block font-medium text-stone-700 mb-1">ফাইলের আকার:</label>
+                  <input
+                    type="text"
+                    value={formData.file_size}
+                    onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
+                    placeholder="২.৫ মেগাবাইট"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+
                 <div className="col-span-2">
                   <label className="block font-medium text-stone-700 mb-1">ফাইলের URL <span className="text-rose-600">*</span>:</label>
                   <input
@@ -382,17 +391,6 @@ export const StudyMaterialsView: React.FC<StudyMaterialsViewProps> = ({ currentU
                     value={formData.file_url}
                     onChange={(e) => setFormData({ ...formData, file_url: e.target.value })}
                     placeholder="https://..."
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-stone-700 mb-1">ফাইলের আকার:</label>
-                  <input
-                    type="text"
-                    value={formData.file_size}
-                    onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
-                    placeholder="২.৫ মেগাবাইট"
                     className="w-full px-3 py-1.5 border border-stone-300 rounded-lg"
                   />
                 </div>
