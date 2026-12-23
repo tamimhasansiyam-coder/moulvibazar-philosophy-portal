@@ -20,70 +20,6 @@ import {
 } from 'lucide-react';
 
 
-type TeacherCardData = {
-  id: string;
-  full_name: string;
-  designation: string;
-  academic_qualification: string;
-  photo_url: string | null;
-  bio: string | null;
-  specialization?: string | null;
-  research_interests?: string | null;
-  office_hours?: string | null;
-  public_phone?: string | null;
-  public_email?: string | null;
-};
-
-const getTeacherInitials = (name: string) =>
-  name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((part) => Array.from(part)[0] || '').join('').toLocaleUpperCase();
-
-const TeacherAvatar: React.FC<{ name: string; photoUrl: string | null; size?: 'small' | 'large' }> = ({
-  name, photoUrl, size = 'small',
-}) => {
-  const [imageFailed, setImageFailed] = useState(false);
-  const dimensions = size === 'large' ? 'h-20 w-20 text-xl' : 'h-16 w-16 text-base';
-
-  useEffect(() => setImageFailed(false), [photoUrl]);
-
-  if (photoUrl && !imageFailed) {
-    return (
-      <img
-        src={photoUrl}
-        alt={name}
-        loading="lazy"
-        onError={() => setImageFailed(true)}
-        className={`${dimensions} shrink-0 rounded-2xl border border-stone-200 object-cover dark:border-stone-700`}
-      />
-    );
-  }
-
-  return (
-    <div
-      role="img"
-      aria-label={`${name} — ছবি নেই`}
-      className={`${dimensions} flex shrink-0 items-center justify-center rounded-2xl bg-emerald-50 font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200`}
-    >
-      {getTeacherInitials(name) || 'শি'}
-    </div>
-  );
-};
-
-const TeacherAdditionalDetails: React.FC<{ teacher: TeacherCardData }> = ({ teacher }) => (
-  <div className="mt-3 space-y-2 text-xs leading-5 text-stone-600 dark:text-stone-300">
-    {teacher.specialization && <p><span className="font-semibold">বিশেষায়িত বিষয়: </span>{teacher.specialization}</p>}
-    {teacher.research_interests && <p><span className="font-semibold">গবেষণার আগ্রহ: </span>{teacher.research_interests}</p>}
-    {teacher.office_hours && <p><span className="font-semibold">সাক্ষাতের সময়: </span>{teacher.office_hours}</p>}
-    {(teacher.public_phone || teacher.public_email) && (
-      <div className="border-t border-stone-100 pt-2 dark:border-stone-700">
-        <p className="font-semibold text-stone-700 dark:text-stone-200">অনুমোদিত অফিসিয়াল যোগাযোগ</p>
-        {teacher.public_phone && <p>ফোন: {teacher.public_phone}</p>}
-        {teacher.public_email && <p className="break-all">ইমেইল: {teacher.public_email}</p>}
-      </div>
-    )}
-  </div>
-);
-
 interface HomePageProps {
   currentUser: UserProfile | null;
   onNavigate: (view: string) => void;
@@ -101,8 +37,6 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [headOfDepartment, setHeadOfDepartment] = useState('বিভাগীয় প্রধান');
   const [minAttendanceThreshold, setMinAttendanceThreshold] = useState<number | null>(null);
-  const [teacherDirectory, setTeacherDirectory] = useState<TeacherCardData[]>([]);
-  const [teacherDirectoryStatus, setTeacherDirectoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [notices, setNotices] = useState<Notice[]>([]);
   const [noticeCount, setNoticeCount] = useState(0);
   const [routines, setRoutines] = useState<ClassRoutine[]>([]);
@@ -117,17 +51,12 @@ export const HomePage: React.FC<HomePageProps> = ({
 
     const refreshHomeData = async () => {
       try {
-        const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult, teachersResult] = await Promise.all([
+        const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult] = await Promise.all([
           supabase!.rpc('get_public_portal_stats'),
           supabase!.from('notices').select('*').eq('publication_status', 'published').order('created_at', { ascending: false }).limit(3),
           supabase!.from('notices').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
           supabase!.from('class_routines').select('*').eq('is_published', true).order('day_of_week').order('start_time').limit(4),
           supabase!.from('study_materials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
-          supabase!.from('teachers')
-            .select('id,full_name,designation,academic_qualification,photo_url,bio')
-            .eq('is_active', true)
-            .order('display_order')
-            .order('full_name'),
         ]);
         if (!mounted) return;
 
@@ -149,12 +78,6 @@ export const HomePage: React.FC<HomePageProps> = ({
         if (!noticeCountResult.error) setNoticeCount(noticeCountResult.count || 0);
         if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
         if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
-        if (teachersResult.error) {
-          setTeacherDirectoryStatus('error');
-        } else {
-          setTeacherDirectory((teachersResult.data || []) as typeof teacherDirectory);
-          setTeacherDirectoryStatus('ready');
-        }
       } catch {
         if (mounted) setTeacherDirectoryStatus('error');
       }
@@ -387,7 +310,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span>{routine.room_number}</span>
                     </div>
                     <div className="text-stone-600 text-[11px]">
-                      শিক্ষক: {teacherDirectory.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name} ({routine.semester})
+                      শিক্ষক: {routine.teacher_name} ({routine.semester})
                     </div>
                   </div>
                 ))}
@@ -476,6 +399,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               <p className="text-xs leading-6 text-stone-600 dark:text-stone-300">
                 ক্লাসের উপস্থিতি, নোটিশ, রুটিন ও পাঠ-উপকরণ একই জায়গা থেকে দেখুন।
               </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('teachers')}
+                className="inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+              >
+                <span>শিক্ষক পরিচিতি দেখুন</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
               {!currentUser && (
                 <button
                   type="button"
@@ -491,65 +422,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Existing teacher directory, using only fields intended for public display. */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-5 flex flex-col gap-2 border-b border-stone-200 pb-4 sm:flex-row sm:items-end sm:justify-between dark:border-stone-700">
-          <div>
-            <p className="text-[11px] font-semibold tracking-wide text-emerald-800 dark:text-emerald-300">আমাদের শিক্ষকবৃন্দ</p>
-            <h2 className="mt-1 font-serif-bn text-xl font-bold text-stone-900 sm:text-2xl dark:text-white">শিক্ষক পরিচিতি</h2>
-            <p className="mt-1 text-xs leading-5 text-stone-600 dark:text-stone-400">দর্শন বিভাগের সক্রিয় শিক্ষকদের সংক্ষিপ্ত পরিচয়।</p>
-          </div>
-          <span className="text-xs text-stone-500 dark:text-stone-400">{toBengaliNumber(teacherDirectory.length)} জন শিক্ষক</span>
-        </div>
 
-        {teacherDirectoryStatus === 'loading' && (
-          <div role="status" className="rounded-xl border border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-400">
-            শিক্ষকদের তথ্য লোড হচ্ছে…
-          </div>
-        )}
-        {teacherDirectoryStatus === 'error' && (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-center text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
-            শিক্ষক পরিচিতি লোড করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।
-          </div>
-        )}
-        {teacherDirectoryStatus === 'ready' && teacherDirectory.length === 0 && (
-          <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-8 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-400">
-            এখনো কোনো সক্রিয় শিক্ষকের পরিচিতি প্রকাশ করা হয়নি।
-          </div>
-        )}
-        {teacherDirectoryStatus === 'ready' && teacherDirectory.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {teacherDirectory.slice(0, 3).map((teacher) => (
-              <article key={teacher.id} className="flex h-full flex-col rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
-                <div className="flex items-center gap-3">
-                  <TeacherAvatar name={teacher.full_name} photoUrl={teacher.photo_url} />
-                  <div className="min-w-0">
-                    <h3 className="break-words font-serif-bn text-base font-bold text-stone-900 dark:text-white">{teacher.full_name}</h3>
-                    <p className="mt-1 text-xs leading-5 text-emerald-800 dark:text-emerald-300">{teacher.designation || 'পদবি উল্লেখ নেই'}</p>
-                    {teacher.academic_qualification && (
-                      <p className="mt-1 text-xs leading-5 text-stone-600 dark:text-stone-300">{teacher.academic_qualification}</p>
-                    )}
-                  </div>
-                </div>
-                {teacher.bio && (
-                  <p className="mt-3 line-clamp-3 text-xs leading-6 text-stone-600 dark:text-stone-400">{teacher.bio}</p>
-                )}
-                <TeacherAdditionalDetails teacher={teacher} />
-              </article>
-            ))}
-          </div>
-        )}
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={() => onNavigate('teachers')}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 px-5 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
-          >
-            সকল শিক্ষক দেখুন
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-      </section>
     </div>
   );
 };
