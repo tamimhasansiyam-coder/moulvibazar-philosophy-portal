@@ -19,6 +19,7 @@ import {
   Download 
 } from 'lucide-react';
 
+
 interface HomePageProps {
   currentUser: UserProfile | null;
   onNavigate: (view: string) => void;
@@ -36,7 +37,6 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [headOfDepartment, setHeadOfDepartment] = useState('বিভাগীয় প্রধান');
   const [minAttendanceThreshold, setMinAttendanceThreshold] = useState<number | null>(null);
-  const [teacherDirectory, setTeacherDirectory] = useState<{id:string;full_name:string}[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [noticeCount, setNoticeCount] = useState(0);
   const [routines, setRoutines] = useState<ClassRoutine[]>([]);
@@ -50,35 +50,37 @@ export const HomePage: React.FC<HomePageProps> = ({
     let mounted = true;
 
     const refreshHomeData = async () => {
-      const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult, teachersResult] = await Promise.all([
-        supabase!.rpc('get_public_portal_stats'),
-        supabase!.from('notices').select('*').eq('publication_status', 'published').order('created_at', { ascending: false }).limit(3),
-        supabase!.from('notices').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
-        supabase!.from('class_routines').select('*').eq('is_published', true).order('day_of_week').order('start_time').limit(4),
-        supabase!.from('study_materials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
-        supabase!.from('teachers').select('id,full_name').eq('is_active', true),
-      ]);
-      if (!mounted) return;
+      try {
+        const [statsResult, noticeResult, noticeCountResult, routineResult, materialResult] = await Promise.all([
+          supabase!.rpc('get_public_portal_stats'),
+          supabase!.from('notices').select('*').eq('publication_status', 'published').order('created_at', { ascending: false }).limit(3),
+          supabase!.from('notices').select('id', { count: 'exact', head: true }).eq('publication_status', 'published'),
+          supabase!.from('class_routines').select('*').eq('is_published', true).order('day_of_week').order('start_time').limit(4),
+          supabase!.from('study_materials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
+        ]);
+        if (!mounted) return;
 
-      if (!statsResult.error && statsResult.data) {
-        const stats = statsResult.data as {
-          active_student_count?: number;
-          course_count?: number;
-          completed_session_count?: number;
-          head_of_department?: string;
-          min_attendance_threshold?: number;
-        };
-        setRegisteredStudentCount(Number(stats.active_student_count || 0));
-        setCourseCount(Number(stats.course_count || 0));
-        setCompletedSessionCount(Number(stats.completed_session_count || 0));
-        if (stats.head_of_department) setHeadOfDepartment(stats.head_of_department);
-        if (typeof stats.min_attendance_threshold === 'number') setMinAttendanceThreshold(stats.min_attendance_threshold);
+        if (!statsResult.error && statsResult.data) {
+          const stats = statsResult.data as {
+            active_student_count?: number;
+            course_count?: number;
+            completed_session_count?: number;
+            head_of_department?: string;
+            min_attendance_threshold?: number;
+          };
+          setRegisteredStudentCount(Number(stats.active_student_count || 0));
+          setCourseCount(Number(stats.course_count || 0));
+          setCompletedSessionCount(Number(stats.completed_session_count || 0));
+          if (stats.head_of_department) setHeadOfDepartment(stats.head_of_department);
+          if (typeof stats.min_attendance_threshold === 'number') setMinAttendanceThreshold(stats.min_attendance_threshold);
+        }
+        if (!noticeResult.error) setNotices((noticeResult.data || []) as Notice[]);
+        if (!noticeCountResult.error) setNoticeCount(noticeCountResult.count || 0);
+        if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
+        if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
+      } catch {
+        // Keep the last successfully loaded homepage data if a refresh fails.
       }
-      if (!noticeResult.error) setNotices((noticeResult.data || []) as Notice[]);
-      if (!noticeCountResult.error) setNoticeCount(noticeCountResult.count || 0);
-      if (!routineResult.error) setRoutines((routineResult.data || []) as ClassRoutine[]);
-      if (!materialResult.error) setMaterials((materialResult.data || []) as StudyMaterial[]);
-      if (!teachersResult.error) setTeacherDirectory(teachersResult.data || []);
     };
 
     void refreshHomeData();
@@ -119,11 +121,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="space-y-12 pb-12">
       {/* Hero Banner Section */}
-      <section className="relative bg-gradient-to-b from-stone-900 to-stone-800 text-white py-14 px-4 sm:px-6 overflow-hidden border-b border-stone-700">
+      <section className="relative bg-gradient-to-b from-stone-900 to-stone-800 text-white py-10 sm:py-12 px-4 sm:px-6 overflow-hidden border-b border-stone-700">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
         
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-8 space-y-4">
               <div className="space-y-1">
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold font-serif-bn leading-tight tracking-tight text-emerald-300">দর্শন বিভাগ</h1>
@@ -158,7 +160,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {/* Quick Department Facts Card */}
-            <div className="lg:col-span-4 bg-stone-800/90 border border-stone-700 p-5 rounded-xl shadow-lg space-y-4 text-xs">
+            <div className="lg:col-span-4 bg-stone-800/90 border border-stone-700 p-4 rounded-xl shadow-md space-y-3 text-xs">
               <h3 className="text-sm font-semibold text-emerald-400 font-serif-bn border-b border-stone-700 pb-2 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4" />
                 <span>বিভাগীয় সারসংক্ষেপ</span>
@@ -308,7 +310,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span>{routine.room_number}</span>
                     </div>
                     <div className="text-stone-600 text-[11px]">
-                      শিক্ষক: {teacherDirectory.find((teacher) => teacher.id === routine.teacher_id)?.full_name || routine.teacher_name} ({routine.semester})
+                      শিক্ষক: {routine.teacher_name} ({routine.semester})
                     </div>
                   </div>
                 ))}
@@ -359,52 +361,20 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>}
 
-      {/* About Department Section */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="bg-stone-100/80 rounded-2xl p-6 sm:p-8 border border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <div className="md:col-span-8 space-y-3">
-            <h3 className="text-xl sm:text-2xl font-bold font-serif-bn text-stone-900">
-              মৌলভীবাজার সরকারি কলেজ দর্শন বিভাগ সম্পর্কে
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-              মৌলভীবাজার সরকারি কলেজ সিলেট বিভাগের অন্যতম প্রাচীন ও গৌরবোজ্জ্বল সরকারি উচ্চশিক্ষা প্রতিষ্ঠান। দর্শন বিভাগে স্নাতক (সম্মান) ও স্নাতকোত্তর শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের কারিকুলাম অনুযায়ী মানসম্মত পাঠদান নিশ্চিত করা হয়। বিভাগটি যুক্তিবোধ, মুক্তচিন্তা ও নৈতিক চরিত্র গঠনের ব্রত নিয়ে শিক্ষার্থীদের মেধা বিকাশে নিরবচ্ছিন্ন ভূমিকা পালন করছে।
-            </p>
-            <div className="pt-2 flex flex-wrap gap-4 text-xs text-stone-600 font-medium">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                স্নাতক (সম্মান) ৪ বছর মেয়াদি কোর্স
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                স্নাতকোত্তর ১ বছর মেয়াদি কোর্স
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                সেমিনার লাইব্রেরি ও ডিজিটাল আর্কাইভ
-              </span>
-            </div>
-          </div>
-
-          <div className="md:col-span-4 bg-white p-5 rounded-xl border border-stone-200 shadow-xs text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-800 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-sm font-bold text-stone-900">শিক্ষার্থী পোর্টাল সুবিধা</div>
-              <p className="text-xs text-stone-500 mt-1">
-                প্রতিদিনের ক্লাসে নিজের উপস্থিতির হার পর্যবেক্ষণ করুন ও অভিভাবককে অবহিত রাখুন।
-              </p>
-            </div>
-            {!currentUser && <button
-              type="button"
-              onClick={onOpenRegister}
-              className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              নিবন্ধন করুন
-            </button>}
-          </div>
+      <section className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => onNavigate('teachers')}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-white px-6 py-3 text-sm font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-500 dark:bg-stone-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          >
+            <span>শিক্ষক পরিচিতি</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </section>
+
+
     </div>
   );
 };

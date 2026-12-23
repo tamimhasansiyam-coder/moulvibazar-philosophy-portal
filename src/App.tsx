@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import { getCurrentAuthProfile, signOut } from './lib/supabase/auth';
 import { supabase } from './lib/supabase/client';
@@ -6,6 +6,7 @@ import { UserProfile } from './types';
 const Header = lazy(() => import('./components/layout/Header').then((module) => ({ default: module.Header })));
 const Footer = lazy(() => import('./components/layout/Footer').then((module) => ({ default: module.Footer })));
 const HomePage = lazy(() => import('./components/public/HomePage').then((module) => ({ default: module.HomePage })));
+const TeacherDirectoryPage = lazy(() => import('./components/public/TeacherDirectoryPage').then((module) => ({ default: module.TeacherDirectoryPage })));
 const LoginForm = lazy(() => import('./components/auth/LoginForm').then((module) => ({ default: module.LoginForm })));
 const RegistrationChoice = lazy(() => import('./components/auth/RegistrationChoice').then((module) => ({ default: module.RegistrationChoice })));
 const RegisterForm = lazy(() => import('./components/auth/RegisterForm').then((module) => ({ default: module.RegisterForm })));
@@ -37,6 +38,27 @@ export default function App() {
   const [currentView, setCurrentView] = useState<string>('home');
   const [viewHistory, setViewHistory] = useState<string[]>([]);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
+  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
+    try {
+      const saved = localStorage.getItem('mgc-theme-preference');
+      return saved === 'dark' || saved === 'system' || saved === 'light' ? saved : 'system';
+    } catch {
+      return 'system';
+    }
+  });
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const isDark = themePreference === 'dark' || (themePreference === 'system' && media.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    };
+    applyTheme();
+    try { localStorage.setItem('mgc-theme-preference', themePreference); } catch { /* Storage may be unavailable. */ }
+    if (themePreference === 'system') media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
+  }, [themePreference]);
 
   // Modals & Drawers
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -280,7 +302,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-950">
+    <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans selection:bg-emerald-200 selection:text-emerald-950">
       <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-stone-500">লোড হচ্ছে...</div>}>
       {/* Header with single 3-dot menu trigger */}
       <Header
@@ -308,6 +330,8 @@ export default function App() {
             onSelectNotice={handleSelectNotice}
           />
         )}
+
+        {currentView === 'teachers' && <TeacherDirectoryPage />}
 
         {currentView === 'notices' && (
           <NoticeList
@@ -492,6 +516,7 @@ export default function App() {
 
       {/* Vertical 3-Dot Navigation Menu Drawer */}
       <VerticalMenuDrawer
+        key={themePreference}
         isOpen={showVerticalMenu}
         onClose={() => closeOverlay(() => setShowVerticalMenu(false))}
         currentView={currentView}
@@ -503,6 +528,8 @@ export default function App() {
         onOpenProfileEdit={() => setShowProfileModal(true)}
         onOpenChangePassword={() => setShowChangePasswordModal(true)}
         onOpenVerification={() => setShowVerificationModal(true)}
+        themePreference={themePreference}
+        onThemePreferenceChange={setThemePreference}
       />
       </Suspense>
     </div>
